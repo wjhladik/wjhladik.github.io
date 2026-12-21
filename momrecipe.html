@@ -1,894 +1,803 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mom's Recipe Box</title>
-  <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Load Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
-    .line-through-step { text-decoration: line-through; opacity: 0.45; }
   </style>
 </head>
-<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col">
-
-  <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 px-4 py-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+<body class="bg-stone-50 text-stone-900 min-h-screen">
+  <!-- Main App Shell -->
+  <div id="app" class="max-w-7xl mx-auto p-3 sm:p-5">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-stone-200">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">M</div>
+        <span class="text-2xl">🍲</span>
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-stone-900 leading-tight">Mom's Recipe Box</h1>
-          <p id="statusText" class="text-[11px] text-stone-500">Demo recipe loaded · Connect Drive for all recipes</p>
+          <h1 class="text-xl font-bold text-stone-800 leading-tight">Mom's Recipe Box</h1>
+          <p class="text-xs text-stone-500">Family kitchen companion</p>
         </div>
       </div>
-
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <button id="plannerToggleBtn" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 flex items-center gap-1.5 transition">
-          <span>📅</span>
-          <span id="plannerBtnLabel">Meal Planner</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="plannerToggleBtn" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 transition shadow-sm">
+          Meal Planner
         </button>
-        <button id="converterBtn" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 flex items-center gap-1.5 transition">
-          <span>⚖️</span>
-          <span class="hidden sm:inline">Converter</span>
+        <button id="converterBtn" class="px-3 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-100 transition">
+          Converter
         </button>
-        <button id="wakeLockBtn" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 flex items-center gap-1.5 transition">
-          <span>💡</span>
-          <span id="wakeLockLabel" class="hidden sm:inline">Keep Awake</span>
+        <button id="staplesBtn" class="px-3 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-100 transition">
+          Staples
         </button>
-        <button id="connectDriveBtn" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-stone-900 hover:bg-stone-800 text-white flex items-center gap-1.5 transition shadow-sm">
-          <span>🔗</span>
-          <span>Connect Drive</span>
+        <button id="wakeLockBtn" class="px-3 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-100 transition">
+          Keep Awake
+        </button>
+        <button id="connectDriveBtn" class="px-3 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-100 transition">
+          Connect Drive
         </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+    <!-- Status Banner -->
+    <div id="statusBanner" class="hidden mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm"></div>
 
-    <!-- ==================== RECIPES VIEW ==================== -->
-    <div id="recipesView" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Recipes View -->
+    <main id="recipesView" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Sidebar -->
+      <section class="md:col-span-1 space-y-3">
+        <input id="searchInput" type="text" placeholder="Search title or fridge (e.g. bacon, onion)..."
+          class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
 
-      <!-- Left Sidebar: Search, Filters & Recipe List -->
-      <aside class="lg:col-span-4 space-y-4">
-        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
-          <div class="relative">
-            <input id="searchInput" type="text" placeholder="Search title, date, or 'bacon, onion'..."
-              class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition">
-            <span class="absolute left-3 top-2.5 text-stone-400">🔍</span>
-          </div>
-          <p class="text-[11px] text-stone-500 px-1">
-            Tip: Enter comma-separated ingredients (e.g. <span class="font-medium text-stone-700">bacon, onion</span>) for "What's in My Fridge?" matching.
-          </p>
+        <!-- Category Chips -->
+        <div id="categoryChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pb-1"></div>
 
-          <div class="flex items-center justify-between gap-2 pt-1">
-            <span class="text-xs font-medium text-stone-500">Sort by:</span>
-            <select id="sortSelect" class="text-xs font-medium bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 text-stone-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30">
-              <option value="recent">Recently Updated</option>
-              <option value="az">A – Z</option>
-              <option value="rank" selected>Rank (Best Match)</option>
-            </select>
-          </div>
-
-          <!-- Category & Favorites Chips -->
-          <div id="categoryChips" class="flex flex-wrap gap-1.5 pt-1"></div>
+        <!-- Match Count & Sort -->
+        <div class="flex items-center justify-between text-xs text-stone-600 pt-1">
+          <span id="matchCount" class="font-medium">0 recipes</span>
+          <select id="sortSelect" class="border border-stone-300 rounded-md px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="rank" selected>Rank (Best Match)</option>
+            <option value="recent">Recently Updated</option>
+            <option value="az">A–Z</option>
+          </select>
         </div>
-
-        <!-- Match Counter -->
-        <div id="recipeCount" class="text-xs font-medium text-stone-500 px-1"></div>
 
         <!-- Recipe List -->
-        <div id="recipeList" class="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1"></div>
-      </aside>
-
-      <!-- Right Detail Panel: Active Recipe -->
-      <section class="lg:col-span-8">
-        <div id="recipeDetail" class="bg-white rounded-2xl border border-stone-200 p-5 sm:p-8 shadow-sm">
-          <!-- Populated by JS -->
-        </div>
+        <div id="recipeList" class="space-y-2 max-h-[65vh] overflow-y-auto pr-1"></div>
       </section>
-    </div>
 
-    <!-- ==================== MEAL PLANNER VIEW ==================== -->
-    <div id="plannerView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- 14-Day Calendar -->
-      <section class="lg:col-span-7 space-y-4">
-        <div class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <!-- Recipe Detail Panel -->
+      <section id="recipeDetail" class="md:col-span-2 bg-white rounded-xl border border-stone-200 p-5 shadow-sm min-h-[360px]">
+        <p class="text-stone-500 text-sm">Select a recipe to view its ingredients and directions.</p>
+      </section>
+    </main>
+
+    <!-- 14-Day Meal Planner View -->
+    <main id="plannerView" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <section class="lg:col-span-2 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-stone-200">
           <div>
-            <h2 class="text-lg font-bold text-stone-900">14-Day Meal Planner</h2>
-            <p class="text-xs text-stone-500">Toggle days between Cooking (Entrée + Veg + Side) and Leftovers.</p>
+            <h2 class="text-base font-bold text-stone-800">14-Day Meal Planner</h2>
+            <p class="text-xs text-stone-500">Toggle days between Cooking and Leftovers. Shuffle dishes by category.</p>
           </div>
-          <button id="clearPlannerBtn" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-600 transition">
-            Reset Plan
+          <button id="clearPlanBtn" class="px-2.5 py-1 rounded-lg border border-stone-300 text-xs text-stone-600 hover:bg-stone-100">
+            Clear Plan
           </button>
         </div>
         <div id="plannerDays" class="space-y-3"></div>
       </section>
 
       <!-- Combined Shopping List -->
-      <aside class="lg:col-span-5">
-        <div class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-sm sticky top-20 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-bold text-stone-900">Shopping List</h2>
-              <p class="text-xs text-stone-500">Auto-built from cooking days (pantry staples hidden).</p>
-            </div>
-            <button id="openStaplesBtn" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-              Pantry Staples
-            </button>
+      <aside class="lg:col-span-1">
+        <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm sticky top-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-stone-800">Shopping List</h2>
+            <span id="shoppingCount" class="text-xs font-medium text-stone-500">0 items</span>
           </div>
-
           <div class="flex flex-wrap gap-2">
-            <button id="copyOutOfMilkBtn" type="button" class="flex-1 text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            <button id="copyListBtn" class="flex-1 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-medium hover:bg-amber-700 transition">
+              Copy List
+            </button>
+            <button id="copyOutOfMilkBtn" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 transition">
               Copy for Out of Milk
             </button>
-            <button id="copyListBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white transition">
-              Copy Plain List
-            </button>
           </div>
-
-          <div id="shoppingListContainer" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1"></div>
+          <p class="text-[11px] text-stone-500">Everyday pantry staples are hidden automatically. Use <b>Staples</b> to restock or customize.</p>
+          <div id="shoppingList" class="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1 text-sm"></div>
         </div>
       </aside>
-    </div>
-  </main>
-
-  <!-- Toast Message Box (replaces alert) -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-stone-900 text-white text-sm font-medium shadow-lg transition"></div>
-
-  <!-- Connect Drive Modal -->
-  <div id="settingsModal" class="fixed inset-0 z-40 hidden bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-stone-900">Connect Google Drive</h3>
-        <button id="closeSettingsBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
-      </div>
-      <p class="text-xs text-stone-600 leading-relaxed">
-        Paste your Google Apps Script <strong>Web App URL</strong> below to load all of Mary's recipes and category subfolders.
-      </p>
-      <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
-        class="w-full px-3 py-2.5 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500">
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="loadDemoBtn" type="button" class="px-3.5 py-2 text-xs font-medium rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700">Use Demo</button>
-        <button id="saveApiUrlBtn" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-stone-900 hover:bg-stone-800 text-white">Save & Sync</button>
-      </div>
-    </div>
+    </main>
   </div>
 
   <!-- Kitchen Converter Modal -->
-  <div id="converterModal" class="fixed inset-0 z-40 hidden bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+  <div id="converterModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-stone-200 w-full max-w-lg p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-stone-900">Kitchen Converter</h3>
-        <button id="closeConverterBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+        <h3 class="text-base font-bold text-stone-800">Kitchen Converter</h3>
+        <button id="closeConverterBtn" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
       </div>
-      <div id="converterBox" class="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3 transition-colors">
-        <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <!-- Left Side -->
-          <div class="space-y-1.5">
-            <input id="convLeftVal" type="number" step="any" value="8" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/30">
-            <select id="convLeftUnit" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-medium text-stone-700">
-              <optgroup label="Temperature">
-                <option value="F">°F (Fahrenheit)</option>
-                <option value="C">°C (Celsius)</option>
-              </optgroup>
-              <optgroup label="Volume">
-                <option value="tsp">tsp (Teaspoons)</option>
-                <option value="tbsp" selected>tbsp (Tablespoons)</option>
-                <option value="floz">fl oz (Fluid Ounces)</option>
-                <option value="cup">cups</option>
-                <option value="pt">pt (Pints)</option>
-                <option value="qt">qt (Quarts)</option>
-                <option value="gal">gal (Gallons)</option>
-                <option value="ml">mL (Milliliters)</option>
-                <option value="l">L (Liters)</option>
-              </optgroup>
-              <optgroup label="Weight">
-                <option value="oz">oz (Ounces)</option>
-                <option value="lb">lb (Pounds)</option>
-                <option value="g">g (Grams)</option>
-                <option value="kg">kg (Kilograms)</option>
-              </optgroup>
-            </select>
-          </div>
-
-          <!-- Swap Button -->
-          <button id="convSwapBtn" type="button" title="Swap units" class="mx-auto w-9 h-9 rounded-full bg-white border border-stone-300 hover:bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold shadow-xs transition">
-            ⇄
-          </button>
-
-          <!-- Right Side -->
-          <div class="space-y-1.5">
-            <input id="convRightVal" type="number" step="any" value="0.5" class="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/30">
-            <select id="convRightUnit" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-medium text-stone-700">
-              <optgroup label="Temperature">
-                <option value="F">°F (Fahrenheit)</option>
-                <option value="C">°C (Celsius)</option>
-              </optgroup>
-              <optgroup label="Volume">
-                <option value="tsp">tsp (Teaspoons)</option>
-                <option value="tbsp">tbsp (Tablespoons)</option>
-                <option value="floz">fl oz (Fluid Ounces)</option>
-                <option value="cup" selected>cups</option>
-                <option value="pt">pt (Pints)</option>
-                <option value="qt">qt (Quarts)</option>
-                <option value="gal">gal (Gallons)</option>
-                <option value="ml">mL (Milliliters)</option>
-                <option value="l">L (Liters)</option>
-              </optgroup>
-              <optgroup label="Weight">
-                <option value="oz">oz (Ounces)</option>
-                <option value="lb">lb (Pounds)</option>
-                <option value="g">g (Grams)</option>
-                <option value="kg">kg (Kilograms)</option>
-              </optgroup>
-            </select>
-          </div>
+      <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div class="flex gap-1.5">
+          <input id="convFromVal" type="number" step="any" value="1"
+            class="w-20 px-2 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <select id="convFromUnit" class="flex-1 px-2 py-2 rounded-lg border border-stone-300 bg-white text-sm">
+            <optgroup label="Temperature">
+              <option value="F">°F</option>
+              <option value="C">°C</option>
+            </optgroup>
+            <optgroup label="Volume">
+              <option value="tsp">tsp</option>
+              <option value="tbsp">tbsp</option>
+              <option value="floz">fl oz</option>
+              <option value="cup" selected>cup</option>
+              <option value="ml">mL</option>
+            </optgroup>
+            <optgroup label="Weight">
+              <option value="oz">oz</option>
+              <option value="lb">lb</option>
+              <option value="g">g</option>
+            </optgroup>
+          </select>
         </div>
-        <p id="convError" class="hidden text-xs font-medium text-red-700 bg-red-100/80 border border-red-200 rounded-lg px-3 py-2"></p>
+        <button id="convSwapBtn" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-stone-50 hover:bg-stone-100 text-sm font-semibold text-stone-700 mx-auto">
+          ⇄
+        </button>
+        <div class="flex gap-1.5">
+          <input id="convToVal" type="number" step="any"
+            class="w-20 px-2 py-2 rounded-lg border border-stone-300 text-sm bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <select id="convToUnit" class="flex-1 px-2 py-2 rounded-lg border border-stone-300 bg-white text-sm">
+            <optgroup label="Temperature">
+              <option value="F">°F</option>
+              <option value="C">°C</option>
+            </optgroup>
+            <optgroup label="Volume">
+              <option value="tsp">tsp</option>
+              <option value="tbsp" selected>tbsp</option>
+              <option value="floz">fl oz</option>
+              <option value="cup">cup</option>
+              <option value="ml">mL</option>
+            </optgroup>
+            <optgroup label="Weight">
+              <option value="oz">oz</option>
+              <option value="lb">lb</option>
+              <option value="g">g</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <div id="convError" class="hidden p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+        Incompatible units — please pick two units from the same group (Temperature, Volume, or Weight).
       </div>
     </div>
   </div>
 
   <!-- Pantry Staples Modal -->
-  <div id="staplesModal" class="fixed inset-0 z-40 hidden bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+  <div id="staplesModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-stone-200 w-full max-w-md p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-stone-900">Pantry Staples</h3>
-        <button id="closeStaplesBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+        <div>
+          <h3 class="text-base font-bold text-stone-800">Pantry Staples</h3>
+          <p class="text-xs text-stone-500">Hidden from recipe shopping lists. Check any item to restock it.</p>
+        </div>
+        <button id="closeStaplesBtn" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="newStapleInput" type="text" placeholder="Add a custom staple..."
+          class="flex-1 px-3 py-1.5 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <button id="addStapleBtn" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">
+          Add
+        </button>
+      </div>
+      <div id="staplesList" class="space-y-1.5 max-h-64 overflow-y-auto pr-1 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Connect Drive Modal -->
+  <div id="driveModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-stone-200 w-full max-w-md p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-stone-800">Connect Google Drive</h3>
+        <button id="closeDriveBtn" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
       </div>
       <p class="text-xs text-stone-600">
-        These everyday items are automatically <strong>hidden</strong> from recipe shopping lists. Check any staple below to add it for restocking.
+        Paste your deployed Google Apps Script <b>Web App URL</b> below. It will be saved in this browser for auto-syncing.
       </p>
-      <div class="flex gap-2">
-        <input id="newStapleInput" type="text" placeholder="Add custom staple (e.g. paprika)"
-          class="flex-1 px-3 py-2 text-xs rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/30">
-        <button id="addStapleBtn" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-stone-900 hover:bg-stone-800 text-white">Add</button>
+      <input id="driveUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="saveDriveBtn" class="px-4 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">
+          Save & Sync
+        </button>
       </div>
-      <div id="staplesListContainer" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
     </div>
   </div>
 
   <script>
+    // ==================== DEFAULT DRIVE WEB APP URL ====================
+    // Paste your Google Apps Script Web App URL between the quotes below
+    // so every device auto-syncs without needing to click "Connect Drive".
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbySP1rG42kRrQYm1nkFpDVYcEYYVu7a7hIqdLtMBUz4WkgDDQRLObEm_C9H4H_bBCIh/exec';
+
+    // ==================== EXACT 15-CATEGORY MEAL MAPPING ====================
+    const SLOT_CATEGORIES = {
+      entree: ['Pork', 'Meats', 'Pastas', 'Poultry', 'Seafood', 'Soups & Stews', 'Eggs'],
+      veg: ['Vegetables', 'Salad & Salad Dressings'],
+      side: ['Breads, Rice & Couscous', 'Salad & Salad Dressings', 'Vegetables'],
+      dessert: ['Pastries', 'Fruits']
+    };
+
+    const EXCLUDED_FROM_SHUFFLE = ['Appetizers', 'Sauces & Salsas', 'Drinks'];
+
     // ==================== DEMO DATA ====================
     const DEMO_RECIPES = [
       {
         id: 'moms-great-baked-beans',
-        title: "Mom’s Great Baked Beans",
+        title: "Mom's Great Baked Beans",
         subtitle: '(Serves 8 - Very Good)',
-        category: 'Sides & Beans',
-        lastUpdated: '2026-12-15T14:30:00.000Z',
+        category: 'Vegetables',
+        lastUpdated: '2026-12-01T12:00:00Z',
         ingredients: [
-          '2 (1-pound) cans pork and beans (see Notes)',
-          '½ cup brown sugar',
-          '2 tablespoons prepared mustard',
-          '½ cup ketchup (see Notes)',
-          '1 large onion, chopped',
-          '3 to 4 slices bacon (see Notes)'
+          '2 (15 oz) cans pork and beans',
+          '4 slices bacon, chopped',
+          '1/2 cup chopped onion',
+          '1/4 cup brown sugar',
+          '1/4 cup ketchup',
+          '1 tbsp yellow mustard',
+          'Salt and pepper to taste'
         ],
         directions: [
-          'Preheat the oven to 350 degrees.',
-          'Combine the first 5 ingredients, and pour into a 2-quart casserole dish.',
-          'Top with bacon slices.',
-          'Cook at 350 degrees for approximately 1 hour, or until bacon is cooked and bean mixture is thick.'
+          'Preheat oven to 350°F.',
+          'Cook bacon and onion in a skillet until onion is tender; drain.',
+          'Stir together beans, bacon mixture, brown sugar, ketchup, and mustard.',
+          'Bake uncovered for approximately 1 hour until bubbly and thickened.'
         ],
-        notes: [
-          "I use Van Camp’s Pork & Beans.",
-          'I prefer to use Chili Sauce rather than Ketchup.',
-          'For a full recipe I would use at least 6 strips of bacon.',
-          'I pre-cook the bacon for a few minutes in the oven (to about 50% done) and coarsely chopped once cooled.',
-          'I add a little bit of cayenne pepper.',
-          '½ cup brown sugar equals 8 tablespoons.',
-          '½ ketchup equals 8 tablespoons.'
-        ]
+        notes: ['Always a hit at family cookouts.']
+      },
+      {
+        id: 'garlic-herb-roast-chicken',
+        title: 'Garlic Herb Roast Chicken',
+        subtitle: '(Serves 6 - Excellent)',
+        category: 'Poultry',
+        lastUpdated: '2026-11-28T12:00:00Z',
+        ingredients: [
+          '1 whole chicken (about 4 lbs)',
+          '2 tbsp olive oil',
+          '4 cloves garlic, minced',
+          '1 tsp dried rosemary',
+          '1 tsp salt',
+          '1/2 tsp black pepper'
+        ],
+        directions: [
+          'Preheat oven to 400°F.',
+          'Rub chicken with olive oil, garlic, rosemary, salt, and pepper.',
+          'Roast for 1 hour and 15 minutes until internal temperature reaches 165°F.'
+        ],
+        notes: []
+      },
+      {
+        id: 'classic-apple-crisp',
+        title: 'Classic Apple Crisp',
+        subtitle: '(Serves 6 to 8 - Very Good)',
+        category: 'Pastries',
+        lastUpdated: '2026-11-20T12:00:00Z',
+        ingredients: [
+          '6 cups sliced apples',
+          '1/2 cup white sugar',
+          '1 tsp cinnamon',
+          '1 cup rolled oats',
+          '1/2 cup flour',
+          '1/2 cup brown sugar',
+          '1/3 cup melted butter'
+        ],
+        directions: [
+          'Preheat oven to 350°F.',
+          'Toss apples with white sugar and cinnamon and place in a greased baking dish.',
+          'Mix oats, flour, brown sugar, and butter; sprinkle over apples.',
+          'Bake for 40 to 45 minutes until golden brown.'
+        ],
+        notes: ['Great warm with vanilla ice cream.']
+      },
+      {
+        id: 'rice-pilaf',
+        title: 'Simple Rice Pilaf',
+        subtitle: '(Serves 4)',
+        category: 'Breads, Rice & Couscous',
+        lastUpdated: '2026-11-15T12:00:00Z',
+        ingredients: [
+          '1 cup long-grain white rice',
+          '2 tbsp butter',
+          '2 cups chicken broth',
+          '1/4 cup diced onion',
+          '1/2 tsp salt'
+        ],
+        directions: [
+          'Melt butter in a saucepan and sauté onion until translucent.',
+          'Add rice and stir for 2 minutes.',
+          'Pour in broth and salt, bring to a boil, then cover and simmer for 18 minutes.'
+        ],
+        notes: []
       }
     ];
 
     const DEFAULT_STAPLES = [
-      'salt', 'black pepper', 'pepper', 'sugar', 'brown sugar', 'flour',
-      'olive oil', 'vegetable oil', 'butter', 'ketchup', 'mustard',
-      'soy sauce', 'vinegar', 'garlic powder', 'onion powder', 'baking soda',
-      'baking powder', 'cinnamon', 'vanilla', 'cayenne pepper'
+      'salt', 'pepper', 'black pepper', 'sugar', 'brown sugar', 'flour',
+      'olive oil', 'vegetable oil', 'butter', 'ketchup', 'mustard', 'yellow mustard',
+      'garlic', 'cinnamon', 'baking powder', 'baking soda', 'vanilla'
     ];
 
     // ==================== STATE ====================
     let recipes = [...DEMO_RECIPES];
-    let selectedCategory = 'All';
-    let selectedRecipeId = recipes[0].id;
+    let selectedCategory = 'ALL';
+    let selectedRecipeId = DEMO_RECIPES[0].id;
     let currentScale = 1;
-    let checkedIngredients = {};
-    let checkedDirections = {};
-    let isPlannerOpen = false;
+    let checkedIngredients = new Set();
+    let crossedDirections = new Set();
     let wakeLock = null;
 
-    let plannerState = JSON.parse(localStorage.getItem('mrb_planner_v2') || '{}');
-    let checkedShopping = JSON.parse(localStorage.getItem('mrb_shopping_checked') || '{}');
-    let staples = JSON.parse(localStorage.getItem('mrb_staples') || JSON.stringify(
-      DEFAULT_STAPLES.map(name => ({ name, restock: false }))
-    ));
+    let planner = JSON.parse(localStorage.getItem('mrb_planner_v2') || '{}');
+    let checkedShopping = new Set(JSON.parse(localStorage.getItem('mrb_shopping_checked') || '[]'));
+    let customStaples = JSON.parse(localStorage.getItem('mrb_custom_staples') || '[]');
+    let restockStaples = new Set(JSON.parse(localStorage.getItem('mrb_restock_staples') || '[]'));
 
     // ==================== HELPERS ====================
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 2600);
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById('statusBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `mb-4 p-3 rounded-lg text-sm border ${
+        isError
+          ? 'bg-red-50 border-red-200 text-red-800'
+          : 'bg-amber-50 border-amber-200 text-amber-900'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(showStatus._t);
+      showStatus._t = setTimeout(() => el.classList.add('hidden'), 5000);
     }
 
-    function copyTextToClipboard(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        return true;
-      } catch (e) {
-        return false;
-      } finally {
-        document.body.removeChild(ta);
-      }
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function isFavorite(recipe) {
-      const haystack = `${recipe.title || ''} ${recipe.subtitle || ''} ${(recipe.notes || []).join(' ')}`.toLowerCase();
-      return haystack.includes('very good') || haystack.includes('excellent');
-    }
-
-    function formatDate(iso) {
-      if (!iso) return '';
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return '';
-      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    }
-
-    const UNICODE_FRACS = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1/3, '⅔': 2/3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
-
-    function formatScaledNum(val) {
-      if (Number.isInteger(val)) return String(val);
-      const fracMap = [
-        [0.25, '¼'], [0.33, '⅓'], [0.5, '½'], [0.67, '⅔'], [0.75, '¾']
-      ];
-      const whole = Math.floor(val);
-      const rem = val - whole;
-      for (const [num, sym] of fracMap) {
-        if (Math.abs(rem - num) < 0.06) return whole ? `${whole}${sym}` : sym;
-      }
-      return Number(val.toFixed(2)).toString();
-    }
-
-    function scaleIngredientText(text, factor) {
-      if (factor === 1) return text;
-      return text.replace(/^(\d+\s+)?([¼½¾⅓⅔⅛⅜⅝⅞]|\d+\/\d+|\d+(?:\.\d+)?)/, (match, wholeStr, numStr) => {
-        let base = 0;
-        if (wholeStr) base += parseFloat(wholeStr.trim());
-        if (UNICODE_FRACS[numStr] !== undefined) base += UNICODE_FRACS[numStr];
-        else if (numStr.includes('/')) {
-          const [n, d] = numStr.split('/').map(Number);
-          base += d ? n / d : 0;
-        } else {
-          base += parseFloat(numStr);
-        }
-        return formatScaledNum(base * factor);
-      });
-    }
-
-    function scaleSubtitleText(subtitle, factor) {
-      if (!subtitle || factor === 1) return subtitle || '';
-      return subtitle.replace(/\b(serves|makes|yields?)\s+(\d+(?:\.\d+)?)(?:\s*(?:-|to)\s*(\d+(?:\.\d+)?))?/gi, (m, word, n1, n2) => {
-        const s1 = formatScaledNum(parseFloat(n1) * factor);
-        if (n2) {
-          const s2 = formatScaledNum(parseFloat(n2) * factor);
-          return `${word} ${s1} to ${s2}`;
-        }
-        return `${word} ${s1}`;
-      });
+    function isFavorite(r) {
+      const hay = `${r.title || ''} ${r.subtitle || ''} ${(r.notes || []).join(' ')}`.toLowerCase();
+      return hay.includes('very good') || hay.includes('excellent');
     }
 
     function getRecipeById(id) {
-      return recipes.find(r => r.id === id) || recipes[0];
+      return recipes.find(r => r.id === id) || null;
     }
 
+    function formatNumber(n) {
+      const rounded = Math.round(n * 100) / 100;
+      if (Math.abs(rounded - 0.25) < 0.01) return '¼';
+      if (Math.abs(rounded - 0.5) < 0.01) return '½';
+      if (Math.abs(rounded - 0.75) < 0.01) return '¾';
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function scaleIngredientText(text, factor) {
+      if (!factor || factor === 1) return text;
+      const fracMap = { '¼': '1/4', '½': '1/2', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8' };
+      let normalized = text;
+      for (const [u, a] of Object.entries(fracMap)) {
+        normalized = normalized.replace(new RegExp(u, 'g'), ` ${a}`);
+      }
+      return normalized.replace(/^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)/, (match) => {
+        const parts = match.trim().split(/\s+/);
+        let val = 0;
+        for (const p of parts) {
+          if (p.includes('/')) {
+            const [num, den] = p.split('/').map(Number);
+            if (den) val += num / den;
+          } else {
+            val += parseFloat(p);
+          }
+        }
+        if (isNaN(val)) return match;
+        return formatNumber(val * factor);
+      }).replace(/\s+/g, ' ').trim();
+    }
+
+    function scaleSubtitleText(subtitle, factor) {
+      if (!subtitle || !factor || factor === 1) return subtitle;
+      return subtitle.replace(/(serves|makes)\s+(\d+)(?:\s*(?:to|-|–)\s*(\d+))?/i, (_, verb, n1, n2) => {
+        const s1 = formatNumber(parseFloat(n1) * factor);
+        if (n2) {
+          const s2 = formatNumber(parseFloat(n2) * factor);
+          return `${verb} ${s1} to ${s2}`;
+        }
+        return `${verb} ${s1}`;
+      });
+    }
+
+    function computeSearchScore(recipe, query) {
+      const q = query.trim().toLowerCase();
+      if (!q) return 0;
+      const terms = q.split(/[,\s]+/).filter(Boolean);
+      let score = 0;
+      const title = (recipe.title || '').toLowerCase();
+      const cat = (recipe.category || '').toLowerCase();
+      const ings = (recipe.ingredients || []).join(' ').toLowerCase();
+      const dirs = (recipe.directions || []).join(' ').toLowerCase();
+      const sub = `${recipe.subtitle || ''} ${(recipe.notes || []).join(' ')}`.toLowerCase();
+
+      for (const t of terms) {
+        const stem = t.endsWith('s') && t.length > 3 ? t.slice(0, -1) : t;
+        if (title.includes(t) || title.includes(stem)) score += 100;
+        if (cat.includes(t) || cat.includes(stem)) score += 40;
+        if (ings.includes(t) || ings.includes(stem)) score += 25;
+        if (sub.includes(t) || sub.includes(stem)) score += 10;
+        if (dirs.includes(t) || dirs.includes(stem)) score += 5;
+      }
+      return score;
+    }
+
+    // ==================== CATEGORIES & RECIPE LIST ====================
     function renderCategories() {
-      const catSet = new Set(['All']);
-      if (recipes.some(isFavorite)) catSet.add('★ Favorites');
-      recipes.forEach(r => catSet.add(r.category || 'Uncategorized'));
       const container = document.getElementById('categoryChips');
-      container.innerHTML = Array.from(catSet).map(cat => {
-        const active = cat === selectedCategory;
-        return `
-          <button type="button" data-cat="${cat}" class="px-2.5 py-1 text-xs font-medium rounded-full border transition ${
-            active
-              ? 'bg-amber-600 text-white border-amber-600'
-              : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-          }">${cat}</button>
-        `;
+      if (!container) return;
+      const cats = Array.from(new Set(recipes.map(r => r.category || 'Uncategorized'))).sort();
+      const chips = [
+        { id: 'ALL', label: 'All' },
+        { id: 'FAVORITES', label: '★ Favorites' },
+        ...cats.map(c => ({ id: c, label: c }))
+      ];
+      container.innerHTML = chips.map(ch => {
+        const active = selectedCategory === ch.id;
+        return `<button data-cat="${escapeHtml(ch.id)}" class="px-2.5 py-1 rounded-full text-xs font-medium transition border ${
+          active
+            ? 'bg-amber-600 text-white border-amber-600'
+            : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'
+        }">${escapeHtml(ch.label)}</button>`;
       }).join('');
       container.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => {
-          selectedCategory = btn.getAttribute('data-cat');
+          selectedCategory = btn.dataset.cat;
           renderCategories();
           renderRecipeList();
         });
       });
     }
 
-    function computeSearchScore(r, query) {
-      if (!query) return 0;
-      const q = query.toLowerCase();
-      let score = 0;
+    function getFilteredRecipes() {
+      const query = (document.getElementById('searchInput')?.value || '').trim();
+      const sort = document.getElementById('sortSelect')?.value || 'rank';
 
-      const title = (r.title || '').toLowerCase();
-      const subtitle = (r.subtitle || '').toLowerCase();
-      const category = (r.category || '').toLowerCase();
-      const ingredients = (r.ingredients || []).join(' ').toLowerCase();
-      const directions = (r.directions || []).join(' ').toLowerCase();
-      const notes = (r.notes || []).join(' ').toLowerCase();
+      let list = recipes.filter(r => {
+        if (selectedCategory === 'FAVORITES' && !isFavorite(r)) return false;
+        if (selectedCategory !== 'ALL' && selectedCategory !== 'FAVORITES' && (r.category || 'Uncategorized') !== selectedCategory) return false;
+        if (!query) return true;
+        return computeSearchScore(r, query) > 0;
+      });
 
-      // Title gets the highest weight (bean / beans both match via substring)
-      if (title.includes(q)) {
-        score += 100;
-        if (title.startsWith(q)) score += 20;
+      if (sort === 'rank' && query) {
+        list.sort((a, b) => computeSearchScore(b, query) - computeSearchScore(a, query));
+      } else if (sort === 'az') {
+        list.sort((a, b) => a.title.localeCompare(b.title));
+      } else {
+        list.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
       }
-      if (category.includes(q)) score += 40;
-      if (ingredients.includes(q)) score += 25;
-      if (subtitle.includes(q)) score += 10;
-      if (notes.includes(q)) score += 8;
-      if (directions.includes(q)) score += 5;
-
-      return score;
+      return list;
     }
 
     function renderRecipeList() {
-      const query = document.getElementById('searchInput').value.trim().toLowerCase();
-      const sortMode = document.getElementById('sortSelect').value;
-      const isFridgeSearch = query.includes(',');
-      const fridgeTerms = isFridgeSearch ? query.split(',').map(t => t.trim()).filter(Boolean) : [];
-
-      let filtered = recipes.filter(r => {
-        if (selectedCategory === '★ Favorites' && !isFavorite(r)) return false;
-        if (selectedCategory !== 'All' && selectedCategory !== '★ Favorites' && r.category !== selectedCategory) return false;
-        if (!query) return true;
-        if (isFridgeSearch) {
-          const ingText = (r.ingredients || []).join(' ').toLowerCase();
-          return fridgeTerms.some(term => ingText.includes(term));
-        }
-        const dateStr = formatDate(r.lastUpdated).toLowerCase();
-        const blob = `${r.title} ${r.subtitle} ${r.category} ${dateStr} ${(r.ingredients || []).join(' ')} ${(r.directions || []).join(' ')} ${(r.notes || []).join(' ')}`.toLowerCase();
-        return blob.includes(query);
-      });
-
-      if (isFridgeSearch) {
-        filtered = filtered.map(r => {
-          const ingText = (r.ingredients || []).join(' ').toLowerCase();
-          const score = fridgeTerms.filter(t => ingText.includes(t)).length;
-          return { r, score };
-        }).sort((a, b) => b.score - a.score).map(x => x.r);
-      } else if (sortMode === 'rank' && query) {
-        filtered = filtered
-          .map(r => ({ r, score: computeSearchScore(r, query) }))
-          .sort((a, b) => b.score - a.score || a.r.title.localeCompare(b.r.title))
-          .map(x => x.r);
-      } else if (sortMode === 'az') {
-        filtered.sort((a, b) => a.title.localeCompare(b.title));
-      } else {
-        filtered.sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
-      }
-
-      // Update live match counter
-      const countEl = document.getElementById('recipeCount');
-      if (countEl) {
-        countEl.textContent = filtered.length === recipes.length
-          ? `Showing all ${recipes.length} ${recipes.length === 1 ? 'recipe' : 'recipes'}`
-          : `Showing ${filtered.length} of ${recipes.length} matching ${filtered.length === 1 ? 'recipe' : 'recipes'}`;
-      }
-
       const listEl = document.getElementById('recipeList');
-      if (!filtered.length) {
-        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-sm text-stone-500">No matching recipes found.</div>`;
-        const detailEl = document.getElementById('recipeDetail');
+      const countEl = document.getElementById('matchCount');
+      const detailEl = document.getElementById('recipeDetail');
+      if (!listEl || !countEl) return;
+
+      const filtered = getFilteredRecipes();
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'recipe' : 'recipes'}`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-sm text-stone-500 bg-white rounded-lg border border-stone-200">No matching recipes found.</div>`;
         if (detailEl) {
-          detailEl.innerHTML = `
-            <div class="text-center py-12 space-y-2">
-              <p class="text-lg font-semibold text-stone-700">No matching recipe</p>
-              <p class="text-sm text-stone-500">Try a different search term or clear your category filter.</p>
-            </div>
-          `;
+          detailEl.innerHTML = `<p class="text-stone-500 text-sm">No matching recipe to display.</p>`;
         }
         return;
       }
 
-      // If the currently selected recipe is no longer in the filtered list, keep detail in sync on click or show it
-      const detailEl = document.getElementById('recipeDetail');
-      if (detailEl && !filtered.some(r => r.id === selectedRecipeId)) {
+      if (!filtered.some(r => r.id === selectedRecipeId)) {
         selectedRecipeId = filtered[0].id;
         currentScale = 1;
-        renderRecipeDetail();
+        checkedIngredients.clear();
+        crossedDirections.clear();
       }
 
       listEl.innerHTML = filtered.map(r => {
         const active = r.id === selectedRecipeId;
         const fav = isFavorite(r);
-        const dateStr = formatDate(r.lastUpdated);
-        return `
-          <button type="button" data-id="${r.id}" class="w-full text-left p-4 rounded-2xl border transition ${
-            active
-              ? 'bg-amber-50/70 border-amber-400 shadow-sm'
-              : 'bg-white border-stone-200 hover:border-stone-300'
-          }">
-            <div class="flex items-start justify-between gap-2">
-              <h3 class="font-semibold text-sm text-stone-900 leading-snug">${r.title}</h3>
-              ${fav ? '<span class="text-amber-500 text-sm shrink-0" title="Favorite">★</span>' : ''}
-            </div>
-            <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-stone-500">
-              <span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">${r.category || 'Uncategorized'}</span>
-              ${dateStr ? `<span>Updated ${dateStr}</span>` : ''}
-            </div>
-          </button>
-        `;
+        return `<button data-id="${escapeHtml(r.id)}" class="w-full text-left p-3 rounded-lg border transition ${
+          active
+            ? 'bg-amber-50 border-amber-400 shadow-sm'
+            : 'bg-white border-stone-200 hover:border-amber-300'
+        }">
+          <div class="flex items-start justify-between gap-2">
+            <span class="font-semibold text-sm text-stone-800">${escapeHtml(r.title)}</span>
+            ${fav ? '<span class="text-amber-500 text-xs shrink-0" title="Favorite">★</span>' : ''}
+          </div>
+          <div class="text-xs text-stone-500 mt-0.5">${escapeHtml(r.category || 'Uncategorized')}</div>
+        </button>`;
       }).join('');
 
       listEl.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => {
-          selectedRecipeId = btn.getAttribute('data-id');
+          selectedRecipeId = btn.dataset.id;
           currentScale = 1;
+          checkedIngredients.clear();
+          crossedDirections.clear();
           renderRecipeList();
-          renderRecipeDetail();
         });
       });
+
+      renderRecipeDetail(getRecipeById(selectedRecipeId));
     }
 
-    // ==================== RENDER: RECIPE DETAIL ====================
-    function renderRecipeDetail() {
-      const r = getRecipeById(selectedRecipeId);
-      const container = document.getElementById('recipeDetail');
-      if (!r) {
-        container.innerHTML = `<p class="text-stone-500">Select a recipe to view.</p>`;
+    function renderRecipeDetail(recipe) {
+      const el = document.getElementById('recipeDetail');
+      if (!el) return;
+      if (!recipe) {
+        el.innerHTML = `<p class="text-stone-500 text-sm">Select a recipe to view its ingredients and directions.</p>`;
         return;
       }
 
-      const fav = isFavorite(r);
-      const dateStr = formatDate(r.lastUpdated);
-      const scaledSubtitle = scaleSubtitleText(r.subtitle, currentScale);
+      const scaledSub = scaleSubtitleText(recipe.subtitle, currentScale);
+      const scaleBadge = currentScale !== 1
+        ? `<span class="ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Scaled ${currentScale === 0.5 ? '½×' : currentScale + '×'}</span>`
+        : '';
 
-      container.innerHTML = `
-        <div class="border-b border-stone-200 pb-5 mb-6 space-y-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-stone-100 text-stone-600">${r.category || 'Uncategorized'}</span>
-            ${fav ? '<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">★ Favorite</span>' : ''}
-            ${dateStr ? `<span class="text-xs text-stone-500">Updated ${dateStr}</span>` : ''}
-          </div>
-          <h2 class="text-2xl sm:text-3xl font-bold text-stone-900">${r.title}</h2>
-          ${r.subtitle ? `
-            <div class="flex flex-wrap items-center gap-2">
-              <p class="text-sm text-stone-600 italic">${scaledSubtitle}</p>
-              ${currentScale !== 1 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Scaled ${currentScale === 0.5 ? '½×' : '2×'}</span>` : ''}
-            </div>
-          ` : ''}
-
-          <!-- Scaling Controls -->
-          <div class="flex items-center gap-2 pt-2">
-            <span class="text-xs font-medium text-stone-500">Scale:</span>
-            ${[0.5, 1, 2].map(f => `
-              <button type="button" data-scale="${f}" class="px-3 py-1 text-xs font-semibold rounded-lg border transition ${
-                currentScale === f
-                  ? 'bg-stone-900 text-white border-stone-900'
-                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-              }">${f === 0.5 ? '½×' : f + '×'}</button>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
-          <!-- Ingredients -->
-          <div class="md:col-span-5 space-y-3">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-stone-500">Ingredients</h3>
-            <ul class="space-y-2">
-              ${(r.ingredients || []).map((ing, i) => {
-                const key = `${r.id}_ing_${i}`;
-                const checked = !!checkedIngredients[key];
-                return `
-                  <li>
-                    <label class="flex items-start gap-2.5 cursor-pointer group">
-                      <input type="checkbox" data-ing-key="${key}" ${checked ? 'checked' : ''} class="mt-1 rounded border-stone-300 text-amber-600 focus:ring-amber-500">
-                      <span class="text-sm leading-relaxed ${checked ? 'line-through text-stone-400' : 'text-stone-800 group-hover:text-stone-950'}">${scaleIngredientText(ing, currentScale)}</span>
-                    </label>
-                  </li>
-                `;
-              }).join('')}
-            </ul>
-          </div>
-
-          <!-- Directions & Notes -->
-          <div class="md:col-span-7 space-y-6">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold uppercase tracking-wider text-stone-500">Directions</h3>
-                <span class="text-[11px] text-stone-400">Tap step to cross off</span>
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-stone-200">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-2xl font-bold text-stone-900">${escapeHtml(recipe.title)}</h2>
+                ${isFavorite(recipe) ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">★ Favorite</span>' : ''}
               </div>
-              <ol class="space-y-3">
-                ${(r.directions || []).map((step, i) => {
-                  const key = `${r.id}_dir_${i}`;
-                  const done = !!checkedDirections[key];
-                  return `
-                    <li data-dir-key="${key}" class="flex items-start gap-3 p-2.5 -mx-2.5 rounded-xl cursor-pointer hover:bg-stone-50 transition ${done ? 'line-through-step' : ''}">
-                      <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
-                      <span class="text-sm leading-relaxed text-stone-800">${step}</span>
-                    </li>
-                  `;
+              <p class="text-sm text-stone-600 mt-1">
+                ${escapeHtml(scaledSub || '')}${scaleBadge}
+              </p>
+              <p class="text-xs text-stone-400 mt-1">${escapeHtml(recipe.category || 'Uncategorized')}</p>
+            </div>
+            <div class="flex items-center gap-1 bg-stone-100 p-1 rounded-lg">
+              ${[0.5, 1, 2].map(f => `
+                <button data-scale="${f}" class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${
+                  currentScale === f ? 'bg-white text-amber-700 shadow-sm' : 'text-stone-600 hover:text-stone-900'
+                }">${f === 0.5 ? '½×' : f + '×'}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wide text-stone-500 mb-2">Ingredients</h3>
+              <ul class="space-y-1.5">
+                ${(recipe.ingredients || []).map((ing, i) => {
+                  const done = checkedIngredients.has(i);
+                  return `<li data-ing="${i}" class="flex items-start gap-2 text-sm cursor-pointer p-1 rounded hover:bg-stone-50 ${done ? 'line-through text-stone-400' : 'text-stone-800'}">
+                    <input type="checkbox" ${done ? 'checked' : ''} class="mt-1 accent-amber-600 pointer-events-none" />
+                    <span>${escapeHtml(scaleIngredientText(ing, currentScale))}</span>
+                  </li>`;
+                }).join('')}
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wide text-stone-500 mb-2">Directions (tap to cross off)</h3>
+              <ol class="space-y-2 list-decimal list-inside">
+                ${(recipe.directions || []).map((dir, i) => {
+                  const done = crossedDirections.has(i);
+                  return `<li data-dir="${i}" class="text-sm cursor-pointer p-1.5 rounded hover:bg-stone-50 ${done ? 'line-through text-stone-400' : 'text-stone-800'}">${escapeHtml(dir)}</li>`;
                 }).join('')}
               </ol>
+              ${(recipe.notes && recipe.notes.length) ? `
+                <div class="mt-4 p-3 rounded-lg bg-amber-50/70 border border-amber-200/70">
+                  <h4 class="text-xs font-bold uppercase tracking-wide text-amber-800 mb-1">Notes</h4>
+                  ${recipe.notes.map(n => `<p class="text-xs text-stone-700">${escapeHtml(n)}</p>`).join('')}
+                </div>
+              ` : ''}
             </div>
-
-            ${(r.notes && r.notes.length) ? `
-              <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-2">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800">Notes</h3>
-                <ul class="space-y-1.5 text-sm text-amber-950 list-disc pl-5">
-                  ${r.notes.map(n => `<li>${n}</li>`).join('')}
-                </ul>
-              </div>
-            ` : ''}
           </div>
         </div>
       `;
 
-      container.querySelectorAll('[data-scale]').forEach(btn => {
+      el.querySelectorAll('[data-scale]').forEach(btn => {
         btn.addEventListener('click', () => {
-          currentScale = parseFloat(btn.getAttribute('data-scale'));
-          renderRecipeDetail();
+          currentScale = parseFloat(btn.dataset.scale);
+          renderRecipeDetail(recipe);
         });
       });
-      container.querySelectorAll('[data-ing-key]').forEach(cb => {
-        cb.addEventListener('change', () => {
-          checkedIngredients[cb.getAttribute('data-ing-key')] = cb.checked;
-          renderRecipeDetail();
-        });
-      });
-      container.querySelectorAll('[data-dir-key]').forEach(li => {
+      el.querySelectorAll('[data-ing]').forEach(li => {
         li.addEventListener('click', () => {
-          const k = li.getAttribute('data-dir-key');
-          checkedDirections[k] = !checkedDirections[k];
-          renderRecipeDetail();
+          const i = Number(li.dataset.ing);
+          if (checkedIngredients.has(i)) checkedIngredients.delete(i);
+          else checkedIngredients.add(i);
+          renderRecipeDetail(recipe);
+        });
+      });
+      el.querySelectorAll('[data-dir]').forEach(li => {
+        li.addEventListener('click', () => {
+          const i = Number(li.dataset.dir);
+          if (crossedDirections.has(i)) crossedDirections.delete(i);
+          else crossedDirections.add(i);
+          renderRecipeDetail(recipe);
         });
       });
     }
 
-    // ==================== MEAL PLANNER ====================
-    function pickRandomRecipe(slotType, excludeId = null) {
-      if (!recipes.length) return null;
-
-      // Exact mapping for Mary's 15 Google Drive categories
-      const exactCategoriesBySlot = {
-        Entrée: [
-          'pork', 'meats', 'pastas', 'poultry', 'seafood', 'soups & stews', 'eggs'
-        ],
-        Vegetable: [
-          'vegetables', 'salad & salad dressings'
-        ],
-        'Side Dish': [
-          'breads, rice & couscous', 'salad & salad dressings', 'vegetables'
-        ],
-        Dessert: [
-          'pastries', 'fruits'
-        ]
-      };
-
-      // Broad exclusions so dips, appetizers, sauces, and drinks never sneak into meal slots
-      const excludeBySlot = {
-        Entrée: /dip|appetizer|sauces|salsas|snack|dessert|pastries|fruits|cake|cookie|pie|brownie|candy|drink|beverage|smoothie|frosting|jam|jelly/i,
-        Vegetable: /dip|appetizer|sauces|salsas|dessert|pastries|cake|cookie|pie|brownie|candy|drink|beverage|smoothie|frosting/i,
-        'Side Dish': /dip|appetizer|sauces|salsas|dessert|pastries|cake|cookie|pie|brownie|candy|drink|beverage|smoothie|frosting/i,
-        Dessert: /soup|stew|chili|meat|poultry|chicken|beef|pork|seafood|fish|salad|veg|appetizer|sauces|salsas|drinks/i
-      };
-
-      const includeBySlot = {
-        Entrée: /main|entree|entrée|dinner|meat|poultry|chicken|beef|pork|lamb|veal|steak|roast|pasta|spaghetti|lasagna|noodle|soup|stew|chili|fish|seafood|shellfish|shrimp|salmon|tuna|crab|turkey|ham|casserole|taco|burger|egg/i,
-        Vegetable: /veg|salad|green|broccoli|carrot|squash|zucchini|asparagus|spinach|cabbage|cauliflower|brussels|corn|peas|slaw/i,
-        'Side Dish': /side|bean|potato|rice|bread|couscous|roll|biscuit|mac|noodle|pasta|grain|quinoa|stuffing|gravy|coleslaw|fries|salad|veg/i,
-        Dessert: /dessert|pastries|pastry|fruit|cake|cookie|pie|brownie|candy|sweet|pudding|mousse|crisp|cobbler|bar|tart|fudge|ice cream|frosting|treat/i
-      };
-
-      const exactList = exactCategoriesBySlot[slotType] || [];
-      const inc = includeBySlot[slotType];
-      const exc = excludeBySlot[slotType];
-
-      // 1. Exact match on Mary's 15 subfolder names (handles nested paths like "Parent / Pork")
-      let pool = recipes.filter(r => {
-        const cat = (r.category || '').trim().toLowerCase();
-        return exactList.some(exact => cat === exact || cat.endsWith(` / ${exact}`));
-      });
-
-      // 2. Fallback: keyword match on category name (if a new folder is ever added)
-      if (!pool.length) {
-        pool = recipes.filter(r => {
-          const cat = r.category || '';
-          const matchesCat = inc ? inc.test(cat) : true;
-          const excluded = exc ? exc.test(cat) : false;
-          return matchesCat && !excluded;
-        });
+    // ==================== MEAL PLANNER & SHOPPING LIST ====================
+    function pickRandomRecipe(slot, excludeId = null) {
+      const allowedCats = SLOT_CATEGORIES[slot] || [];
+      let pool = recipes.filter(r => allowedCats.includes(r.category));
+      if (pool.length === 0) {
+        pool = recipes.filter(r => !EXCLUDED_FROM_SHUFFLE.includes(r.category));
       }
-
-      // 3. Fallback: match category + title (still excluding off-category items)
-      if (!pool.length) {
-        pool = recipes.filter(r => {
-          const catAndTitle = `${r.category || ''} ${r.title || ''}`;
-          const matches = inc ? inc.test(catAndTitle) : true;
-          const excluded = exc ? exc.test(r.category || '') : false;
-          return matches && !excluded;
-        });
+      if (pool.length === 0) pool = recipes;
+      if (excludeId && pool.length > 1) {
+        pool = pool.filter(r => r.id !== excludeId);
       }
-
-      // 4. Last resort: anything not explicitly excluded for this slot
-      if (!pool.length) {
-        pool = recipes.filter(r => !(exc && exc.test(r.category || '')));
-      }
-      if (!pool.length) pool = recipes;
-
-      // Prefer a different recipe than the one currently displayed
-      const withoutCurrent = excludeId && pool.length > 1
-        ? pool.filter(r => r.id !== excludeId)
-        : pool;
-
-      return withoutCurrent[Math.floor(Math.random() * withoutCurrent.length)].id;
+      return pool[Math.floor(Math.random() * pool.length)] || null;
     }
 
     function savePlanner() {
-      localStorage.setItem('mrb_planner_v2', JSON.stringify(plannerState));
+      localStorage.setItem('mrb_planner_v2', JSON.stringify(planner));
+    }
+
+    function get14Days() {
+      const days = [];
+      const now = new Date();
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() + i);
+        const key = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+        days.push({ key, label });
+      }
+      return days;
     }
 
     function renderPlanner() {
       const container = document.getElementById('plannerDays');
-      const today = new Date();
-      let html = '';
-      let lastCookedLabel = '';
+      if (!container) return;
+      const days = get14Days();
+      let lastCookedSummary = '';
 
-      for (let i = 0; i < 14; i++) {
-        const d = new Date(today);
-        d.setDate(today.getDate() + i);
-        const key = d.toISOString().slice(0, 10);
-        const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-        const dayData = plannerState[key] || { mode: 'leftovers', dishes: [] };
-        const isCooking = dayData.mode === 'cooking';
+      container.innerHTML = days.map(({ key, label }) => {
+        const entry = planner[key] || { mode: 'leftovers', dishes: [] };
+        const isCooking = entry.mode === 'cooking';
 
-        if (isCooking && dayData.dishes.length) {
-          lastCookedLabel = dayData.dishes.map(x => (getRecipeById(x.recipeId) || {}).title).filter(Boolean).join(', ');
+        if (isCooking && entry.dishes.length) {
+          const names = entry.dishes
+            .map(d => getRecipeById(d.recipeId)?.title)
+            .filter(Boolean);
+          if (names.length) lastCookedSummary = names.join(', ');
         }
 
-        html += `
-          <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="font-bold text-sm text-stone-900">${label}${i === 0 ? ' (Today)' : ''}</h3>
-                ${!isCooking && lastCookedLabel ? `<p class="text-[11px] text-stone-500">Leftovers from: <span class="font-medium text-stone-700">${lastCookedLabel}</span></p>` : ''}
-              </div>
-              <button type="button" data-toggle-day="${key}" class="px-3 py-1.5 text-xs font-semibold rounded-xl border transition ${
-                isCooking
-                  ? 'bg-amber-600 text-white border-amber-600'
-                  : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-              }">${isCooking ? '🍳 Cooking' : 'Leftovers'}</button>
+        const dishesHtml = isCooking ? `
+          <div class="mt-3 space-y-2">
+            ${entry.dishes.map((dish, idx) => {
+              const r = getRecipeById(dish.recipeId);
+              const catLabel = r ? (r.category || 'Uncategorized') : '';
+              return `<div class="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-stone-50 border border-stone-200">
+                <span class="text-[11px] font-bold uppercase text-stone-500 w-16">${escapeHtml(dish.slot)}</span>
+                <select data-day="${key}" data-idx="${idx}" class="dish-select flex-1 min-w-[160px] px-2 py-1 rounded border border-stone-300 bg-white text-xs">
+                  ${recipes.map(opt => `<option value="${escapeHtml(opt.id)}" ${opt.id === dish.recipeId ? 'selected' : ''}>${escapeHtml(opt.title)}</option>`).join('')}
+                </select>
+                <span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-700 text-[10px] font-medium">${escapeHtml(catLabel)}</span>
+                <select data-day="${key}" data-idx="${idx}" class="dish-scale px-1.5 py-1 rounded border border-stone-300 bg-white text-xs">
+                  <option value="0.5" ${dish.scale === 0.5 ? 'selected' : ''}>½×</option>
+                  <option value="1" ${!dish.scale || dish.scale === 1 ? 'selected' : ''}>1×</option>
+                  <option value="2" ${dish.scale === 2 ? 'selected' : ''}>2×</option>
+                </select>
+                <button data-day="${key}" data-idx="${idx}" class="dish-shuffle px-2 py-1 rounded border border-stone-300 bg-white hover:bg-stone-100 text-xs">Shuffle</button>
+                <button data-day="${key}" data-idx="${idx}" class="dish-remove text-stone-400 hover:text-red-600 text-sm px-1">&times;</button>
+              </div>`;
+            }).join('')}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button data-day="${key}" data-slot="entree" class="add-dish-btn px-2 py-1 rounded-md border border-amber-300 bg-amber-50 text-amber-800 text-[11px] font-medium hover:bg-amber-100">+ Add Entrée</button>
+              <button data-day="${key}" data-slot="veg" class="add-dish-btn px-2 py-1 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-medium hover:bg-emerald-100">+ Add Veg</button>
+              <button data-day="${key}" data-slot="side" class="add-dish-btn px-2 py-1 rounded-md border border-stone-300 bg-white text-stone-700 text-[11px] font-medium hover:bg-stone-100">+ Add Side Dish</button>
+              <button data-day="${key}" data-slot="dessert" class="add-dish-btn px-2 py-1 rounded-md border border-pink-300 bg-pink-50 text-pink-800 text-[11px] font-medium hover:bg-pink-100">+ Add Dessert</button>
             </div>
-
-            ${isCooking ? `
-              <div class="space-y-2 pt-1">
-                ${dayData.dishes.map((dish, idx) => {
-                  const chosenRecipe = getRecipeById(dish.recipeId);
-                  const chosenCat = chosenRecipe ? (chosenRecipe.category || 'Uncategorized') : '';
-                  return `
-                  <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                    <span class="text-[11px] font-bold uppercase tracking-wide text-amber-700 w-16 shrink-0">${dish.slot}</span>
-                    <div class="flex-1 min-w-[160px] flex flex-wrap items-center gap-1.5">
-                      <select data-day="${key}" data-idx="${idx}" class="flex-1 min-w-[140px] text-xs font-medium bg-white border border-stone-200 rounded-lg px-2 py-1.5">
-                        ${recipes.map(r => `<option value="${r.id}" ${r.id === dish.recipeId ? 'selected' : ''}>${r.title}</option>`).join('')}
-                      </select>
-                      ${chosenCat ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-500 whitespace-nowrap" title="Category">${chosenCat}</span>` : ''}
-                    </div>
-                    <div class="flex items-center gap-1">
-                      ${[0.5, 1, 2].map(f => `
-                        <button type="button" data-dish-scale="${f}" data-day="${key}" data-idx="${idx}" class="px-2 py-1 text-[11px] font-semibold rounded-md border ${
-                          (dish.scale || 1) === f ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-stone-200'
-                        }">${f === 0.5 ? '½×' : f + '×'}</button>
-                      `).join('')}
-                      <button type="button" data-shuffle="${key}" data-idx="${idx}" class="px-2 py-1 text-xs rounded-md bg-white border border-stone-200 hover:bg-stone-100" title="Shuffle">🎲</button>
-                      <button type="button" data-remove="${key}" data-idx="${idx}" class="px-2 py-1 text-xs rounded-md bg-white border border-stone-200 hover:bg-red-50 text-red-600" title="Remove">&times;</button>
-                    </div>
-                  </div>
-                `;
-                }).join('')}
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <button type="button" data-add-dish="${key}" data-add-slot="Entrée" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">+ Add Entrée</button>
-                  <button type="button" data-add-dish="${key}" data-add-slot="Vegetable" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">+ Add Veg</button>
-                  <button type="button" data-add-dish="${key}" data-add-slot="Side Dish" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition">+ Add Side Dish</button>
-                  <button type="button" data-add-dish="${key}" data-add-slot="Dessert" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">+ Add Dessert</button>
-                </div>
-              </div>
-            ` : ''}
           </div>
+        ` : `
+          <p class="mt-2 text-xs text-stone-500">
+            ${lastCookedSummary ? `Leftovers hint: <b>${escapeHtml(lastCookedSummary)}</b>` : 'Leftovers / free night'}
+          </p>
         `;
-      }
 
-      container.innerHTML = html;
+        return `<div class="bg-white rounded-xl border border-stone-200 p-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-sm text-stone-800">${escapeHtml(label)}</span>
+            <button data-day="${key}" class="toggle-mode-btn px-3 py-1 rounded-full text-xs font-semibold transition ${
+              isCooking ? 'bg-amber-600 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+            }">${isCooking ? 'Cooking' : 'Leftovers'}</button>
+          </div>
+          ${dishesHtml}
+        </div>`;
+      }).join('');
 
-      container.querySelectorAll('[data-toggle-day]').forEach(btn => {
+      container.querySelectorAll('.toggle-mode-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const k = btn.getAttribute('data-toggle-day');
-          const cur = plannerState[k] || { mode: 'leftovers', dishes: [] };
+          const day = btn.dataset.day;
+          const cur = planner[day] || { mode: 'leftovers', dishes: [] };
           if (cur.mode === 'cooking') {
-            cur.mode = 'leftovers';
+            planner[day] = { mode: 'leftovers', dishes: [] };
           } else {
-            cur.mode = 'cooking';
-            if (!cur.dishes || !cur.dishes.length) {
-              cur.dishes = [
-                { slot: 'Entrée', recipeId: pickRandomRecipe('Entrée'), scale: 1 },
-                { slot: 'Vegetable', recipeId: pickRandomRecipe('Vegetable'), scale: 1 },
-                { slot: 'Side Dish', recipeId: pickRandomRecipe('Side Dish'), scale: 1 }
-              ];
-            }
+            const e = pickRandomRecipe('entree');
+            const v = pickRandomRecipe('veg');
+            const s = pickRandomRecipe('side');
+            planner[day] = {
+              mode: 'cooking',
+              dishes: [
+                e ? { slot: 'entree', recipeId: e.id, scale: 1 } : null,
+                v ? { slot: 'veg', recipeId: v.id, scale: 1 } : null,
+                s ? { slot: 'side', recipeId: s.id, scale: 1 } : null
+              ].filter(Boolean)
+            };
           }
-          plannerState[k] = cur;
           savePlanner();
           renderPlanner();
           renderShoppingList();
         });
       });
 
-      container.querySelectorAll('select[data-day]').forEach(sel => {
+      container.querySelectorAll('.add-dish-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const day = btn.dataset.day;
+          const slot = btn.dataset.slot;
+          const picked = pickRandomRecipe(slot);
+          if (!picked) return;
+          if (!planner[day]) planner[day] = { mode: 'cooking', dishes: [] };
+          planner[day].dishes.push({ slot, recipeId: picked.id, scale: 1 });
+          savePlanner();
+          renderPlanner();
+          renderShoppingList();
+        });
+      });
+
+      container.querySelectorAll('.dish-select').forEach(sel => {
         sel.addEventListener('change', () => {
-          const k = sel.getAttribute('data-day');
-          const idx = Number(sel.getAttribute('data-idx'));
-          plannerState[k].dishes[idx].recipeId = sel.value;
+          planner[sel.dataset.day].dishes[Number(sel.dataset.idx)].recipeId = sel.value;
           savePlanner();
           renderPlanner();
           renderShoppingList();
         });
       });
 
-      container.querySelectorAll('[data-dish-scale]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const k = btn.getAttribute('data-day');
-          const idx = Number(btn.getAttribute('data-idx'));
-          plannerState[k].dishes[idx].scale = parseFloat(btn.getAttribute('data-dish-scale'));
+      container.querySelectorAll('.dish-scale').forEach(sel => {
+        sel.addEventListener('change', () => {
+          planner[sel.dataset.day].dishes[Number(sel.dataset.idx)].scale = parseFloat(sel.value);
           savePlanner();
-          renderPlanner();
           renderShoppingList();
         });
       });
 
-      container.querySelectorAll('[data-shuffle]').forEach(btn => {
+      container.querySelectorAll('.dish-shuffle').forEach(btn => {
         btn.addEventListener('click', () => {
-          const k = btn.getAttribute('data-shuffle');
-          const idx = Number(btn.getAttribute('data-idx'));
-          const dish = plannerState[k].dishes[idx];
-          dish.recipeId = pickRandomRecipe(dish.slot, dish.recipeId);
-          savePlanner();
-          renderPlanner();
-          renderShoppingList();
+          const day = btn.dataset.day;
+          const idx = Number(btn.dataset.idx);
+          const dish = planner[day].dishes[idx];
+          const picked = pickRandomRecipe(dish.slot, dish.recipeId);
+          if (picked) {
+            dish.recipeId = picked.id;
+            savePlanner();
+            renderPlanner();
+            renderShoppingList();
+          }
         });
       });
 
-      container.querySelectorAll('[data-remove]').forEach(btn => {
+      container.querySelectorAll('.dish-remove').forEach(btn => {
         btn.addEventListener('click', () => {
-          const k = btn.getAttribute('data-remove');
-          const idx = Number(btn.getAttribute('data-idx'));
-          plannerState[k].dishes.splice(idx, 1);
-          savePlanner();
-          renderPlanner();
-          renderShoppingList();
-        });
-      });
-
-      container.querySelectorAll('[data-add-dish]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const k = btn.getAttribute('data-add-dish');
-          const slot = btn.getAttribute('data-add-slot') || 'Side Dish';
-          plannerState[k].dishes.push({ slot: slot, recipeId: pickRandomRecipe(slot), scale: 1 });
+          const day = btn.dataset.day;
+          planner[day].dishes.splice(Number(btn.dataset.idx), 1);
           savePlanner();
           renderPlanner();
           renderShoppingList();
@@ -896,305 +805,288 @@
       });
     }
 
-    function isStapleIngredient(ingText) {
-      const lower = ingText.toLowerCase();
-      return staples.some(s => lower.includes(s.name.toLowerCase()));
+    function getAllStaples() {
+      return Array.from(new Set([...DEFAULT_STAPLES, ...customStaples])).sort();
+    }
+
+    function isPantryStaple(ingLine) {
+      const lower = ingLine.toLowerCase();
+      return getAllStaples().some(st => lower.includes(st.toLowerCase()));
     }
 
     function getShoppingItems() {
       const items = [];
-      Object.values(plannerState).forEach(day => {
+      Object.values(planner).forEach(day => {
         if (day.mode !== 'cooking') return;
         (day.dishes || []).forEach(dish => {
           const r = getRecipeById(dish.recipeId);
           if (!r) return;
           (r.ingredients || []).forEach(ing => {
-            if (!isStapleIngredient(ing)) {
-              items.push({ text: scaleIngredientText(ing, dish.scale || 1), source: r.title });
-            }
+            if (isPantryStaple(ing)) return;
+            items.push(scaleIngredientText(ing, dish.scale || 1));
           });
         });
       });
-      staples.filter(s => s.restock).forEach(s => {
-        items.push({ text: s.name, source: 'Pantry Restock' });
-      });
+      restockStaples.forEach(st => items.push(`[Restock] ${st}`));
       return items;
     }
 
     function renderShoppingList() {
-      const container = document.getElementById('shoppingListContainer');
+      const el = document.getElementById('shoppingList');
+      const countEl = document.getElementById('shoppingCount');
+      if (!el || !countEl) return;
       const items = getShoppingItems();
-      if (!items.length) {
-        container.innerHTML = `<p class="text-xs text-stone-500 text-center py-6">Toggle a day to <strong>Cooking</strong> or check a pantry staple to restock.</p>`;
+      countEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+      if (items.length === 0) {
+        el.innerHTML = `<p class="text-xs text-stone-500">Toggle a day to <b>Cooking</b> to build your shopping list.</p>`;
         return;
       }
-      container.innerHTML = items.map((item, i) => {
-        const key = `${item.text}_${i}`;
-        const checked = !!checkedShopping[key];
-        return `
-          <label class="flex items-start gap-2.5 p-2 rounded-xl hover:bg-stone-50 cursor-pointer border border-transparent hover:border-stone-200 transition">
-            <input type="checkbox" data-shop-key="${key}" ${checked ? 'checked' : ''} class="mt-0.5 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500">
-            <div class="text-xs">
-              <div class="${checked ? 'line-through text-stone-400' : 'text-stone-800 font-medium'}">${item.text}</div>
-              <div class="text-[10px] text-stone-400">${item.source}</div>
-            </div>
-          </label>
-        `;
+      el.innerHTML = items.map((item, idx) => {
+        const key = `${idx}:${item}`;
+        const done = checkedShopping.has(key);
+        return `<label class="flex items-start gap-2 cursor-pointer p-1 rounded hover:bg-stone-50 ${done ? 'line-through text-stone-400' : 'text-stone-800'}">
+          <input type="checkbox" data-key="${escapeHtml(key)}" ${done ? 'checked' : ''} class="mt-1 accent-amber-600" />
+          <span>${escapeHtml(item)}</span>
+        </label>`;
       }).join('');
-      container.querySelectorAll('[data-shop-key]').forEach(cb => {
+      el.querySelectorAll('input[type="checkbox"]').forEach(cb => {
         cb.addEventListener('change', () => {
-          checkedShopping[cb.getAttribute('data-shop-key')] = cb.checked;
-          localStorage.setItem('mrb_shopping_checked', JSON.stringify(checkedShopping));
+          const k = cb.dataset.key;
+          if (cb.checked) checkedShopping.add(k);
+          else checkedShopping.delete(k);
+          localStorage.setItem('mrb_shopping_checked', JSON.stringify(Array.from(checkedShopping)));
           renderShoppingList();
         });
       });
     }
 
-    // ==================== PANTRY STAPLES MODAL ====================
-    function renderStaplesList() {
-      const container = document.getElementById('staplesListContainer');
-      container.innerHTML = staples.map((s, idx) => `
-        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-stone-50 border border-stone-200">
-          <label class="flex items-center gap-2 text-xs font-medium text-stone-800 cursor-pointer flex-1">
-            <input type="checkbox" data-staple-idx="${idx}" ${s.restock ? 'checked' : ''} class="rounded border-stone-300 text-amber-600">
-            <span class="capitalize">${s.name}</span>
-          </label>
-          <span class="text-[10px] ${s.restock ? 'text-emerald-700 font-semibold' : 'text-stone-400'}">${s.restock ? 'Restock' : 'Hidden'}</span>
-        </div>
-      `).join('');
-      container.querySelectorAll('[data-staple-idx]').forEach(cb => {
+    function renderStaplesModal() {
+      const el = document.getElementById('staplesList');
+      if (!el) return;
+      el.innerHTML = getAllStaples().map(st => {
+        const checked = restockStaples.has(st);
+        return `<label class="flex items-center justify-between gap-2 p-1.5 rounded hover:bg-stone-50 cursor-pointer">
+          <span class="flex items-center gap-2">
+            <input type="checkbox" data-staple="${escapeHtml(st)}" ${checked ? 'checked' : ''} class="accent-amber-600" />
+            <span class="capitalize">${escapeHtml(st)}</span>
+          </span>
+          ${checked ? '<span class="text-[10px] font-semibold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">On list</span>' : ''}
+        </label>`;
+      }).join('');
+      el.querySelectorAll('input[type="checkbox"]').forEach(cb => {
         cb.addEventListener('change', () => {
-          staples[Number(cb.getAttribute('data-staple-idx'))].restock = cb.checked;
-          localStorage.setItem('mrb_staples', JSON.stringify(staples));
-          renderStaplesList();
+          const st = cb.dataset.staple;
+          if (cb.checked) restockStaples.add(st);
+          else restockStaples.delete(st);
+          localStorage.setItem('mrb_restock_staples', JSON.stringify(Array.from(restockStaples)));
+          renderStaplesModal();
+          renderShoppingList();
         });
       });
     }
 
-    // ==================== VIEW TOGGLE ====================
-    function togglePlannerView() {
-      isPlannerOpen = !isPlannerOpen;
-      const recipesView = document.getElementById('recipesView');
-      const plannerView = document.getElementById('plannerView');
-      const btn = document.getElementById('plannerToggleBtn');
-      const label = document.getElementById('plannerBtnLabel');
+    // ==================== CONVERTER ====================
+    const UNIT_GROUP = {
+      F: 'temp', C: 'temp',
+      tsp: 'vol', tbsp: 'vol', floz: 'vol', cup: 'vol', ml: 'vol',
+      oz: 'wt', lb: 'wt', g: 'wt'
+    };
+    const TO_BASE = {
+      tsp: 1, tbsp: 3, floz: 6, cup: 48, ml: 0.202884,
+      oz: 1, lb: 16, g: 0.035274
+    };
 
-      if (isPlannerOpen) {
-        recipesView.classList.add('hidden');
-        plannerView.classList.remove('hidden');
-        btn.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-800');
-        label.textContent = 'Back to Recipes';
+    function convertValue(val, from, to) {
+      if (UNIT_GROUP[from] !== UNIT_GROUP[to]) return null;
+      if (from === to) return val;
+      if (UNIT_GROUP[from] === 'temp') {
+        return from === 'F' ? (val - 32) * 5 / 9 : (val * 9 / 5) + 32;
+      }
+      return (val * TO_BASE[from]) / TO_BASE[to];
+    }
+
+    function updateConverter(direction = 'from') {
+      const fromValEl = document.getElementById('convFromVal');
+      const toValEl = document.getElementById('convToVal');
+      const fromUnit = document.getElementById('convFromUnit').value;
+      const toUnit = document.getElementById('convToUnit').value;
+      const errEl = document.getElementById('convError');
+
+      if (UNIT_GROUP[fromUnit] !== UNIT_GROUP[toUnit]) {
+        errEl.classList.remove('hidden');
+        if (direction === 'from') toValEl.value = '';
+        else fromValEl.value = '';
+        return;
+      }
+      errEl.classList.add('hidden');
+      if (direction === 'from') {
+        const v = parseFloat(fromValEl.value);
+        toValEl.value = isNaN(v) ? '' : Math.round(convertValue(v, fromUnit, toUnit) * 100) / 100;
+      } else {
+        const v = parseFloat(toValEl.value);
+        fromValEl.value = isNaN(v) ? '' : Math.round(convertValue(v, toUnit, fromUnit) * 100) / 100;
+      }
+    }
+
+    // ==================== VIEW TOGGLE & DRIVE SYNC ====================
+    function togglePlannerView() {
+      const rView = document.getElementById('recipesView');
+      const pView = document.getElementById('plannerView');
+      const btn = document.getElementById('plannerToggleBtn');
+      const showingPlanner = !pView.classList.contains('hidden');
+      if (showingPlanner) {
+        pView.classList.add('hidden');
+        rView.classList.remove('hidden');
+        btn.textContent = 'Meal Planner';
+      } else {
+        rView.classList.add('hidden');
+        pView.classList.remove('hidden');
+        btn.textContent = 'Back to Recipes';
         renderPlanner();
         renderShoppingList();
-      } else {
-        plannerView.classList.add('hidden');
-        recipesView.classList.remove('hidden');
-        btn.classList.remove('bg-amber-50', 'border-amber-300', 'text-amber-800');
-        label.textContent = 'Meal Planner';
       }
     }
+    window.togglePlannerView = togglePlannerView;
 
-    // ==================== DRIVE SYNC ====================
     async function loadFromApi(url) {
+      if (!url) return;
       try {
-        document.getElementById('statusText').textContent = 'Syncing recipes from Google Drive...';
+        showStatus('Syncing recipes from Google Drive...');
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (data && Array.isArray(data.recipes) && data.recipes.length) {
+        if (Array.isArray(data.recipes) && data.recipes.length > 0) {
           recipes = data.recipes;
+          selectedCategory = 'ALL';
           selectedRecipeId = recipes[0].id;
-          selectedCategory = 'All';
-          document.getElementById('statusText').textContent = `${recipes.length} recipes synced from Drive`;
           renderCategories();
           renderRecipeList();
-          renderRecipeDetail();
-          showToast(`Loaded ${recipes.length} recipes!`);
+          renderPlanner();
+          renderShoppingList();
+          showStatus(`Synced ${recipes.length} recipes from Google Drive!`);
         } else {
-          document.getElementById('statusText').textContent = 'Connected, no recipes found in index yet';
-          showToast('Index is empty. Run buildRecipeIndex first.');
+          showStatus('Connected to Drive, but no recipes were found in the index yet.', true);
         }
-      } catch (e) {
-        document.getElementById('statusText').textContent = 'Could not reach Drive Web App URL';
-        showToast('Failed to load from Drive URL');
+      } catch (err) {
+        showStatus(`Could not sync from Drive: ${err.message}`, true);
       }
     }
 
-    // ==================== INIT & EVENT LISTENERS ====================
+    function copyTextFallback(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showStatus(successMsg);
+      } catch (e) {
+        showStatus('Copy failed — please copy manually.', true);
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ==================== INIT ====================
     document.addEventListener('DOMContentLoaded', () => {
       renderCategories();
       renderRecipeList();
-      renderRecipeDetail();
+      renderStaplesModal();
+      updateConverter('from');
 
       document.getElementById('searchInput').addEventListener('input', renderRecipeList);
       document.getElementById('sortSelect').addEventListener('change', renderRecipeList);
       document.getElementById('plannerToggleBtn').addEventListener('click', togglePlannerView);
 
-      // Modals
-      document.getElementById('connectDriveBtn').addEventListener('click', () => {
-        document.getElementById('apiUrlInput').value = localStorage.getItem('mrb_api_url') || '';
-        document.getElementById('settingsModal').classList.remove('hidden');
-      });
-      document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
-      document.getElementById('loadDemoBtn').addEventListener('click', () => {
-        recipes = [...DEMO_RECIPES];
-        selectedRecipeId = recipes[0].id;
-        localStorage.removeItem('mrb_api_url');
-        document.getElementById('statusText').textContent = 'Demo recipe loaded';
-        document.getElementById('settingsModal').classList.add('hidden');
-        renderCategories(); renderRecipeList(); renderRecipeDetail();
-      });
-      document.getElementById('saveApiUrlBtn').addEventListener('click', () => {
-        const url = document.getElementById('apiUrlInput').value.trim();
-        if (!url) return showToast('Please paste a valid Web App URL');
-        localStorage.setItem('mrb_api_url', url);
-        document.getElementById('settingsModal').classList.add('hidden');
-        loadFromApi(url);
-      });
-
-      document.getElementById('converterBtn').addEventListener('click', () => document.getElementById('converterModal').classList.remove('hidden'));
-      document.getElementById('closeConverterBtn').addEventListener('click', () => document.getElementById('converterModal').classList.add('hidden'));
-
-      // Single-line Kitchen Converter logic
-      const CONV_UNITS = {
-        F: { type: 'temp', label: 'Temperature' },
-        C: { type: 'temp', label: 'Temperature' },
-        tsp: { type: 'vol', label: 'Volume', toBase: 4.92892 },
-        tbsp: { type: 'vol', label: 'Volume', toBase: 14.7868 },
-        floz: { type: 'vol', label: 'Volume', toBase: 29.5735 },
-        cup: { type: 'vol', label: 'Volume', toBase: 236.588 },
-        pt: { type: 'vol', label: 'Volume', toBase: 473.176 },
-        qt: { type: 'vol', label: 'Volume', toBase: 946.353 },
-        gal: { type: 'vol', label: 'Volume', toBase: 3785.41 },
-        ml: { type: 'vol', label: 'Volume', toBase: 1 },
-        l: { type: 'vol', label: 'Volume', toBase: 1000 },
-        oz: { type: 'wt', label: 'Weight', toBase: 28.3495 },
-        lb: { type: 'wt', label: 'Weight', toBase: 453.592 },
-        g: { type: 'wt', label: 'Weight', toBase: 1 },
-        kg: { type: 'wt', label: 'Weight', toBase: 1000 }
-      };
-
-      function runKitchenConversion(sourceSide = 'left') {
-        const leftValEl = document.getElementById('convLeftVal');
-        const rightValEl = document.getElementById('convRightVal');
-        const leftUnit = document.getElementById('convLeftUnit').value;
-        const rightUnit = document.getElementById('convRightUnit').value;
-        const box = document.getElementById('converterBox');
-        const errEl = document.getElementById('convError');
-
-        const fromMeta = CONV_UNITS[leftUnit];
-        const toMeta = CONV_UNITS[rightUnit];
-
-        if (fromMeta.type !== toMeta.type) {
-          box.classList.remove('bg-stone-50', 'border-stone-200');
-          box.classList.add('bg-red-50', 'border-red-300');
-          errEl.textContent = `Cannot convert ${fromMeta.label} to ${toMeta.label}. Please choose compatible units.`;
-          errEl.classList.remove('hidden');
-          if (sourceSide === 'left') rightValEl.value = '';
-          else leftValEl.value = '';
-          return;
-        }
-
-        box.classList.remove('bg-red-50', 'border-red-300');
-        box.classList.add('bg-stone-50', 'border-stone-200');
-        errEl.classList.add('hidden');
-
-        const raw = parseFloat(sourceSide === 'left' ? leftValEl.value : rightValEl.value);
-        if (isNaN(raw)) {
-          if (sourceSide === 'left') rightValEl.value = '';
-          else leftValEl.value = '';
-          return;
-        }
-
-        const fUnit = sourceSide === 'left' ? leftUnit : rightUnit;
-        const tUnit = sourceSide === 'left' ? rightUnit : leftUnit;
-        let result;
-
-        if (fromMeta.type === 'temp') {
-          if (fUnit === tUnit) result = raw;
-          else if (fUnit === 'F') result = (raw - 32) * 5 / 9;
-          else result = raw * 9 / 5 + 32;
-        } else {
-          const base = raw * CONV_UNITS[fUnit].toBase;
-          result = base / CONV_UNITS[tUnit].toBase;
-        }
-
-        const rounded = Number(result.toFixed(fromMeta.type === 'temp' ? 1 : 3));
-        if (sourceSide === 'left') rightValEl.value = rounded;
-        else leftValEl.value = rounded;
-      }
-
-      document.getElementById('convLeftVal').addEventListener('input', () => runKitchenConversion('left'));
-      document.getElementById('convRightVal').addEventListener('input', () => runKitchenConversion('right'));
-      document.getElementById('convLeftUnit').addEventListener('change', () => runKitchenConversion('left'));
-      document.getElementById('convRightUnit').addEventListener('change', () => runKitchenConversion('left'));
-      document.getElementById('convSwapBtn').addEventListener('click', () => {
-        const lU = document.getElementById('convLeftUnit');
-        const rU = document.getElementById('convRightUnit');
-        const tmp = lU.value;
-        lU.value = rU.value;
-        rU.value = tmp;
-        runKitchenConversion('left');
-      });
-      runKitchenConversion('left');
-
-      document.getElementById('openStaplesBtn').addEventListener('click', () => {
-        renderStaplesList();
-        document.getElementById('staplesModal').classList.remove('hidden');
-      });
-      document.getElementById('closeStaplesBtn').addEventListener('click', () => {
-        document.getElementById('staplesModal').classList.add('hidden');
-        renderShoppingList();
-      });
-      document.getElementById('addStapleBtn').addEventListener('click', () => {
-        const val = document.getElementById('newStapleInput').value.trim().toLowerCase();
-        if (!val) return;
-        staples.unshift({ name: val, restock: false });
-        localStorage.setItem('mrb_staples', JSON.stringify(staples));
-        document.getElementById('newStapleInput').value = '';
-        renderStaplesList();
-      });
-
-      document.getElementById('clearPlannerBtn').addEventListener('click', () => {
-        plannerState = {};
+      document.getElementById('clearPlanBtn').addEventListener('click', () => {
+        planner = {};
         savePlanner();
         renderPlanner();
         renderShoppingList();
-        showToast('Meal plan reset');
+      });
+
+      document.getElementById('copyListBtn').addEventListener('click', () => {
+        const items = getShoppingItems();
+        copyTextFallback(items.join('\n'), 'Shopping list copied to clipboard!');
       });
 
       document.getElementById('copyOutOfMilkBtn').addEventListener('click', () => {
-        const lines = getShoppingItems().map(i => i.text).join('\n');
-        if (!lines) return showToast('Shopping list is empty');
-        copyTextToClipboard(lines);
-        showToast('Copied for Out of Milk!');
+        const items = getShoppingItems().map(i => i.replace(/^\[Restock\]\s*/, ''));
+        copyTextFallback(items.join('\n'), 'Copied in Out of Milk format!');
       });
-      document.getElementById('copyListBtn').addEventListener('click', () => {
-        const lines = getShoppingItems().map(i => `- ${i.text} (${i.source})`).join('\n');
-        if (!lines) return showToast('Shopping list is empty');
-        copyTextToClipboard(lines);
-        showToast('Shopping list copied!');
+
+      // Converter Modal
+      const convModal = document.getElementById('converterModal');
+      document.getElementById('converterBtn').addEventListener('click', () => convModal.classList.remove('hidden'));
+      document.getElementById('closeConverterBtn').addEventListener('click', () => convModal.classList.add('hidden'));
+      document.getElementById('convFromVal').addEventListener('input', () => updateConverter('from'));
+      document.getElementById('convToVal').addEventListener('input', () => updateConverter('to'));
+      document.getElementById('convFromUnit').addEventListener('change', () => updateConverter('from'));
+      document.getElementById('convToUnit').addEventListener('change', () => updateConverter('from'));
+      document.getElementById('convSwapBtn').addEventListener('click', () => {
+        const f = document.getElementById('convFromUnit');
+        const t = document.getElementById('convToUnit');
+        const tmp = f.value; f.value = t.value; t.value = tmp;
+        updateConverter('from');
+      });
+
+      // Staples Modal
+      const staplesModal = document.getElementById('staplesModal');
+      document.getElementById('staplesBtn').addEventListener('click', () => {
+        renderStaplesModal();
+        staplesModal.classList.remove('hidden');
+      });
+      document.getElementById('closeStaplesBtn').addEventListener('click', () => staplesModal.classList.add('hidden'));
+      document.getElementById('addStapleBtn').addEventListener('click', () => {
+        const input = document.getElementById('newStapleInput');
+        const val = input.value.trim().toLowerCase();
+        if (!val) return;
+        if (!customStaples.includes(val)) {
+          customStaples.push(val);
+          localStorage.setItem('mrb_custom_staples', JSON.stringify(customStaples));
+        }
+        input.value = '';
+        renderStaplesModal();
+        renderShoppingList();
+      });
+
+      // Connect Drive Modal
+      const driveModal = document.getElementById('driveModal');
+      document.getElementById('connectDriveBtn').addEventListener('click', () => {
+        document.getElementById('driveUrlInput').value = localStorage.getItem('mrb_api_url') || DEFAULT_API_URL;
+        driveModal.classList.remove('hidden');
+      });
+      document.getElementById('closeDriveBtn').addEventListener('click', () => driveModal.classList.add('hidden'));
+      document.getElementById('saveDriveBtn').addEventListener('click', () => {
+        const url = document.getElementById('driveUrlInput').value.trim();
+        localStorage.setItem('mrb_api_url', url);
+        driveModal.classList.add('hidden');
+        if (url) loadFromApi(url);
       });
 
       // Wake Lock
-      document.getElementById('wakeLockBtn').addEventListener('click', async () => {
-        if (!('wakeLock' in navigator)) return showToast('Keep Awake not supported on this browser');
+      document.getElementById('wakeLockBtn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
         try {
-          if (wakeLock) {
-            await wakeLock.release();
-            wakeLock = null;
-            document.getElementById('wakeLockLabel').textContent = 'Keep Awake';
-            showToast('Screen sleep restored');
-          } else {
+          if (!wakeLock && 'wakeLock' in navigator) {
             wakeLock = await navigator.wakeLock.request('screen');
-            document.getElementById('wakeLockLabel').textContent = 'Awake ON';
-            showToast('Screen will stay awake');
+            btn.textContent = 'Awake ✓';
+            btn.classList.add('bg-amber-50', 'border-amber-400', 'text-amber-800');
+            wakeLock.addEventListener('release', () => {
+              wakeLock = null;
+              btn.textContent = 'Keep Awake';
+              btn.classList.remove('bg-amber-50', 'border-amber-400', 'text-amber-800');
+            });
+          } else if (wakeLock) {
+            await wakeLock.release();
+          } else {
+            showStatus('Keep Awake is not supported in this browser.', true);
           }
         } catch (err) {
-          showToast('Could not toggle Keep Awake');
+          showStatus('Could not enable Keep Awake.', true);
         }
       });
 
-      const savedUrl = localStorage.getItem('mrb_api_url');
+      const savedUrl = localStorage.getItem('mrb_api_url') || DEFAULT_API_URL;
       if (savedUrl) loadFromApi(savedUrl);
     });
   </script>
