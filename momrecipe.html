@@ -9,6 +9,12 @@
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .line-through-soft { text-decoration: line-through; opacity: 0.5; }
+    @media print {
+      header, #toast, #viewRecipes > section:first-child, .no-print { display: none !important; }
+      body { background: #fff !important; }
+      #viewRecipes { display: block !important; padding: 0 !important; }
+      #recipeDetail { border: none !important; box-shadow: none !important; padding: 0 !important; }
+    }
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col">
@@ -337,6 +343,63 @@
         <input id="mmSearchInput" type="text" placeholder="Search pantry items by name, brand, type, category…" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
       </div>
       <div id="mmResultsList" class="overflow-y-auto divide-y divide-stone-100 flex-1 pr-1 text-sm max-h-[45vh]"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD TO MEAL PLANNER ==================== -->
+  <div id="addToPlannerModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-stone-900">Add to Meal Planner</h3>
+          <p id="atpRecipeTitle" class="text-xs text-amber-800 font-medium mt-0.5"></p>
+        </div>
+        <button id="closeAddToPlannerBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <label class="block space-y-1">
+          <span class="font-semibold text-stone-600">Pick a Date</span>
+          <input id="atpDateInput" type="date" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </label>
+        <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
+          <span id="atpDaySummary" class="text-[11px] text-stone-600 truncate">Select a date to see existing meals</span>
+          <button id="atpViewGCalBtn" type="button" class="shrink-0 text-[11px] font-semibold text-sky-700 hover:text-sky-900 underline">Check Google Calendar ↗</button>
+        </div>
+        <label class="block space-y-1">
+          <span class="font-semibold text-stone-600">Meal Slot</span>
+          <select id="atpSlotSelect" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="entree">Entrée</option>
+            <option value="veg">Veg</option>
+            <option value="side">Side Dish</option>
+            <option value="dessert">Dessert</option>
+            <option value="extra">Extra Dish</option>
+          </select>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="cancelAddToPlannerBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700">Cancel</button>
+        <button id="confirmAddToPlannerBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white">Add to Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SHARE RECIPE FALLBACK ==================== -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-stone-900">Share Recipe</h3>
+          <p id="shareModalTitle" class="text-xs text-amber-800 font-medium mt-0.5 truncate"></p>
+        </div>
+        <button id="closeShareModalBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
+        <a id="shareSmsLink" href="#" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">💬 Text / SMS</a>
+        <a id="shareEmailLink" href="#" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition">✉️ Email</a>
+        <button id="shareCopyBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 transition">📋 Copy Text</button>
+        <button id="sharePrintBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 transition">🖨️ Print</button>
+      </div>
+      <p class="text-[11px] text-stone-400 leading-snug">Tip: Your device's native share sheet opens automatically when this app is opened directly in Chrome, Safari, or Edge over HTTPS (outside the Preview pane).</p>
     </div>
   </div>
 
@@ -880,8 +943,13 @@
             <h2 class="text-2xl font-extrabold text-stone-900">${r.title}</h2>
             ${r.subtitle ? `<p class="text-sm text-stone-500 mt-0.5">${scaleNumberText(r.subtitle, currentScale)}</p>` : ''}
           </div>
-          <div class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl">
-            ${[0.5, 1, 2].map(f => `<button data-scale="${f}" class="scale-btn px-2.5 py-1 rounded-lg text-xs font-bold ${currentScale === f ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'}">${f === 0.5 ? '½×' : f + '×'}</button>`).join('')}
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="addRecipeToPlanBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 transition" title="Schedule in Meal Planner">+ Planner</button>
+            <button id="shareRecipeBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition" title="Share via text, email, etc.">Share</button>
+            <button id="printRecipeBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition" title="Print recipe">Print</button>
+            <div class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl">
+              ${[0.5, 1, 2].map(f => `<button data-scale="${f}" class="scale-btn px-2.5 py-1 rounded-lg text-xs font-bold ${currentScale === f ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'}">${f === 0.5 ? '½×' : f + '×'}</button>`).join('')}
+            </div>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
@@ -935,9 +1003,83 @@
       el.querySelectorAll('.dir-step').forEach(li => {
         li.addEventListener('click', () => li.classList.toggle('line-through-soft'));
       });
+      document.getElementById('addRecipeToPlanBtn')?.addEventListener('click', () => openAddToPlannerModal(r));
+      document.getElementById('shareRecipeBtn')?.addEventListener('click', async () => {
+        const lines = [r.title];
+        if (r.subtitle) lines.push(scaleNumberText(r.subtitle, currentScale));
+        lines.push('', 'Ingredients:');
+        (r.ingredients || []).forEach(ing => lines.push(`- ${scaleNumberText(ing, currentScale)}`));
+        lines.push('', 'Directions:');
+        (r.directions || []).forEach((d, idx) => lines.push(`${idx + 1}. ${d}`));
+        if ((r.notes || []).length) {
+          lines.push('', 'Notes:');
+          r.notes.forEach(n => lines.push(`- ${n}`));
+        }
+        const shareText = lines.join('\n');
+        if (typeof navigator.share === 'function') {
+          try {
+            await navigator.share({ title: r.title, text: shareText });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        // Fallback share sheet when native OS share is unavailable or blocked (e.g. inside Preview iframe)
+        window._pendingShareText = shareText;
+        const titleEl = document.getElementById('shareModalTitle');
+        const smsEl = document.getElementById('shareSmsLink');
+        const mailEl = document.getElementById('shareEmailLink');
+        if (titleEl) titleEl.textContent = r.title;
+        if (smsEl) smsEl.href = `sms:?&body=${encodeURIComponent(shareText)}`;
+        if (mailEl) mailEl.href = `mailto:?subject=${encodeURIComponent(r.title)}&body=${encodeURIComponent(shareText)}`;
+        document.getElementById('shareModal')?.classList.remove('hidden');
+      });
+      document.getElementById('printRecipeBtn')?.addEventListener('click', () => window.print());
     }
 
     // ==================== PLANNER ====================
+    let addToPlannerRecipeId = null;
+
+    function guessDefaultSlotForRecipe(r) {
+      const cat = (r?.category || '').toLowerCase();
+      for (const [slot, cats] of Object.entries(CATEGORY_SLOTS)) {
+        if (cats.includes(cat)) return slot;
+      }
+      return 'entree';
+    }
+
+    function updateAddToPlannerDaySummary() {
+      const dateVal = document.getElementById('atpDateInput')?.value;
+      const sumEl = document.getElementById('atpDaySummary');
+      if (!sumEl) return;
+      if (!dateVal) { sumEl.textContent = 'Pick a date to see existing meals'; return; }
+      const { mode, items } = getDayState(dateVal);
+      if (mode !== 'cooking') {
+        const modeObj = PLANNER_MODES.find(m => m.id === mode);
+        sumEl.textContent = `Currently: ${modeObj ? modeObj.label : mode}`;
+      } else if (items.length === 0) {
+        sumEl.textContent = 'Currently: Cooking (empty)';
+      } else {
+        const titles = items.map(it => recipes.find(x => x.id === it.recipeId)?.title).filter(Boolean);
+        sumEl.textContent = `Planned: ${titles.join(', ')}`;
+      }
+    }
+
+    function openAddToPlannerModal(recipe) {
+      if (!recipe) return;
+      addToPlannerRecipeId = recipe.id;
+      const modal = document.getElementById('addToPlannerModal');
+      const titleEl = document.getElementById('atpRecipeTitle');
+      const dateEl = document.getElementById('atpDateInput');
+      const slotEl = document.getElementById('atpSlotSelect');
+      if (!modal) return;
+      if (titleEl) titleEl.textContent = recipe.title;
+      if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+      if (slotEl) slotEl.value = guessDefaultSlotForRecipe(recipe);
+      updateAddToPlannerDaySummary();
+      modal.classList.remove('hidden');
+    }
+
     function getDayKeys() {
       const days = [];
       const now = new Date();
@@ -1961,6 +2103,49 @@
       document.getElementById('mmSearchInput')?.addEventListener('input', renderManualMatchResults);
       document.getElementById('manualMatchModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'manualMatchModal') e.currentTarget.classList.add('hidden');
+      });
+
+      document.getElementById('closeAddToPlannerBtn')?.addEventListener('click', () => document.getElementById('addToPlannerModal').classList.add('hidden'));
+      document.getElementById('cancelAddToPlannerBtn')?.addEventListener('click', () => document.getElementById('addToPlannerModal').classList.add('hidden'));
+      document.getElementById('atpDateInput')?.addEventListener('change', updateAddToPlannerDaySummary);
+      document.getElementById('atpViewGCalBtn')?.addEventListener('click', () => {
+        const d = document.getElementById('atpDateInput')?.value;
+        if (d) {
+          const [y, m, day] = d.split('-');
+          window.open(`https://calendar.google.com/calendar/u/0/r/day/${y}/${parseInt(m, 10)}/${parseInt(day, 10)}`, '_blank');
+        } else {
+          window.open('https://calendar.google.com/calendar/u/0/r/week', '_blank');
+        }
+      });
+      document.getElementById('confirmAddToPlannerBtn')?.addEventListener('click', () => {
+        const day = document.getElementById('atpDateInput')?.value;
+        const slot = document.getElementById('atpSlotSelect')?.value || 'entree';
+        if (!day || !addToPlannerRecipeId) { showToast('Please pick a date'); return; }
+        const { items } = getDayState(day);
+        const nextItems = slot === 'extra' ? items.slice() : items.filter(it => it.slot !== slot);
+        nextItems.push({ slot, recipeId: addToPlannerRecipeId, scale: currentScale || 1 });
+        planner[day] = { mode: 'cooking', items: nextItems };
+        saveLocalState();
+        renderPlanner();
+        renderShoppingList();
+        document.getElementById('addToPlannerModal').classList.add('hidden');
+        showToast(`Added to Meal Planner for ${day}!`);
+      });
+      document.getElementById('addToPlannerModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'addToPlannerModal') e.currentTarget.classList.add('hidden');
+      });
+
+      document.getElementById('closeShareModalBtn')?.addEventListener('click', () => document.getElementById('shareModal').classList.add('hidden'));
+      document.getElementById('shareModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'shareModal') e.currentTarget.classList.add('hidden');
+      });
+      document.getElementById('shareCopyBtn')?.addEventListener('click', () => {
+        copyText(window._pendingShareText || '');
+        document.getElementById('shareModal')?.classList.add('hidden');
+      });
+      document.getElementById('sharePrintBtn')?.addEventListener('click', () => {
+        document.getElementById('shareModal')?.classList.add('hidden');
+        window.print();
       });
 
       document.getElementById('pantryCsvInput')?.addEventListener('change', (e) => {
