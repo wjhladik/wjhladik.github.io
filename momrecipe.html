@@ -512,6 +512,189 @@
   </div>
 
   <script>
+    function renderRestockView() {
+      const container = document.getElementById('restockList');
+      const sumEl = document.getElementById('restockSummary');
+      if (!container) return;
+
+      const { needItems } = getShoppingData();
+
+      // Ensure every current shopping item has a staging entry
+      needItems.forEach(it => {
+        if (!restockStaged[it.checkKey]) {
+          restockStaged[it.checkKey] = {
+            bought: !!shoppingChecked[it.checkKey],
+            qty: 1,
+            subName: '',
+            store: it.store || 'General / Any Store',
+            skip: false
+          };
+        }
+      });
+
+      const boughtCount = needItems.filter(it => {
+        const st = restockStaged[it.checkKey];
+        return st && st.bought && !st.skip;
+      }).length;
+      const skipCount = needItems.filter(it => restockStaged[it.checkKey]?.skip).length;
+
+      if (sumEl) {
+        sumEl.textContent = `${boughtCount} bought · ${skipCount} skipped (use tonight) · ${restockExtras.length} extra item${restockExtras.length === 1 ? '' : 's'} staged.`;
+      }
+
+      const groups = {};
+      needItems.forEach(it => {
+        const gKey = it.store || 'General / Any Store';
+        if (!groups[gKey]) groups[gKey] = [];
+        groups[gKey].push(it);
+      });
+
+      let html = '';
+
+      if (needItems.length === 0 && restockExtras.length === 0) {
+        html = `<div class="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-400">No items on your shopping list to restock. Plan meals or click <strong>+ Bought Extra Item</strong> above.</div>`;
+      } else {
+        Object.entries(groups).forEach(([storeName, list]) => {
+          html += `
+            <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between border-b border-stone-100 pb-2">
+                <h3 class="text-sm font-bold text-stone-900">${storeName}</h3>
+                <span class="text-[11px] font-semibold text-stone-400">${list.length} item${list.length === 1 ? '' : 's'}</span>
+              </div>
+              <div class="divide-y divide-stone-100">
+                ${list.map(it => {
+                  const st = restockStaged[it.checkKey] || { bought: false, qty: 1, skip: false };
+                  const qty = Math.max(1, parseInt(st.qty, 10) || 1);
+                  const isMatched = !!it.pantryItem;
+                  const oldQty = isMatched ? getPantryQty(it.pantryItem) : 0;
+                  const newQty = oldQty + qty;
+                  const statusLine = isMatched
+                    ? `<span class="text-emerald-700 font-semibold">Update existing: ${it.pantryItem.itemName} (Qty ${oldQty} → ${newQty})</span>`
+                    : `<span class="text-amber-800 font-semibold">New pantry item</span>`;
+                  return `
+                    <div class="py-2.5 flex flex-wrap items-start justify-between gap-2 ${st.skip ? 'opacity-50' : ''}">
+                      <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+                        <input type="checkbox" data-ckey="${it.checkKey}" class="rs-bought-chk mt-1 rounded border-stone-300 text-emerald-600 w-4 h-4" ${st.bought && !st.skip ? 'checked' : ''} ${st.skip ? 'disabled' : ''} />
+                        <div class="min-w-0">
+                          <div class="text-xs sm:text-sm font-medium ${st.skip ? 'line-through-soft text-stone-500' : 'text-stone-900'}">${it.scaled}</div>
+                          <div class="text-[11px] mt-0.5 truncate">${st.skip ? '<span class="text-stone-500 font-semibold">Use tonight (skip adding to Pantry)</span>' : statusLine}</div>
+                        </div>
+                      </label>
+                      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1 bg-stone-50 border border-stone-200 rounded-lg px-1.5 py-0.5">
+                          <span class="text-[10px] font-semibold text-stone-500">Qty</span>
+                          <input type="number" min="1" step="1" value="${qty}" data-ckey="${it.checkKey}" class="rs-qty-input w-12 text-center text-xs font-bold bg-white border border-stone-200 rounded px-1 py-0.5" ${st.skip ? 'disabled' : ''} />
+                        </div>
+                        <button type="button" data-ckey="${it.checkKey}" class="rs-skip-btn px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${st.skip ? 'bg-stone-800 text-white border-stone-800' : 'bg-stone-100 hover:bg-stone-200 text-stone-700 border-stone-200'}">${st.skip ? 'Undo Skip' : 'Use Tonight'}</button>
+                        ${isMatched
+                          ? `<button type="button" data-key="${it.exactKey.replace(/"/g, '&quot;')}" class="rs-unmatch-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 transition">Unmatch</button>`
+                          : `<button type="button" data-ing="${it.rawIng.replace(/"/g, '&quot;')}" class="rs-match-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">Match Pantry</button>
+                             <button type="button" data-ing="${it.rawIng.replace(/"/g, '&quot;')}" class="rs-add-new-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">+ Add New Pantry Item</button>`
+                        }
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+        });
+      }
+
+      if (restockExtras.length > 0) {
+        html += `
+          <div class="bg-amber-50/50 rounded-2xl border border-amber-200 p-4 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between border-b border-amber-200/70 pb-2">
+              <h3 class="text-sm font-bold text-amber-950">Extra Items Bought (Not on List)</h3>
+              <span class="text-[11px] font-semibold text-amber-800">${restockExtras.length} item${restockExtras.length === 1 ? '' : 's'}</span>
+            </div>
+            <div class="divide-y divide-amber-100">
+              ${restockExtras.map(ex => {
+                const match = matchIngredientToPantry(ex.name);
+                const isMatched = !!match;
+                const oldQty = isMatched ? getPantryQty(match) : 0;
+                return `
+                  <div class="py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs sm:text-sm font-semibold text-stone-900 truncate">${ex.name}${ex.store ? ` <span class="text-[11px] font-normal text-stone-500">· ${ex.store}</span>` : ''}</div>
+                      <div class="text-[11px]">${isMatched ? `<span class="text-emerald-700 font-semibold">Update existing: ${match.itemName} (Qty ${oldQty} → ${oldQty + (ex.qty || 1)})</span>` : `<span class="text-amber-800 font-semibold">New pantry item (Qty: ${ex.qty || 1})</span>`}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-ing="${ex.name.replace(/"/g, '&quot;')}" class="rs-match-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-white hover:bg-amber-100 text-amber-900 border border-amber-200 transition">Match Pantry</button>
+                      <button type="button" data-ing="${ex.name.replace(/"/g, '&quot;')}" class="rs-add-new-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">+ Add New Pantry Item</button>
+                      <button type="button" data-id="${ex.id}" class="rs-del-extra-btn px-2 py-1 rounded-lg text-xs font-bold text-stone-400 hover:text-red-600" title="Remove">&times;</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }
+
+      container.innerHTML = html;
+
+      container.querySelectorAll('.rs-bought-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const k = chk.dataset.ckey;
+          if (!restockStaged[k]) restockStaged[k] = { bought: false, qty: 1, subName: '', store: '', skip: false };
+          restockStaged[k].bought = chk.checked;
+          saveLocalState();
+          renderRestockView();
+        });
+      });
+      container.querySelectorAll('.rs-qty-input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const k = inp.dataset.ckey;
+          const val = Math.max(1, parseInt(inp.value, 10) || 1);
+          if (!restockStaged[k]) restockStaged[k] = { bought: true, qty: val, subName: '', store: '', skip: false };
+          restockStaged[k].qty = val;
+          saveLocalState();
+          renderRestockView();
+        });
+      });
+      container.querySelectorAll('.rs-skip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.ckey;
+          if (!restockStaged[k]) restockStaged[k] = { bought: false, qty: 1, subName: '', store: '', skip: false };
+          restockStaged[k].skip = !restockStaged[k].skip;
+          if (restockStaged[k].skip) restockStaged[k].bought = false;
+          saveLocalState();
+          renderRestockView();
+        });
+      });
+      container.querySelectorAll('.rs-match-btn').forEach(btn => {
+        btn.addEventListener('click', () => openManualMatchModal(btn.dataset.ing));
+      });
+      container.querySelectorAll('.rs-add-new-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rawIng = btn.dataset.ing || '';
+          const exactKey = rawIng.toLowerCase().replace(/[-–—]/g, ' ').trim();
+          const kw = tokenizeIngredientWords(rawIng).slice(0, 2).join(' ');
+          pendingManualMatchContext = { exactKey, kw };
+          openPantryModal({ itemName: rawIng, qty: 1 });
+        });
+      });
+      container.querySelectorAll('.rs-unmatch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const exactKey = btn.dataset.key;
+          if (!matchRules) matchRules = { exactRules: {}, keywordRules: [], forceBuy: {} };
+          if (exactKey) {
+            matchRules.forceBuy[exactKey] = true;
+            delete matchRules.exactRules[exactKey];
+          }
+          saveLocalState();
+          renderRestockView();
+          renderShoppingList();
+          renderRecipeDetail();
+          showToast('Unmatched — marked as New pantry item');
+        });
+      });
+      container.querySelectorAll('.rs-del-extra-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          restockExtras = restockExtras.filter(x => x.id !== btn.dataset.id);
+          saveLocalState();
+          renderRestockView();
+        });
+      });
+    }
+
     function getRestockPlan() {
       const { needItems } = getShoppingData();
       const todayIso = new Date().toISOString().slice(0, 10);
@@ -2607,8 +2790,9 @@
                        st === 'restock' ? 'Restock' : 'Out';
         return `
           <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm flex flex-col gap-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
+            <div class="flex items-start justify-between gap-2.5">
+              ${p.image ? `<img src="${p.image.replace(/"/g, '&quot;')}" alt="${p.itemName.replace(/"/g, '&quot;')}" data-img="${p.image.replace(/"/g, '&quot;')}" data-cap="${p.itemName.replace(/"/g, '&quot;')}" class="p-card-img w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0 cursor-zoom-in bg-stone-50" onerror="this.style.display='none'" />` : ''}
+              <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <h3 class="text-sm font-bold text-stone-900 truncate">${p.itemName}</h3>
                   <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${stCls}">${stText}</span>
@@ -2635,6 +2819,9 @@
           </div>`;
       }).join('');
 
+      grid.querySelectorAll('.p-card-img').forEach(img => {
+        img.addEventListener('click', () => openImageLightbox(img.dataset.img, img.dataset.cap));
+      });
       grid.querySelectorAll('.p-qty-dec').forEach(btn => {
         btn.addEventListener('click', () => {
           const item = pantry.find(x => x.id === btn.dataset.id);
