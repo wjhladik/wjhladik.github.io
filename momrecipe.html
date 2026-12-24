@@ -31,14 +31,16 @@
       </div>
 
       <!-- Main App Controls (Single Line) -->
-      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full flex-nowrap py-0.5">
-        <select id="viewSelect" aria-label="Switch view" class="shrink-0 text-xs sm:text-sm font-semibold bg-stone-100 border border-stone-200 rounded-xl px-2.5 py-1.5 text-stone-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full flex-nowrap px-1 py-1">
+        <select id="viewSelect" aria-label="Switch view" class="shrink-0 text-xs sm:text-sm font-semibold bg-stone-100 border border-stone-200 rounded-xl px-2.5 py-1.5 text-stone-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-500 cursor-pointer">
           <option value="recipes">Recipes</option>
           <option value="planner">Meal Planner</option>
           <option value="pantry">Pantry</option>
           <option value="shopping">Shopping</option>
+          <option value="restock">Restock Pantry</option>
+          <option value="cooking">Start Cooking</option>
         </select>
-        <select id="profileSelect" class="shrink-0 text-xs sm:text-sm font-medium bg-stone-100 border border-stone-200 rounded-lg px-2 py-1.5 text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-500" title="Switch household profile">
+        <select id="profileSelect" class="shrink-0 text-xs sm:text-sm font-medium bg-stone-100 border border-stone-200 rounded-lg px-2 py-1.5 text-stone-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-500" title="Switch household profile">
           <option value="mary">Mary</option>
           <option value="bill">Bill</option>
           <option value="jason">Jason</option>
@@ -171,6 +173,7 @@
           <button type="button" data-shop-sort="category" class="shop-sort-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">By Pantry Category</button>
           <button type="button" data-shop-sort="pantry" class="shop-sort-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">In Pantry (Verify)</button>
         </div>
+        <button id="matchRulesShoppingBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Match Rules</button>
         <button id="copyListViewBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 transition">Copy List</button>
         <button id="copyOutOfMilkViewBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">Copy Out of Milk</button>
       </div>
@@ -179,6 +182,52 @@
     <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
       <div id="shoppingViewList" class="text-sm space-y-4"></div>
     </div>
+  </main>
+
+  <!-- ==================== VIEW: RESTOCK PANTRY ==================== -->
+  <main id="viewRestock" class="hidden flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-extrabold text-stone-900">Restock Pantry</h2>
+        <p id="restockSummary" class="text-xs text-stone-500">Confirm what you bought, adjust quantities, swap substitutions, or add extra items — then apply to your Pantry.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="matchRulesRestockBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Match Rules</button>
+        <button id="restockAddExtraBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 transition">+ Bought Extra Item</button>
+        <button id="restockResetBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-600 transition">Reset Staging</button>
+        <button id="restockApplyBtn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">Apply to Pantry</button>
+      </div>
+    </div>
+
+    <div id="restockExtraForm" class="hidden bg-amber-50/70 border border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-amber-950">Add Extra Item (Not on Shopping List)</h3>
+        <button id="restockCloseExtraBtn" type="button" class="text-amber-800 hover:text-amber-950 text-lg leading-none">&times;</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+        <input id="restockExtraName" type="text" placeholder="Item name (e.g. Milk, Bananas)…" class="sm:col-span-5 bg-white border border-amber-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <input id="restockExtraStore" type="text" placeholder="Store (optional)" class="sm:col-span-3 bg-white border border-amber-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <input id="restockExtraQty" type="number" min="1" step="1" value="1" class="sm:col-span-2 bg-white border border-amber-200 rounded-xl px-3 py-2 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <button id="restockExtraSaveBtn" type="button" class="sm:col-span-2 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">Stage Item</button>
+      </div>
+    </div>
+
+    <div id="restockList" class="space-y-4"></div>
+  </main>
+
+  <!-- ==================== VIEW: START COOKING ==================== -->
+  <main id="viewCooking" class="hidden flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 id="cookingHeading" class="text-lg font-extrabold text-stone-900">Start Cooking</h2>
+        <p id="cookingSubheading" class="text-xs text-stone-500">Pick a planned meal below to open all of that night's recipes side-by-side in tabs.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="cookingBackBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 transition">← All Nights</button>
+        <button id="cookingOpenPlannerBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 transition">Open Meal Planner</button>
+      </div>
+    </div>
+    <div id="cookingMealsList" class="space-y-3"></div>
   </main>
 
   <!-- ==================== MODAL: CONNECT DRIVE ==================== -->
@@ -230,10 +279,11 @@
           <span class="font-semibold text-stone-600">Item Name *</span>
           <input id="pmItemName" type="text" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2" />
         </label>
-        <label class="space-y-1">
+        <div class="space-y-1">
           <span class="font-semibold text-stone-600">Pantry Location</span>
-          <input id="pmLocation" type="text" placeholder="Fridge, Pantry, Freezer…" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2" />
-        </label>
+          <select id="pmLocationSelect" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2"></select>
+          <input id="pmLocationNew" type="text" placeholder="New location name" class="hidden w-full text-sm bg-white border border-amber-300 rounded-xl px-3 py-1.5" />
+        </div>
         <label class="space-y-1">
           <span class="font-semibold text-stone-600">Size</span>
           <input id="pmSize" type="text" placeholder="12 oz, 18 ct…" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2" />
@@ -358,42 +408,9 @@
         <input id="mmSearchInput" type="text" placeholder="Search pantry items by name, brand, type, category…" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
       </div>
       <div id="mmResultsList" class="overflow-y-auto divide-y divide-stone-100 flex-1 pr-1 text-sm max-h-[45vh]"></div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: ADD TO MEAL PLANNER ==================== -->
-  <div id="addToPlannerModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-stone-900">Add to Meal Planner</h3>
-          <p id="atpRecipeTitle" class="text-xs text-amber-800 font-medium mt-0.5"></p>
-        </div>
-        <button id="closeAddToPlannerBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <label class="block space-y-1">
-          <span class="font-semibold text-stone-600">Pick a Date</span>
-          <input id="atpDateInput" type="date" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-        </label>
-        <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
-          <span id="atpDaySummary" class="text-[11px] text-stone-600 truncate">Select a date to see existing meals</span>
-          <button id="atpViewGCalBtn" type="button" class="shrink-0 text-[11px] font-semibold text-sky-700 hover:text-sky-900 underline">Check Google Calendar ↗</button>
-        </div>
-        <label class="block space-y-1">
-          <span class="font-semibold text-stone-600">Meal Slot</span>
-          <select id="atpSlotSelect" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <option value="entree">Entrée</option>
-            <option value="veg">Veg</option>
-            <option value="side">Side Dish</option>
-            <option value="dessert">Dessert</option>
-            <option value="extra">Extra Dish</option>
-          </select>
-        </label>
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button id="cancelAddToPlannerBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700">Cancel</button>
-        <button id="confirmAddToPlannerBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white">Add to Plan</button>
+      <div class="pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-stone-400">Not in your pantry list yet?</span>
+        <button id="mmAddNewPantryBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition">+ Add New Pantry Item</button>
       </div>
     </div>
   </div>
@@ -452,32 +469,268 @@
     </div>
   </div>
 
-  <script>
-    // Paste your Google Apps Script Web App URL (ending in /exec) right here:
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbySP1rG42kRrQYm1nkFpDVYcEYYVu7a7hIqdLtMBUz4WkgDDQRLObEm_C9H4H_bBCIh/exec';
+  <!-- ==================== MODAL: CONFIRM RESTOCK PREVIEW ==================== -->
+  <div id="restockPreviewModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl max-h-[85vh] flex flex-col space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-stone-900">Review Changes Before Applying</h3>
+          <p id="restockPreviewSummary" class="text-xs text-stone-500 mt-0.5">Verify every update and new item below before saving to your Pantry.</p>
+        </div>
+        <button id="closeRestockPreviewBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="restockPreviewList" class="overflow-y-auto flex-1 pr-1 space-y-4 text-sm"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-stone-100">
+        <button id="cancelRestockPreviewBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700">Cancel</button>
+        <button id="confirmRestockApplyBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">Confirm &amp; Update Pantry</button>
+      </div>
+    </div>
+  </div>
 
-    const DEMO_RECIPES = [
-      {
-        id: 'classic-chicken-noodle-soup',
-        title: 'Classic Chicken Noodle Soup',
-        subtitle: '(Serves 6)',
-        category: 'Soups & Stews',
-        ingredients: ['2 tbsp butter', '1 medium onion, diced', '3 carrots, sliced', '1 (16 oz) can corn, drained', '6 cups chicken broth', '8 oz egg noodles', '2 cups cooked chicken'],
-        directions: ['Melt butter in a large pot.', 'Sauté onion and carrots until tender.', 'Add broth and bring to a boil.', 'Stir in noodles, corn, and chicken; simmer 10 minutes.'],
-        notes: ['Very good on a chilly evening!'],
-        lastUpdated: '2026-11-10T12:00:00.000Z'
-      },
-      {
-        id: 'garlic-parmesan-pasta',
-        title: 'Garlic Parmesan Pasta',
-        subtitle: '(Serves 4)',
-        category: 'Pastas',
-        ingredients: ['12 oz spaghetti', '3 tbsp butter', '3 cloves garlic, minced', '1 cup grated Parmesan cheese', '1/2 cup heavy cream', '1/4 cup water'],
-        directions: ['Cook pasta according to package directions.', 'Melt butter and sauté garlic 1 minute.', 'Stir in cream, Parmesan, and pasta.'],
-        notes: ['Excellent quick weeknight dinner.'],
-        lastUpdated: '2026-12-01T12:00:00.000Z'
+  <!-- ==================== MODAL: MEAL PREP & TIMING ==================== -->
+  <div id="prepTimingModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl max-h-[88vh] flex flex-col space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-stone-900">Meal Prep &amp; Timing Plan</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Set your target dinner time to work backward through preheating, chopping, make-ahead items, and cooking steps.</p>
+        </div>
+        <button id="closePrepTimingBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl px-3.5 py-2.5">
+        <label class="flex items-center gap-2 text-xs font-bold text-amber-950">
+          <span>Target Time to Eat:</span>
+          <input id="prepTargetTimeInput" type="time" value="18:00" class="bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-sm font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </label>
+        <span id="prepTimingSummary" class="text-[11px] font-semibold text-amber-800"></span>
+      </div>
+      <div id="prepTimingList" class="overflow-y-auto flex-1 pr-1 space-y-4 text-sm"></div>
+      <div class="flex justify-end pt-2 border-t border-stone-100">
+        <button id="donePrepTimingBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getRestockPlan() {
+      const { needItems } = getShoppingData();
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const updates = []; // { checkKey, pantryId, itemName, oldQty, newQty, addedQty, oldExp, newExp, store }
+      const additions = []; // { checkKey, itemName, qty, store, shelfLife, expires, reason, sourceItem }
+      const skipped = []; // { checkKey, itemName }
+
+      needItems.forEach(it => {
+        const st = restockStaged[it.checkKey];
+        if (!st) return;
+        if (st.skip) {
+          skipped.push({ checkKey: it.checkKey, itemName: it.rawIng || it.scaled });
+          return;
+        }
+        if (!st.bought || st.qty <= 0) return;
+
+        const sub = (st.subName || '').trim();
+        if (sub) {
+          const shelfLife = guessShelfLife({ itemName: sub });
+          additions.push({
+            checkKey: it.checkKey,
+            itemName: sub,
+            qty: st.qty,
+            store: st.store === 'General / Any Store' ? '' : (st.store || ''),
+            location: it.pantryItem?.location || '',
+            category: it.pantryItem?.category || '',
+            type: it.pantryItem?.type || '',
+            shelfLife,
+            expires: computeExpiresFromShelfLife(todayIso, shelfLife),
+            reason: `Substitution for ${it.rawIng || it.scaled}`
+          });
+        } else if (it.pantryItem) {
+          const p = pantry.find(x => x.id === it.pantryItem.id);
+          if (p) {
+            const oldQty = getPantryQty(p);
+            const shelfLife = p.shelfLife || guessShelfLife(p);
+            updates.push({
+              checkKey: it.checkKey,
+              pantryId: p.id,
+              itemName: p.itemName,
+              oldQty,
+              addedQty: st.qty,
+              newQty: oldQty + st.qty,
+              oldExp: getEffectiveExpires(p) || 'None',
+              newExp: computeExpiresFromShelfLife(todayIso, shelfLife) || 'None',
+              shelfLife,
+              wasRestock: !!p.restock
+            });
+          }
+        } else {
+          const itemName = it.rawIng || it.scaled;
+          const shelfLife = guessShelfLife({ itemName });
+          additions.push({
+            checkKey: it.checkKey,
+            itemName,
+            qty: st.qty,
+            store: st.store === 'General / Any Store' ? '' : (st.store || ''),
+            location: '',
+            category: '',
+            type: '',
+            shelfLife,
+            expires: computeExpiresFromShelfLife(todayIso, shelfLife),
+            reason: 'New from shopping list (unmatched)'
+          });
+        }
+      });
+
+      restockExtras.forEach(ex => {
+        const shelfLife = guessShelfLife({ itemName: ex.name });
+        additions.push({
+          checkKey: null,
+          itemName: ex.name,
+          qty: ex.qty || 1,
+          store: ex.store || '',
+          location: '',
+          category: '',
+          type: '',
+          shelfLife,
+          expires: computeExpiresFromShelfLife(todayIso, shelfLife),
+          reason: 'Extra item bought (not on shopping list)'
+        });
+      });
+
+      return { updates, additions, skipped, todayIso };
+    }
+
+    function openRestockPreviewModal() {
+      const { updates, additions, skipped } = getRestockPlan();
+      if (updates.length === 0 && additions.length === 0 && skipped.length === 0) {
+        showToast('Check at least one bought item (or mark Use Tonight) to preview');
+        return;
       }
-    ];
+
+      const sumEl = document.getElementById('restockPreviewSummary');
+      const listEl = document.getElementById('restockPreviewList');
+      if (sumEl) {
+        sumEl.textContent = `${updates.length} existing item${updates.length === 1 ? '' : 's'} will be updated · ${additions.length} new item${additions.length === 1 ? '' : 's'} will be added` +
+          (skipped.length ? ` · ${skipped.length} skipped (use tonight).` : '.');
+      }
+
+      let html = '';
+      if (updates.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-emerald-700">Existing Pantry Items to Update (${updates.length})</h4>
+            <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl divide-y divide-emerald-100">
+              ${updates.map(u => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-semibold text-stone-900 truncate">${u.itemName}</div>
+                    <div class="text-[11px] text-stone-500">Expires: <span class="line-through opacity-60">${u.oldExp}</span> → <span class="font-semibold text-emerald-800">${u.newExp}</span></div>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-white border border-emerald-200 text-emerald-800">
+                      ${u.oldQty} → ${u.newQty}
+                      <span class="text-[10px] font-medium text-emerald-600">(+${u.addedQty})</span>
+                    </span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (additions.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-amber-800">New Pantry Items to Add (${additions.length})</h4>
+            <div class="border border-amber-200 bg-amber-50/40 rounded-xl divide-y divide-amber-100">
+              ${additions.map(a => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-semibold text-stone-900 truncate">${a.itemName}</div>
+                    <div class="text-[11px] text-stone-500 truncate">${a.reason}${a.store ? ` · ${a.store}` : ''} · Exp: ${a.expires || '—'}</div>
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-white border border-amber-200 text-amber-900">Qty: ${a.qty}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (skipped.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500">Skipped / Use Tonight (${skipped.length})</h4>
+            <div class="border border-stone-200 bg-stone-50 rounded-xl divide-y divide-stone-100">
+              ${skipped.map(s => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0 text-xs sm:text-sm font-medium text-stone-700 truncate">${s.itemName}</div>
+                  <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-500">Not added to Pantry</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (listEl) listEl.innerHTML = html;
+      document.getElementById('restockPreviewModal')?.classList.remove('hidden');
+    }
+
+    function applyRestockToPantry() {
+      const { updates, additions, skipped, todayIso } = getRestockPlan();
+      if (updates.length === 0 && additions.length === 0 && skipped.length === 0) {
+        showToast('Check at least one bought item to apply');
+        return;
+      }
+
+      updates.forEach(u => {
+        const p = pantry.find(x => x.id === u.pantryId);
+        if (p) {
+          p.qty = u.newQty;
+          p.outOfStock = false;
+          p.restock = false;
+          p.lastBought = todayIso;
+          p.shelfLife = u.shelfLife;
+          p.expires = u.newExp === 'None' ? '' : u.newExp;
+        }
+        if (u.checkKey) delete shoppingChecked[u.checkKey];
+      });
+
+      additions.forEach(a => {
+        pantry.unshift({
+          id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          itemName: a.itemName,
+          location: a.location || '',
+          category: a.category || '',
+          type: a.type || '',
+          brand: '',
+          size: '',
+          store: a.store || '',
+          lastBought: todayIso,
+          shelfLife: a.shelfLife,
+          expires: a.expires || '',
+          image: '',
+          qty: a.qty,
+          restock: false,
+          outOfStock: false
+        });
+        if (a.checkKey) delete shoppingChecked[a.checkKey];
+      });
+
+      skipped.forEach(s => {
+        if (s.checkKey) delete shoppingChecked[s.checkKey];
+      });
+
+      restockStaged = {};
+      restockExtras = [];
+      document.getElementById('restockPreviewModal')?.classList.add('hidden');
+      saveLocalState();
+      renderRestockView();
+      renderPantryView();
+      renderShoppingList();
+      renderRecipeDetail();
+      showToast(`Pantry updated! (${updates.length} updated, ${additions.length} added${skipped.length ? `, ${skipped.length} skipped` : ''})`);
+    }
+
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbySP1rG42kRrQYm1nkFpDVYcEYYVu7a7hIqdLtMBUz4WkgDDQRLObEm_C9H4H_bBCIh/exec';
+    const DEMO_RECIPES = [];
 
     const CATEGORY_SLOTS = {
       entree: ['pork', 'meats', 'pastas', 'poultry', 'seafood', 'soups & stews', 'eggs'],
@@ -518,9 +771,18 @@
     let shoppingSortMode = localStorage.getItem('mrb_shopping_sort') || 'date';
     let selectedPlannerDay = null; // null = 2-month calendar view; 'YYYY-MM-DD' = single-day detail view
     let pantry = [];
+    // Restock staging state (prepped purchases before applying to Pantry)
+    let restockStaged = {}; // { [checkKey]: { bought: boolean, qty: number, subName: string, store: string } }
+    let restockExtras = []; // [{ id, name, store, qty }]
     // Manual match overrides: { exactRules: { [normalizedIng]: pantryId }, keywordRules: [{ keyword, pantryId }], forceBuy: { [normalizedIng]: true } }
     let matchRules = { exactRules: {}, keywordRules: [], forceBuy: {} };
     let manualMatchTargetIng = '';
+    let pendingManualMatchContext = null;
+    // Active cooking session state for parallel cooking tabs
+    let activeCookingDay = null;
+    let activeCookingRecipeId = null; // recipe id OR '__timing__' for the Meal Prep & Timing tab
+    let cookingPrepChecked = {}; // { [`${dayKey}|${recipeId}|ing|${idx}`]: true, [`${dayKey}|${recipeId}|dir|${idx}`]: true, [`${dayKey}|timing|...`]: true }
+    let cookingTargetTime = '18:00';
     let editingPantryId = null;
     let saveTimer = null;
     let wakeLock = null;
@@ -544,7 +806,7 @@
     }
 
     function saveLocalState() {
-      const payload = { planner, shoppingChecked, pantry, matchRules };
+      const payload = { planner, shoppingChecked, pantry, matchRules, restockStaged, restockExtras };
       localStorage.setItem(localStateKey(currentProfile), JSON.stringify(payload));
       scheduleRemoteSave();
     }
@@ -560,6 +822,8 @@
           matchRules = (data.matchRules && typeof data.matchRules === 'object')
             ? { exactRules: data.matchRules.exactRules || {}, keywordRules: Array.isArray(data.matchRules.keywordRules) ? data.matchRules.keywordRules : [], forceBuy: data.matchRules.forceBuy || {} }
             : { exactRules: {}, keywordRules: [], forceBuy: {} };
+          restockStaged = (data.restockStaged && typeof data.restockStaged === 'object') ? data.restockStaged : {};
+          restockExtras = Array.isArray(data.restockExtras) ? data.restockExtras : [];
           return;
         }
       } catch (e) {}
@@ -567,6 +831,8 @@
       shoppingChecked = {};
       pantry = [];
       matchRules = { exactRules: {}, keywordRules: [], forceBuy: {} };
+      restockStaged = {};
+      restockExtras = [];
     }
 
     function scheduleRemoteSave() {
@@ -578,7 +844,7 @@
           const res = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ profile: currentProfile, state: { planner, shoppingChecked, pantry, matchRules } })
+            body: JSON.stringify({ profile: currentProfile, state: { planner, shoppingChecked, pantry, matchRules, restockStaged, restockExtras } })
           });
           if (res.ok) setSyncStatus(`Synced (${currentProfile}) ✓`);
           else setSyncStatus('Offline (saved locally)');
@@ -602,7 +868,9 @@
           matchRules = (data.state.matchRules && typeof data.state.matchRules === 'object')
             ? { exactRules: data.state.matchRules.exactRules || {}, keywordRules: Array.isArray(data.state.matchRules.keywordRules) ? data.state.matchRules.keywordRules : [], forceBuy: data.state.matchRules.forceBuy || {} }
             : { exactRules: {}, keywordRules: [], forceBuy: {} };
-          localStorage.setItem(localStateKey(profile), JSON.stringify({ planner, shoppingChecked, pantry, matchRules }));
+          restockStaged = (data.state.restockStaged && typeof data.state.restockStaged === 'object') ? data.state.restockStaged : {};
+          restockExtras = Array.isArray(data.state.restockExtras) ? data.state.restockExtras : [];
+          localStorage.setItem(localStateKey(profile), JSON.stringify({ planner, shoppingChecked, pantry, matchRules, restockStaged, restockExtras }));
         }
         setSyncStatus(`Synced (${profile}) ✓`);
         renderAll();
@@ -987,6 +1255,7 @@
           saveLocalState();
           renderShoppingList();
           renderRecipeDetail();
+          renderRestockView();
           showToast(kw ? `Matched & saved rule for "${kw}"!` : 'Matched to pantry item!');
         });
       });
@@ -1508,6 +1777,7 @@
         const coreRows = CORE_SLOTS.map(({ slot, label: slotLabel }) => {
           const current = items.find(it => it.slot === slot);
           const selectedRec = current ? recipes.find(x => x.id === current.recipeId) : null;
+          const curScale = current && current.scale ? Number(current.scale) : 1;
           const pool = getRecipesForSlot(slot);
           return `
             <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-stone-50 rounded-xl px-2.5 py-1.5 text-xs">
@@ -1516,7 +1786,11 @@
                 <option value="">— None —</option>
                 ${pool.map(opt => `<option value="${opt.id}" ${current && opt.id === current.recipeId ? 'selected' : ''}>${opt.title}</option>`).join('')}
               </select>
-              ${selectedRec && selectedRec.category ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-500 shrink-0 max-w-[120px] truncate" title="${selectedRec.category}">${selectedRec.category}</span>` : ''}
+              ${selectedRec && selectedRec.category ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-500 shrink-0 max-w-[120px] truncate hidden md:inline-block" title="${selectedRec.category}">${selectedRec.category}</span>` : ''}
+              ${current ? `
+                <div class="flex items-center gap-0.5 bg-white border border-stone-200 p-0.5 rounded-lg shrink-0" title="Recipe scale">
+                  ${[0.5, 1, 2].map(f => `<button type="button" data-day="${key}" data-slot="${slot}" data-scale="${f}" class="slot-scale-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold transition ${curScale === f ? 'bg-amber-600 text-white shadow-sm' : 'text-stone-500 hover:bg-stone-100'}">${f === 0.5 ? '½×' : f + '×'}</button>`).join('')}
+                </div>` : ''}
               <button data-day="${key}" data-slot="${slot}" class="slot-shuffle shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition" title="Shuffle ${slotLabel}">Shuffle</button>
               ${current ? `<button data-day="${key}" data-slot="${slot}" class="slot-clear shrink-0 text-stone-400 hover:text-red-600 font-bold px-1 text-sm leading-none" title="Remove ${slotLabel}">&times;</button>` : ''}
             </div>`;
@@ -1527,14 +1801,18 @@
           .filter(({ it }) => !CORE_SLOTS.some(cs => cs.slot === it.slot))
           .map(({ it, idx }) => {
             const r = recipes.find(x => x.id === it.recipeId);
+            const curScale = it && it.scale ? Number(it.scale) : 1;
             return `
-              <div class="flex items-center gap-2 bg-amber-50/60 border border-amber-200/60 rounded-xl px-2.5 py-1.5 text-xs">
+              <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-amber-50/60 border border-amber-200/60 rounded-xl px-2.5 py-1.5 text-xs">
                 <span class="font-semibold uppercase text-[10px] text-amber-800 w-16 shrink-0">Extra</span>
                 <select data-day="${key}" data-idx="${idx}" class="plan-sel flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs min-w-0">
                   ${recipes.map(opt => `<option value="${opt.id}" ${opt.id === it.recipeId ? 'selected' : ''}>${opt.title}</option>`).join('')}
                 </select>
-                <span class="text-[10px] text-stone-400 hidden sm:inline truncate max-w-[100px]">${r?.category || ''}</span>
-                <button data-day="${key}" data-idx="${idx}" class="plan-rm text-stone-400 hover:text-red-600 font-bold px-1">&times;</button>
+                <span class="text-[10px] text-stone-400 hidden md:inline truncate max-w-[100px]">${r?.category || ''}</span>
+                <div class="flex items-center gap-0.5 bg-white border border-amber-200/80 p-0.5 rounded-lg shrink-0" title="Recipe scale">
+                  ${[0.5, 1, 2].map(f => `<button type="button" data-day="${key}" data-idx="${idx}" data-scale="${f}" class="plan-scale-btn px-1.5 py-0.5 rounded-md text-[10px] font-bold transition ${curScale === f ? 'bg-amber-600 text-white shadow-sm' : 'text-stone-500 hover:bg-stone-100'}">${f === 0.5 ? '½×' : f + '×'}</button>`).join('')}
+                </div>
+                <button data-day="${key}" data-idx="${idx}" class="plan-rm shrink-0 text-stone-400 hover:text-red-600 font-bold px-1 text-sm leading-none" title="Remove">&times;</button>
               </div>`;
           }).join('');
 
@@ -1542,44 +1820,36 @@
           <div class="space-y-1.5">
             ${coreRows}
             ${extraRows}
-            <div class="flex items-center gap-2 pt-1">
-              <select data-day="${key}" class="day-add-any flex-1 bg-stone-50 border border-dashed border-stone-300 rounded-lg px-2.5 py-1.5 text-xs text-stone-700">
-                <option value="">+ Add any recipe…</option>
-                ${recipes.map(opt => `<option value="${opt.id}">${opt.title}${opt.category ? ' (' + opt.category + ')' : ''}</option>`).join('')}
-              </select>
-            </div>
+          </div>
+          <div class="pt-1">
+            <select data-day="${key}" class="day-add-any w-full bg-white border border-dashed border-stone-300 rounded-xl px-2.5 py-1.5 text-xs text-stone-600 hover:border-amber-400">
+              <option value="">+ Add Extra Recipe to this day…</option>
+              ${recipes.map(r => `<option value="${r.id}">${r.title}</option>`).join('')}
+            </select>
           </div>`;
       }
 
       container.innerHTML = `
-        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <button type="button" id="plannerPrevDayBtn" class="shrink-0 px-2 py-1 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition" title="Previous day">← Prev</button>
-              <h4 class="font-bold text-sm sm:text-base text-stone-900 truncate">${label}</h4>
-              <button type="button" id="plannerNextDayBtn" class="shrink-0 px-2 py-1 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition" title="Next day">Next →</button>
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div>
+              <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${modeObj.cls}">${modeObj.label}</span>
+              <h3 class="text-base sm:text-lg font-extrabold text-stone-900 mt-1">${label}</h3>
             </div>
-            <select data-day="${key}" class="day-mode-select text-xs font-semibold px-2.5 py-1 rounded-lg border shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 ${modeObj.cls}">
-              ${PLANNER_MODES.map(m => `<option value="${m.id}" ${m.id === mode ? 'selected' : ''}>${m.label}</option>`).join('')}
-            </select>
+            <div class="flex flex-wrap gap-1.5">
+              ${PLANNER_MODES.map(m => `
+                <button type="button" data-day="${key}" data-mode="${m.id}" class="day-mode-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${mode === m.id ? m.cls + ' ring-1 ring-amber-400 shadow-sm' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'}">${m.label}</button>
+              `).join('')}
+            </div>
           </div>
           ${bodyHtml}
         </div>`;
 
-      const shiftSelectedDay = (deltaDays) => {
-        const d = new Date(key + 'T12:00:00');
-        d.setDate(d.getDate() + deltaDays);
-        selectedPlannerDay = d.toISOString().slice(0, 10);
-        renderPlanner();
-      };
-      document.getElementById('plannerPrevDayBtn')?.addEventListener('click', () => shiftSelectedDay(-1));
-      document.getElementById('plannerNextDayBtn')?.addEventListener('click', () => shiftSelectedDay(1));
-
-      container.querySelectorAll('.day-mode-select').forEach(sel => {
-        sel.addEventListener('change', () => {
-          const day = sel.dataset.day;
-          const { items } = getDayState(day);
-          planner[day] = { mode: sel.value, items };
+      container.querySelectorAll('.day-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.mode;
+          const cur = getDayState(key);
+          planner[key] = { mode: nextMode, items: cur.items };
           saveLocalState();
           renderPlanner();
           renderShoppingList();
@@ -1588,12 +1858,25 @@
 
       container.querySelectorAll('.slot-sel').forEach(sel => {
         sel.addEventListener('change', () => {
-          const day = sel.dataset.day;
           const slot = sel.dataset.slot;
-          const { items } = getDayState(day);
-          const filtered = items.filter(it => it.slot !== slot);
-          if (sel.value) filtered.push({ slot, recipeId: sel.value, scale: 1 });
-          planner[day] = { mode: 'cooking', items: filtered };
+          const val = sel.value;
+          const cur = getDayState(key);
+          const nextItems = cur.items.filter(it => it.slot !== slot);
+          if (val) nextItems.push({ slot, recipeId: val, scale: 1 });
+          planner[key] = { mode: 'cooking', items: nextItems };
+          saveLocalState();
+          renderPlanner();
+          renderShoppingList();
+        });
+      });
+
+      container.querySelectorAll('.slot-scale-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const slot = btn.dataset.slot;
+          const sc = parseFloat(btn.dataset.scale) || 1;
+          const cur = getDayState(key);
+          const nextItems = cur.items.map(it => it.slot === slot ? { ...it, scale: sc } : it);
+          planner[key] = { mode: 'cooking', items: nextItems };
           saveLocalState();
           renderPlanner();
           renderShoppingList();
@@ -1602,14 +1885,14 @@
 
       container.querySelectorAll('.slot-shuffle').forEach(btn => {
         btn.addEventListener('click', () => {
-          const day = btn.dataset.day;
           const slot = btn.dataset.slot;
-          const pick = pickRandomRecipe(slot);
-          if (!pick) return;
-          const { items } = getDayState(day);
-          const filtered = items.filter(it => it.slot !== slot);
-          filtered.push({ slot, recipeId: pick.id, scale: 1 });
-          planner[day] = { mode: 'cooking', items: filtered };
+          const picked = pickRandomRecipe(slot);
+          if (!picked) return;
+          const cur = getDayState(key);
+          const existing = cur.items.find(it => it.slot === slot);
+          const nextItems = cur.items.filter(it => it.slot !== slot);
+          nextItems.push({ slot, recipeId: picked.id, scale: existing?.scale || 1 });
+          planner[key] = { mode: 'cooking', items: nextItems };
           saveLocalState();
           renderPlanner();
           renderShoppingList();
@@ -1618,24 +1901,9 @@
 
       container.querySelectorAll('.slot-clear').forEach(btn => {
         btn.addEventListener('click', () => {
-          const day = btn.dataset.day;
           const slot = btn.dataset.slot;
-          const { items } = getDayState(day);
-          planner[day] = { mode: 'cooking', items: items.filter(it => it.slot !== slot) };
-          saveLocalState();
-          renderPlanner();
-          renderShoppingList();
-        });
-      });
-
-      container.querySelectorAll('.day-add-any').forEach(sel => {
-        sel.addEventListener('change', () => {
-          const day = sel.dataset.day;
-          const rid = sel.value;
-          if (!rid) return;
-          const { items } = getDayState(day);
-          items.push({ slot: 'extra', recipeId: rid, scale: 1 });
-          planner[day] = { mode: 'cooking', items };
+          const cur = getDayState(key);
+          planner[key] = { mode: 'cooking', items: cur.items.filter(it => it.slot !== slot) };
           saveLocalState();
           renderPlanner();
           renderShoppingList();
@@ -1644,395 +1912,768 @@
 
       container.querySelectorAll('.plan-sel').forEach(sel => {
         sel.addEventListener('change', () => {
-          const day = sel.dataset.day;
           const idx = parseInt(sel.dataset.idx, 10);
-          const cur = planner[day];
-          if (Array.isArray(cur)) cur[idx].recipeId = sel.value;
-          else if (cur && Array.isArray(cur.items)) cur.items[idx].recipeId = sel.value;
+          const cur = getDayState(key);
+          const nextItems = cur.items.slice();
+          if (nextItems[idx]) nextItems[idx] = { ...nextItems[idx], recipeId: sel.value };
+          planner[key] = { mode: 'cooking', items: nextItems };
           saveLocalState();
+          renderPlanner();
+          renderShoppingList();
+        });
+      });
+
+      container.querySelectorAll('.plan-scale-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          const sc = parseFloat(btn.dataset.scale) || 1;
+          const cur = getDayState(key);
+          const nextItems = cur.items.slice();
+          if (nextItems[idx]) nextItems[idx] = { ...nextItems[idx], scale: sc };
+          planner[key] = { mode: 'cooking', items: nextItems };
+          saveLocalState();
+          renderPlanner();
           renderShoppingList();
         });
       });
 
       container.querySelectorAll('.plan-rm').forEach(btn => {
         btn.addEventListener('click', () => {
-          const day = btn.dataset.day;
           const idx = parseInt(btn.dataset.idx, 10);
-          const cur = planner[day];
-          if (Array.isArray(cur)) cur.splice(idx, 1);
-          else if (cur && Array.isArray(cur.items)) cur.items.splice(idx, 1);
+          const cur = getDayState(key);
+          const nextItems = cur.items.filter((_, i) => i !== idx);
+          planner[key] = { mode: 'cooking', items: nextItems };
           saveLocalState();
           renderPlanner();
           renderShoppingList();
         });
       });
+
+      container.querySelector('.day-add-any')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (!val) return;
+        const cur = getDayState(key);
+        const nextItems = cur.items.slice();
+        nextItems.push({ slot: 'extra', recipeId: val, scale: 1 });
+        planner[key] = { mode: 'cooking', items: nextItems };
+        saveLocalState();
+        renderPlanner();
+        renderShoppingList();
+      });
     }
 
-    function getShoppingItems() {
-      const items = [];
-      const dayLabelMap = {};
-      getDayKeys().forEach(({ key, label }) => { dayLabelMap[key] = label; });
+    function extractDurationMinutes(text) {
+      const s = String(text || '').toLowerCase();
+      let total = 0;
+      const hrMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:to|-|–)?\s*(?:\d+(?:\.\d+)?)?\s*(?:hr|hrs|hour|hours)\b/);
+      if (hrMatch) total += parseFloat(hrMatch[1]) * 60;
+      const minMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:to|-|–)?\s*(?:\d+(?:\.\d+)?)?\s*(?:min|mins|minute|minutes)\b/);
+      if (minMatch) total += parseFloat(minMatch[1]);
+      return Math.round(total);
+    }
 
-      // 1. Pantry restock items
-      pantry.filter(p => p.restock).forEach(p => {
-        items.push({
-          key: `p:${p.id}`,
-          text: `${p.itemName}${p.size ? ' (' + p.size + ')' : ''}`,
-          source: 'pantry',
-          category: (p.category || '').trim() || 'Uncategorized',
-          dateKey: '0000-pantry',
-          dateLabel: 'Pantry Restock',
-          recipeTitle: p.location || 'Pantry',
-          reason: `Pantry Restock${p.location ? ' · ' + p.location : ''}`
+    function formatClockFromMinutes(totalMins) {
+      let m = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+      const h24 = Math.floor(m / 60);
+      const min = m % 60;
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 || 12;
+      return `${h12}:${String(min).padStart(2, '0')} ${ampm}`;
+    }
+
+    function renderPrepTimingInline(container, dayKey) {
+      if (!container) return;
+      const { items } = getDayState(dayKey);
+      const sessionRecipes = items
+        .map(it => ({ it, r: recipes.find(x => x.id === it.recipeId) }))
+        .filter(x => !!x.r);
+
+      const timeVal = cookingTargetTime || '18:00';
+      const [hh, mm] = timeVal.split(':').map(n => parseInt(n, 10) || 0);
+      const targetMins = hh * 60 + mm;
+
+      const makeAhead = [];
+      const prepAndPreheat = [];
+      const timeline = [];
+      let earliestStart = targetMins;
+
+      sessionRecipes.forEach(({ r }) => {
+        const dirs = r.directions || [];
+        const ings = r.ingredients || [];
+        const isDessertOrCold = /dessert|pastr|cake|pie|cookie|salad|chill|fridge/i.test(`${r.category || ''} ${r.title || ''}`);
+
+        // Collect prep ingredient keys for symbiotic syncing
+        const prepIngKeys = [];
+        ings.forEach((ing, idx) => {
+          if (/\b(chop|dice|slice|mince|peel|grate|shred|wash|rinse|trim|cube|julienne)\b/i.test(ing)) {
+            prepIngKeys.push(`${dayKey}|${r.id}|ing|${idx}`);
+          }
         });
-      });
 
-      // 2. Planned recipe ingredients (sorted chronologically by date)
-      const sortedDays = Object.keys(planner).sort();
-      sortedDays.forEach(dateKey => {
-        const rawEntry = planner[dateKey];
-        if (!rawEntry) return;
-        if (!Array.isArray(rawEntry) && rawEntry.mode && rawEntry.mode !== 'cooking') return;
-        const list = Array.isArray(rawEntry) ? rawEntry : (Array.isArray(rawEntry.items) ? rawEntry.items : []);
-        const dateLabel = dayLabelMap[dateKey] || dateKey;
-
-        list.forEach(entry => {
-          if (!entry || !entry.recipeId) return;
-          const r = recipes.find(x => x.id === entry.recipeId);
-          if (!r) return;
-          (r.ingredients || []).forEach(ing => {
-            if (isWaterIngredient(ing)) return;
-            const exactKey = ing.toLowerCase().replace(/[-–—]/g, ' ').trim();
-            const isForcedBuy = !!(matchRules && matchRules.forceBuy && matchRules.forceBuy[exactKey]);
-            const match = matchIngredientToPantry(ing);
-            if (!isForcedBuy && match && getPantryStatus(match) === 'in-stock') return;
-            items.push({
-              key: `r:${dateKey}:${r.id}:${ing}`,
-              text: ing,
-              exactKey,
-              source: 'recipe',
-              category: (match && match.category) ? match.category.trim() : 'Uncategorized',
-              matchedName: match ? match.itemName : '',
-              matchedStatus: match ? getPantryStatus(match) : '',
-              dateKey,
-              dateLabel,
-              recipeTitle: r.title,
-              reason: `${dateLabel} · ${r.title}`
-            });
+        if (prepIngKeys.length > 0) {
+          const allDone = prepIngKeys.every(k => !!cookingPrepChecked[k]);
+          prepAndPreheat.push({
+            ckey: `${dayKey}|timing|prep|${r.id}`,
+            syncKeys: prepIngKeys,
+            done: allDone,
+            label: `Prep ingredients for ${r.title}`,
+            sub: `${prepIngKeys.length} item${prepIngKeys.length === 1 ? '' : 's'} to wash/chop/slice`
           });
-        });
-      });
-
-      return items;
-    }
-
-    function getInPantryVerifyItems() {
-      const items = [];
-      const dayLabelMap = {};
-      getDayKeys().forEach(({ key, label }) => { dayLabelMap[key] = label; });
-
-      const sortedDays = Object.keys(planner).sort();
-      sortedDays.forEach(dateKey => {
-        const rawEntry = planner[dateKey];
-        if (!rawEntry) return;
-        if (!Array.isArray(rawEntry) && rawEntry.mode && rawEntry.mode !== 'cooking') return;
-        const list = Array.isArray(rawEntry) ? rawEntry : (Array.isArray(rawEntry.items) ? rawEntry.items : []);
-        const dateLabel = dayLabelMap[dateKey] || dateKey;
-
-        list.forEach(entry => {
-          if (!entry || !entry.recipeId) return;
-          const r = recipes.find(x => x.id === entry.recipeId);
-          if (!r) return;
-          (r.ingredients || []).forEach(ing => {
-            if (isWaterIngredient(ing)) return;
-            const exactKey = ing.toLowerCase().replace(/[-–—]/g, ' ').trim();
-            const isForcedBuy = !!(matchRules && matchRules.forceBuy && matchRules.forceBuy[exactKey]);
-            if (isForcedBuy) return;
-            const match = matchIngredientToPantry(ing);
-            if (match && getPantryStatus(match) === 'in-stock') {
-              const isManual = !!(matchRules && matchRules.exactRules && matchRules.exactRules[exactKey] === match.id);
-              items.push({
-                key: `vp:${dateKey}:${r.id}:${ing}`,
-                text: ing,
-                exactKey,
-                dateKey,
-                dateLabel,
-                recipeTitle: r.title,
-                matchedName: match.itemName,
-                matchedCategory: match.category || '',
-                isManual
-              });
-            }
-          });
-        });
-      });
-
-      return items;
-    }
-
-    function updateShopSortButtons() {
-      document.querySelectorAll('.shop-sort-btn').forEach(btn => {
-        const active = btn.dataset.shopSort === shoppingSortMode;
-        btn.classList.toggle('bg-white', active);
-        btn.classList.toggle('text-stone-900', active);
-        btn.classList.toggle('shadow-sm', active);
-        btn.classList.toggle('text-stone-600', !active);
-      });
-    }
-
-    function renderShoppingList() {
-      updateShopSortButtons();
-
-      // Special mode: In Pantry (Verify)
-      if (shoppingSortMode === 'pantry') {
-        const vItems = getInPantryVerifyItems();
-        const countText = `${vItems.length} in pantry`;
-        let listHtml = '';
-        if (vItems.length === 0) {
-          listHtml = `<p class="text-xs text-stone-400 py-4 text-center">No planned recipe ingredients are currently matched as in-stock.</p>`;
-        } else {
-          const groups = new Map();
-          vItems.forEach(it => {
-            const gTitle = `${it.dateLabel} — ${it.recipeTitle}`;
-            if (!groups.has(gTitle)) groups.set(gTitle, []);
-            groups.get(gTitle).push(it);
-          });
-          listHtml = Array.from(groups.entries()).map(([title, list]) => `
-            <div class="border border-emerald-100 rounded-xl overflow-hidden">
-              <div class="bg-emerald-50/70 px-3 py-1.5 flex items-center justify-between gap-2 border-b border-emerald-100">
-                <span class="text-xs font-bold text-emerald-900 truncate">${title}</span>
-                <span class="text-[10px] font-semibold text-emerald-700 shrink-0">${list.length}</span>
-              </div>
-              <div class="divide-y divide-stone-100 px-3">
-                ${list.map(it => `
-                  <div class="flex items-start justify-between gap-2 py-2">
-                    <div class="min-w-0">
-                      <div class="text-stone-800">${it.text}</div>
-                      <div class="text-[11px] text-emerald-700 mt-0.5">
-                        Matched: <b>${it.matchedName}</b>${it.matchedCategory ? ` · ${it.matchedCategory}` : ''}${it.isManual ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-[9px] font-bold">Manual</span>' : ''}
-                      </div>
-                    </div>
-                    <button type="button" data-exact-key="${it.exactKey.replace(/"/g, '&quot;')}" class="shop-force-buy shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 transition" title="Move to Shopping List">Buy</button>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `).join('');
         }
 
-        const sideCount = document.getElementById('shoppingCount');
-        const sideEl = document.getElementById('shoppingList');
-        if (sideCount) sideCount.textContent = countText;
-        if (sideEl) sideEl.innerHTML = listHtml;
+        // Check for oven preheat
+        const preheatDir = dirs.find(d => /\b(preheat|oven|bake|roast|broil|\b\d{3}\s*°?\s*[fF]\b)\b/i.test(d));
+        let recipeCookMins = 0;
+        const stepEntries = dirs.map((d, idx) => {
+          const dur = extractDurationMinutes(d);
+          recipeCookMins += dur;
+          return { d, idx, dur, ckey: `${dayKey}|${r.id}|dir|${idx}` };
+        });
 
-        const viewCount = document.getElementById('shoppingViewCount');
-        const viewEl = document.getElementById('shoppingViewList');
-        if (viewCount) viewCount.textContent = countText;
-        if (viewEl) viewEl.innerHTML = listHtml;
+        if (recipeCookMins === 0) recipeCookMins = Math.max(15, dirs.length * 5);
 
-        document.querySelectorAll('.shop-force-buy').forEach(btn => {
+        if (isDessertOrCold) {
+          makeAhead.push({
+            ckey: `${dayKey}|timing|ahead|${r.id}`,
+            syncKeys: stepEntries.map(s => s.ckey),
+            done: stepEntries.length > 0 && stepEntries.every(s => !!cookingPrepChecked[s.ckey]),
+            label: `${r.title} (Make Ahead / Non-Critical Path)`,
+            sub: `${recipeCookMins} min estimated · can be prepared earlier or chilled`
+          });
+        } else {
+          let cursor = targetMins - recipeCookMins;
+          if (cursor < earliestStart) earliestStart = cursor;
+
+          if (preheatDir) {
+            const tempMatch = preheatDir.match(/(\d{3})\s*°?\s*[fFcC]?/);
+            const preheatTime = cursor - 15;
+            if (preheatTime < earliestStart) earliestStart = preheatTime;
+            prepAndPreheat.push({
+              ckey: `${dayKey}|timing|preheat|${r.id}`,
+              syncKeys: [],
+              done: !!cookingPrepChecked[`${dayKey}|timing|preheat|${r.id}`],
+              label: `Preheat oven${tempMatch ? ` to ${tempMatch[1]}°` : ''} for ${r.title}`,
+              sub: `Start around ${formatClockFromMinutes(preheatTime)} (15 min before baking)`
+            });
+          }
+
+          stepEntries.forEach(s => {
+            timeline.push({
+              timeMins: cursor,
+              timeLabel: formatClockFromMinutes(cursor),
+              recipeTitle: r.title,
+              text: s.d,
+              dur: s.dur,
+              ckey: s.ckey,
+              done: !!cookingPrepChecked[s.ckey]
+            });
+            cursor += (s.dur || 5);
+          });
+        }
+      });
+
+      timeline.sort((a, b) => a.timeMins - b.timeMins);
+      const startHint = `Target eat time: ${formatClockFromMinutes(targetMins)} · Suggested start: ~${formatClockFromMinutes(earliestStart)}`;
+
+      let bodyHtml = '';
+      if (makeAhead.length > 0) {
+        bodyHtml += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-violet-700">Earlier in the Day (Make Ahead)</h4>
+            <div class="border border-violet-200 bg-violet-50/40 rounded-xl divide-y divide-violet-100">
+              ${makeAhead.map(it => `
+                <label class="px-3 py-2 flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" data-ckey="${it.ckey}" data-sync-keys="${it.syncKeys.join(',')}" class="cook-timing-chk mt-0.5 rounded border-violet-300 text-violet-600 w-4 h-4" ${it.done ? 'checked' : ''} />
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-semibold ${it.done ? 'line-through-soft text-stone-400' : 'text-stone-900'}">${it.label}</div>
+                    <div class="text-[11px] text-stone-500">${it.sub}</div>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (prepAndPreheat.length > 0) {
+        bodyHtml += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-amber-800">Prep &amp; Preheat</h4>
+            <div class="border border-amber-200 bg-amber-50/40 rounded-xl divide-y divide-amber-100">
+              ${prepAndPreheat.map(it => `
+                <label class="px-3 py-2 flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" data-ckey="${it.ckey}" data-sync-keys="${it.syncKeys.join(',')}" class="cook-timing-chk mt-0.5 rounded border-amber-300 text-amber-600 w-4 h-4" ${it.done ? 'checked' : ''} />
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-semibold ${it.done ? 'line-through-soft text-stone-400' : 'text-stone-900'}">${it.label}</div>
+                    <div class="text-[11px] text-stone-500">${it.sub}</div>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (timeline.length > 0) {
+        bodyHtml += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-emerald-700">Active Cooking Timeline</h4>
+            <div class="border border-stone-200 rounded-xl divide-y divide-stone-100">
+              ${timeline.map(it => `
+                <label class="px-3 py-2 flex items-start gap-2.5 cursor-pointer hover:bg-stone-50/60">
+                  <input type="checkbox" data-ckey="${it.ckey}" data-sync-keys="${it.ckey}" class="cook-timing-chk mt-0.5 rounded border-stone-300 text-emerald-600 w-4 h-4" ${it.done ? 'checked' : ''} />
+                  <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-stone-100 text-stone-800">${it.timeLabel}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[11px] font-bold text-amber-800">${it.recipeTitle}${it.dur ? ` · ~${it.dur} min` : ''}</div>
+                    <div class="text-xs sm:text-sm ${it.done ? 'line-through-soft text-stone-400' : 'text-stone-700'}">${it.text}</div>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div>
+              <h3 class="text-xl font-extrabold text-stone-900">Meal Prep &amp; Timing Plan</h3>
+              <p class="text-xs text-stone-500 mt-0.5">${startHint}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <label class="flex items-center gap-2 text-xs font-bold text-amber-950 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                <span>Eat at:</span>
+                <input id="inlineTargetTimeInput" type="time" value="${timeVal}" class="bg-white border border-amber-300 rounded-lg px-2 py-0.5 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </label>
+              <button type="button" id="printTimingPlanBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 transition">🖨️ Print</button>
+              <button type="button" id="clearTimingChecksBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-600 transition">Clear Checkmarks</button>
+            </div>
+          </div>
+          ${bodyHtml || `<p class="text-xs text-stone-400 py-6 text-center">No timing steps available for tonight's recipes.</p>`}
+        </div>`;
+
+      document.getElementById('inlineTargetTimeInput')?.addEventListener('change', (e) => {
+        cookingTargetTime = e.target.value || '18:00';
+        renderPrepTimingInline(container, dayKey);
+      });
+      document.getElementById('printTimingPlanBtn')?.addEventListener('click', () => window.print());
+      document.getElementById('clearTimingChecksBtn')?.addEventListener('click', () => {
+        Object.keys(cookingPrepChecked).forEach(k => {
+          if (k.startsWith(`${dayKey}|timing|`)) delete cookingPrepChecked[k];
+        });
+        renderPrepTimingInline(container, dayKey);
+      });
+      container.querySelectorAll('.cook-timing-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const k = chk.dataset.ckey;
+          const syncKeys = (chk.dataset.syncKeys || '').split(',').filter(Boolean);
+          if (chk.checked) {
+            cookingPrepChecked[k] = true;
+            syncKeys.forEach(sk => { cookingPrepChecked[sk] = true; });
+          } else {
+            delete cookingPrepChecked[k];
+            syncKeys.forEach(sk => { delete cookingPrepChecked[sk]; });
+          }
+          renderCookingView();
+        });
+      });
+    }
+
+    function renderCookingView() {
+      const container = document.getElementById('cookingMealsList');
+      const headingEl = document.getElementById('cookingHeading');
+      const subEl = document.getElementById('cookingSubheading');
+      const backBtn = document.getElementById('cookingBackBtn');
+      if (!container) return;
+
+      // 1. Overview: List all planned Cooking nights
+      if (!activeCookingDay) {
+        if (headingEl) headingEl.textContent = 'Start Cooking';
+        if (subEl) subEl.textContent = 'Pick a planned meal below to open all of that night\'s recipes side-by-side in tabs.';
+        if (backBtn) backBtn.classList.add('hidden');
+
+        const cookingDays = Object.keys(planner).sort().filter(dayKey => {
+          const { mode, items } = getDayState(dayKey);
+          return mode === 'cooking' && items.length > 0;
+        });
+
+        if (cookingDays.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-400">
+              No Cooking nights planned yet. Open the <strong>Meal Planner</strong> to schedule a meal.
+            </div>`;
+          return;
+        }
+
+        const todayIso = new Date().toISOString().slice(0, 10);
+        container.innerHTML = cookingDays.map(dayKey => {
+          const { items } = getDayState(dayKey);
+          const dObj = new Date(dayKey + 'T12:00:00');
+          const label = dObj.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+          const isToday = dayKey === todayIso;
+          const mealNames = items
+            .map(it => {
+              const r = recipes.find(x => x.id === it.recipeId);
+              if (!r) return null;
+              const sc = it.scale && Number(it.scale) !== 1 ? ` (${it.scale === 0.5 ? '½×' : it.scale + '×'})` : '';
+              return `${r.title}${sc}`;
+            })
+            .filter(Boolean);
+
+          return `
+            <div class="bg-white rounded-2xl border ${isToday ? 'border-amber-400 ring-1 ring-amber-300' : 'border-stone-200'} p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm sm:text-base font-bold text-stone-900">${label}</h3>
+                  ${isToday ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Today</span>` : ''}
+                </div>
+                <p class="text-xs text-stone-500 mt-1 truncate">${mealNames.join(' · ') || 'No matching recipes'}</p>
+              </div>
+              <button type="button" data-day="${dayKey}" class="cook-night-btn shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition">Cook This</button>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('.cook-night-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            const ek = btn.dataset.exactKey;
-            if (!matchRules) matchRules = { exactRules: {}, keywordRules: [], forceBuy: {} };
-            matchRules.forceBuy[ek] = true;
-            delete matchRules.exactRules[ek];
-            saveLocalState();
-            renderShoppingList();
-            showToast('Moved to Shopping List');
+            activeCookingDay = btn.dataset.day;
+            const { items } = getDayState(activeCookingDay);
+            activeCookingRecipeId = items[0]?.recipeId || '__timing__';
+            renderCookingView();
           });
         });
         return;
       }
 
-      const items = getShoppingItems();
-      const checkedCount = items.filter(i => shoppingChecked[i.key]).length;
-      const countText = items.length === 0
-        ? '0 items'
-        : `${items.length} item${items.length === 1 ? '' : 's'}${checkedCount ? ` (${checkedCount} checked)` : ''}`;
+      // 2. Active Night Workspace: Tabs for each recipe + Meal Prep & Timing
+      const dayKey = activeCookingDay;
+      const { items } = getDayState(dayKey);
+      const sessionRecipes = items
+        .map(it => ({ it, r: recipes.find(x => x.id === it.recipeId) }))
+        .filter(x => !!x.r);
 
-      let listHtml = '';
-      if (items.length === 0) {
-        listHtml = `<p class="text-xs text-stone-400 py-4 text-center">Shopping list is empty!</p>`;
-      } else {
-        const groups = new Map();
-        items.forEach(it => {
-          let groupTitle = '';
-          let subTitle = '';
-          if (shoppingSortMode === 'category') {
-            groupTitle = it.category || 'Uncategorized';
-          } else {
-            groupTitle = it.source === 'pantry'
-              ? 'Pantry Restocks'
-              : `${it.dateLabel} — ${it.recipeTitle}`;
-            if (it.source === 'pantry') subTitle = it.recipeTitle || 'Pantry';
-          }
-          if (!groups.has(groupTitle)) groups.set(groupTitle, { subTitle, items: [] });
-          groups.get(groupTitle).items.push(it);
+      const dObj = new Date(dayKey + 'T12:00:00');
+      const label = dObj.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+      if (headingEl) headingEl.textContent = label;
+      if (subEl) subEl.textContent = 'Switch between recipes and Meal Prep & Timing. Checkmarks stay in sync.';
+      if (backBtn) backBtn.classList.remove('hidden');
+
+      if (!activeCookingRecipeId || (activeCookingRecipeId !== '__timing__' && !sessionRecipes.some(x => x.r.id === activeCookingRecipeId))) {
+        activeCookingRecipeId = sessionRecipes[0]?.r.id || '__timing__';
+      }
+
+      const tabsHtml = `
+        <button type="button" data-tab="__timing__" class="cook-tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border transition ${activeCookingRecipeId === '__timing__' ? 'bg-stone-900 text-white border-stone-900 shadow-sm' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'}">
+          ⏱️ Meal Prep &amp; Timing
+        </button>` + sessionRecipes.map(({ r }) => {
+        const ings = r.ingredients || [];
+        const dirs = r.directions || [];
+        const total = ings.length + dirs.length;
+        let done = 0;
+        ings.forEach((_, idx) => { if (cookingPrepChecked[`${dayKey}|${r.id}|ing|${idx}`]) done++; });
+        dirs.forEach((_, idx) => { if (cookingPrepChecked[`${dayKey}|${r.id}|dir|${idx}`]) done++; });
+        const isActive = activeCookingRecipeId === r.id;
+        return `
+          <button type="button" data-tab="${r.id}" class="cook-tab-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${isActive ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-stone-700 border-stone-200 hover:bg-amber-50'}">
+            <span class="max-w-[160px] truncate">${r.title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'}">${done}/${total}</span>
+          </button>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-print">${tabsHtml}</div>
+        <div id="cookTimingPane" class="${activeCookingRecipeId === '__timing__' ? '' : 'hidden'}"></div>
+        <div id="cookRecipePane" class="${activeCookingRecipeId === '__timing__' ? 'hidden' : ''}"></div>`;
+
+      container.querySelectorAll('.cook-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCookingRecipeId = btn.dataset.tab;
+          renderCookingView();
         });
+      });
 
-        let groupEntries = Array.from(groups.entries());
-        if (shoppingSortMode === 'category') {
-          groupEntries.sort((a, b) => {
-            if (a[0] === 'Uncategorized') return 1;
-            if (b[0] === 'Uncategorized') return -1;
-            return a[0].localeCompare(b[0]);
-          });
-        }
+      if (activeCookingRecipeId === '__timing__') {
+        renderPrepTimingInline(document.getElementById('cookTimingPane'), dayKey);
+        return;
+      }
 
-        listHtml = groupEntries.map(([title, group]) => `
-          <div class="border border-stone-100 rounded-xl overflow-hidden">
-            <div class="bg-stone-50 px-3 py-1.5 flex items-center justify-between gap-2 border-b border-stone-100">
-              <span class="text-xs font-bold text-stone-800 truncate">${title}</span>
-              <span class="text-[10px] font-semibold text-stone-500 shrink-0">${group.items.length}</span>
+      const activeEntry = sessionRecipes.find(x => x.r.id === activeCookingRecipeId);
+      const pane = document.getElementById('cookRecipePane');
+      if (!activeEntry || !pane) return;
+
+      const r = activeEntry.r;
+      const scale = activeEntry.it.scale ? Number(activeEntry.it.scale) : 1;
+      const ings = r.ingredients || [];
+      const dirs = r.directions || [];
+
+      pane.innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-stone-100 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${r.category || 'Recipe'}</span>
+                ${scale !== 1 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">${scale === 0.5 ? '½×' : scale + '×'}</span>` : ''}
+              </div>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-stone-900 mt-1">${r.title}</h3>
             </div>
-            <div class="divide-y divide-stone-100 px-3">
-              ${group.items.map(it => {
-                const isChecked = !!shoppingChecked[it.key];
-                const badgeHtml = shoppingSortMode === 'category'
-                  ? `<span class="block text-[11px] text-stone-400 mt-0.5">${it.reason}</span>`
-                  : (it.source === 'recipe' && it.category && it.category !== 'Uncategorized'
-                      ? `<span class="inline-block text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-500 ml-1.5">${it.category}</span>`
-                      : '');
-                const matchNoteHtml = (it.source === 'recipe' && it.matchedName && it.matchedStatus && it.matchedStatus !== 'in-stock')
-                  ? `<span class="block text-[10px] font-medium mt-0.5 ${it.matchedStatus === 'expiring' ? 'text-amber-700' : 'text-red-600'}">Matched: ${it.matchedName} (${it.matchedStatus === 'out-of-stock' ? 'Out / Qty 0' : it.matchedStatus})</span>`
-                  : '';
-                return `
-                  <div class="flex items-start justify-between gap-2 py-2">
-                    <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
-                      <input type="checkbox" data-key="${it.key.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} class="shop-chk mt-1 rounded border-stone-300 text-amber-600 shrink-0" />
-                      <span class="flex-1 min-w-0">
-                        <span class="${isChecked ? 'line-through-soft' : ''} text-stone-700">${it.text}</span>${shoppingSortMode !== 'category' ? badgeHtml : ''}
-                        ${shoppingSortMode === 'category' ? badgeHtml : ''}
-                        ${matchNoteHtml}
-                      </span>
-                    </label>
-                    ${it.source === 'recipe' ? `<button type="button" data-ing="${it.text.replace(/"/g, '&quot;')}" class="shop-match-btn shrink-0 text-[10px] font-semibold px-2 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-stone-600 hover:text-emerald-700 border border-stone-200 transition" title="Match to a pantry item">Match Pantry</button>` : ''}
-                  </div>
-                `;
-              }).join('')}
+            <button type="button" id="cookClearRecipeChecksBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-600 transition no-print">Clear Checkmarks</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            <div class="md:col-span-5">
+              <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wide mb-2">Ingredients (Prep)</h4>
+              <ul class="space-y-2 text-sm">
+                ${ings.map((ing, idx) => {
+                  const ckey = `${dayKey}|${r.id}|ing|${idx}`;
+                  const done = !!cookingPrepChecked[ckey];
+                  return `
+                    <li>
+                      <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox" data-ckey="${ckey}" class="cook-item-chk mt-1 rounded border-stone-300 text-amber-600 w-4 h-4" ${done ? 'checked' : ''} />
+                        <span class="flex-1 ${done ? 'line-through-soft text-stone-400' : 'text-stone-700'}">${scaleNumberText(ing, scale)}</span>
+                      </label>
+                    </li>`;
+                }).join('')}
+              </ul>
+            </div>
+            <div class="md:col-span-7 space-y-4">
+              <div>
+                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wide mb-2">Directions</h4>
+                <ol class="space-y-2.5 text-sm">
+                  ${dirs.map((d, idx) => {
+                    const ckey = `${dayKey}|${r.id}|dir|${idx}`;
+                    const done = !!cookingPrepChecked[ckey];
+                    return `
+                      <li>
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                          <input type="checkbox" data-ckey="${ckey}" class="cook-item-chk mt-1 rounded border-stone-300 text-amber-600 w-4 h-4" ${done ? 'checked' : ''} />
+                          <span class="flex-1 ${done ? 'line-through-soft text-stone-400' : 'text-stone-700'}"><strong class="text-stone-900 mr-1">${idx + 1}.</strong>${d}</span>
+                        </label>
+                      </li>`;
+                  }).join('')}
+                </ol>
+              </div>
+              ${(r.notes || []).length ? `
+                <div class="bg-amber-50/70 border border-amber-200/70 rounded-xl p-3">
+                  <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wide mb-1">Notes</h4>
+                  ${(r.notes || []).map(n => `<p class="text-xs text-amber-900/90">${n}</p>`).join('')}
+                </div>` : ''}
             </div>
           </div>
-        `).join('');
-      }
+        </div>`;
 
-      const sideCount = document.getElementById('shoppingCount');
-      const sideEl = document.getElementById('shoppingList');
-      if (sideCount) sideCount.textContent = countText;
-      if (sideEl) sideEl.innerHTML = listHtml;
-
-      const viewCount = document.getElementById('shoppingViewCount');
-      const viewEl = document.getElementById('shoppingViewList');
-      if (viewCount) viewCount.textContent = countText;
-      if (viewEl) viewEl.innerHTML = listHtml;
-
-      document.querySelectorAll('.shop-chk').forEach(chk => {
+      pane.querySelectorAll('.cook-item-chk').forEach(chk => {
         chk.addEventListener('change', () => {
-          shoppingChecked[chk.dataset.key] = chk.checked;
-          saveLocalState();
-          renderShoppingList();
+          const k = chk.dataset.ckey;
+          if (chk.checked) cookingPrepChecked[k] = true;
+          else delete cookingPrepChecked[k];
+          renderCookingView();
         });
       });
-      document.querySelectorAll('.shop-match-btn').forEach(btn => {
-        btn.addEventListener('click', () => openManualMatchModal(btn.dataset.ing));
+      document.getElementById('cookClearRecipeChecksBtn')?.addEventListener('click', () => {
+        Object.keys(cookingPrepChecked).forEach(k => {
+          if (k.startsWith(`${dayKey}|${r.id}|`)) delete cookingPrepChecked[k];
+        });
+        renderCookingView();
       });
-    }
-
-    function copyText(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('Copied to clipboard!');
-    }
-
-    // ==================== CONVERTER ====================
-    function findUnit(id) {
-      for (const g of UNIT_GROUPS) {
-        const u = g.units.find(x => x.id === id);
-        if (u) return u;
-      }
-      return null;
-    }
-
-    function convertUnits(val, fromId, toId) {
-      const a = findUnit(fromId);
-      const b = findUnit(toId);
-      if (!a || !b || a.type !== b.type) return null;
-      if (a.id === b.id) return val;
-      if (a.type === 'temp') return a.id === 'f' ? (val - 32) * 5 / 9 : (val * 9 / 5) + 32;
-      if (a.type === 'vol') return (val * a.toMl) / b.toMl;
-      return (val * a.toG) / b.toG;
-    }
-
-    function setupConverter() {
-      const leftSel = document.getElementById('convLeftUnit');
-      const rightSel = document.getElementById('convRightUnit');
-      const opts = UNIT_GROUPS.map(g => `<optgroup label="${g.label}">${g.units.map(u => `<option value="${u.id}">${u.name}</option>`).join('')}</optgroup>`).join('');
-      leftSel.innerHTML = opts;
-      rightSel.innerHTML = opts;
-      leftSel.value = 'cup';
-      rightSel.value = 'ml';
-
-      const update = (dir) => {
-        const row = document.getElementById('convRow');
-        const warn = document.getElementById('convWarning');
-        const lVal = parseFloat(document.getElementById('convLeftVal').value);
-        const rVal = parseFloat(document.getElementById('convRightVal').value);
-        const out = dir === 'right'
-          ? convertUnits(isNaN(lVal) ? 0 : lVal, leftSel.value, rightSel.value)
-          : convertUnits(isNaN(rVal) ? 0 : rVal, rightSel.value, leftSel.value);
-        if (out === null) {
-          row.classList.add('border-red-400', 'bg-red-50');
-          warn.classList.remove('hidden');
-          return;
-        }
-        row.classList.remove('border-red-400', 'bg-red-50');
-        warn.classList.add('hidden');
-        const rounded = Math.round(out * 1000) / 1000;
-        if (dir === 'right') document.getElementById('convRightVal').value = rounded;
-        else document.getElementById('convLeftVal').value = rounded;
-      };
-
-      document.getElementById('convLeftVal').addEventListener('input', () => update('right'));
-      document.getElementById('convRightVal').addEventListener('input', () => update('left'));
-      leftSel.addEventListener('change', () => update('right'));
-      rightSel.addEventListener('change', () => update('right'));
-      document.getElementById('convSwapBtn').addEventListener('click', () => {
-        const tmp = leftSel.value;
-        leftSel.value = rightSel.value;
-        rightSel.value = tmp;
-        update('right');
-      });
-      update('right');
     }
 
     function setActiveTab(tab) {
-      document.getElementById('viewRecipes')?.classList.toggle('hidden', tab !== 'recipes');
-      document.getElementById('viewPlanner')?.classList.toggle('hidden', tab !== 'planner');
-      document.getElementById('viewPantry')?.classList.toggle('hidden', tab !== 'pantry');
-      document.getElementById('viewShopping')?.classList.toggle('hidden', tab !== 'shopping');
+      const views = {
+        recipes: document.getElementById('viewRecipes'),
+        planner: document.getElementById('viewPlanner'),
+        pantry: document.getElementById('viewPantry'),
+        shopping: document.getElementById('viewShopping'),
+        restock: document.getElementById('viewRestock'),
+        cooking: document.getElementById('viewCooking')
+      };
+      Object.entries(views).forEach(([key, el]) => {
+        if (el) el.classList.toggle('hidden', key !== tab);
+      });
       const sel = document.getElementById('viewSelect');
       if (sel && sel.value !== tab) sel.value = tab;
+
+      if (tab === 'planner') renderPlanner();
+      else if (tab === 'pantry') renderPantryView();
+      else if (tab === 'shopping') renderShoppingList();
+      else if (tab === 'restock') renderRestockView();
+      else if (tab === 'cooking') renderCookingView();
+      else if (tab === 'recipes') renderRecipeDetail();
     }
 
-    // ==================== PANTRY VIEW & MODALS ====================
-    function openImageLightbox(src, caption) {
-      const modal = document.getElementById('imageLightboxModal');
-      const img = document.getElementById('lightboxImg');
-      const cap = document.getElementById('lightboxCaption');
-      if (!modal || !img) return;
-      img.src = src;
-      if (cap) cap.textContent = caption || '';
+    function setupConverter() {
+      const leftVal = document.getElementById('convLeftVal');
+      const rightVal = document.getElementById('convRightVal');
+      const leftUnit = document.getElementById('convLeftUnit');
+      const rightUnit = document.getElementById('convRightUnit');
+      const swapBtn = document.getElementById('convSwapBtn');
+      const warning = document.getElementById('convWarning');
+      if (!leftVal || !rightVal || !leftUnit || !rightUnit) return;
+
+      const unitMap = {};
+      const optsHtml = UNIT_GROUPS.map(g => {
+        const opts = g.units.map(u => {
+          unitMap[u.id] = u;
+          return `<option value="${u.id}">${u.name}</option>`;
+        }).join('');
+        return `<optgroup label="${g.label}">${opts}</optgroup>`;
+      }).join('');
+      leftUnit.innerHTML = optsHtml;
+      rightUnit.innerHTML = optsHtml;
+      leftUnit.value = 'cup';
+      rightUnit.value = 'ml';
+
+      function convert(val, fromId, toId) {
+        const from = unitMap[fromId];
+        const to = unitMap[toId];
+        if (!from || !to) return null;
+        if (from.type !== to.type) return 'incompatible';
+        if (isNaN(val)) return '';
+        let out = val;
+        if (from.type === 'temp') {
+          if (fromId === 'f' && toId === 'c') out = (val - 32) * 5 / 9;
+          else if (fromId === 'c' && toId === 'f') out = (val * 9 / 5) + 32;
+        } else if (from.type === 'vol') {
+          out = (val * from.toMl) / to.toMl;
+        } else if (from.type === 'wt') {
+          out = (val * from.toG) / to.toG;
+        }
+        return Number.isInteger(out) ? String(out) : out.toFixed(3).replace(/\.?0+$/, '');
+      }
+
+      function updateFromLeft() {
+        const res = convert(parseFloat(leftVal.value), leftUnit.value, rightUnit.value);
+        if (res === 'incompatible') {
+          warning?.classList.remove('hidden');
+          rightVal.value = '';
+        } else {
+          warning?.classList.add('hidden');
+          rightVal.value = res ?? '';
+        }
+      }
+
+      function updateFromRight() {
+        const res = convert(parseFloat(rightVal.value), rightUnit.value, leftUnit.value);
+        if (res === 'incompatible') {
+          warning?.classList.remove('hidden');
+          leftVal.value = '';
+        } else {
+          warning?.classList.add('hidden');
+          leftVal.value = res ?? '';
+        }
+      }
+
+      leftVal.addEventListener('input', updateFromLeft);
+      leftUnit.addEventListener('change', updateFromLeft);
+      rightUnit.addEventListener('change', updateFromLeft);
+      rightVal.addEventListener('input', updateFromRight);
+      swapBtn?.addEventListener('click', () => {
+        const tmpU = leftUnit.value;
+        leftUnit.value = rightUnit.value;
+        rightUnit.value = tmpU;
+        updateFromLeft();
+      });
+
+      updateFromLeft();
+    }
+
+    function populatePantryDropdown(selectId, newInputId, values, currentVal) {
+      const sel = document.getElementById(selectId);
+      const newInp = document.getElementById(newInputId);
+      if (!sel) return;
+      const uniq = Array.from(new Set(values.map(v => String(v || '').trim()).filter(Boolean))).sort();
+      sel.innerHTML = `<option value="">— None —</option>` +
+        uniq.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('') +
+        `<option value="__new__">+ Add New…</option>`;
+      sel.value = (currentVal && uniq.includes(currentVal)) ? currentVal : '';
+      if (newInp) {
+        newInp.value = '';
+        newInp.classList.add('hidden');
+      }
+      sel.onchange = () => {
+        if (!newInp) return;
+        if (sel.value === '__new__') {
+          newInp.classList.remove('hidden');
+          newInp.focus();
+        } else {
+          newInp.classList.add('hidden');
+        }
+      };
+    }
+
+    function openPantryModal(item) {
+      const modal = document.getElementById('pantryModal');
+      if (!modal) return;
+      const isEdit = !!(item && item.id);
+      editingPantryId = isEdit ? item.id : null;
+      const titleEl = document.getElementById('pantryModalTitle');
+      if (titleEl) titleEl.textContent = isEdit ? 'Edit Pantry Item' : 'Add Pantry Item';
+
+      document.getElementById('pmItemName').value = item?.itemName || '';
+      document.getElementById('pmSize').value = item?.size || '';
+      document.getElementById('pmQty').value = item ? getPantryQty(item) : 1;
+      document.getElementById('pmBought').value = normalizeDateForInput(item?.lastBought) || new Date().toISOString().slice(0, 10);
+      document.getElementById('pmShelfLife').value = item?.shelfLife || guessShelfLife(item || {});
+      document.getElementById('pmImage').value = item?.image || '';
+      document.getElementById('pmRestock').checked = !!item?.restock;
+
+      populatePantryDropdown('pmLocationSelect', 'pmLocationNew', pantry.map(p => p.location), item?.location || '');
+      populatePantryDropdown('pmCategorySelect', 'pmCategoryNew', pantry.map(p => p.category), item?.category || '');
+      populatePantryDropdown('pmTypeSelect', 'pmTypeNew', pantry.map(p => p.type), item?.type || '');
+      populatePantryDropdown('pmBrandSelect', 'pmBrandNew', pantry.map(p => p.brand), item?.brand || '');
+      populatePantryDropdown('pmStoreSelect', 'pmStoreNew', pantry.map(p => p.store), item?.store || '');
+
+      if (typeof updatePantryImagePreview === 'function') updatePantryImagePreview();
+      if (typeof updateModalComputedExpires === 'function') updateModalComputedExpires();
       modal.classList.remove('hidden');
+      document.getElementById('pmItemName')?.focus();
+    }
+
+    function renderPantryView() {
+      const grid = document.getElementById('pantryGrid');
+      const sumEl = document.getElementById('pantrySummary');
+      const locFilter = document.getElementById('pantryLocationFilter');
+      const catFilter = document.getElementById('pantryCategoryFilter');
+      const statusFilter = document.getElementById('pantryStatusFilter');
+      const searchEl = document.getElementById('pantrySearchInput');
+      if (!grid) return;
+
+      // Keep location & category filter dropdowns populated
+      if (locFilter) {
+        const curLoc = locFilter.value || 'all';
+        const locs = Array.from(new Set(pantry.map(p => (p.location || '').trim()).filter(Boolean))).sort();
+        locFilter.innerHTML = `<option value="all">All Locations</option>` + locs.map(l => `<option value="${l.replace(/"/g, '&quot;')}">${l}</option>`).join('');
+        locFilter.value = locs.includes(curLoc) ? curLoc : 'all';
+      }
+      if (catFilter) {
+        const curCat = catFilter.value || 'all';
+        const cats = Array.from(new Set(pantry.map(p => (p.category || '').trim()).filter(Boolean))).sort();
+        catFilter.innerHTML = `<option value="all">All Categories</option>` + cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+        catFilter.value = cats.includes(curCat) ? curCat : 'all';
+      }
+
+      const q = (searchEl?.value || '').toLowerCase().trim();
+      const locVal = locFilter?.value || 'all';
+      const catVal = catFilter?.value || 'all';
+      const stVal = statusFilter?.value || 'all';
+
+      const filtered = pantry.filter(p => {
+        if (locVal !== 'all' && (p.location || '') !== locVal) return false;
+        if (catVal !== 'all' && (p.category || '') !== catVal) return false;
+        if (stVal !== 'all' && getPantryStatus(p) !== stVal) return false;
+        if (!q) return true;
+        return [p.itemName, p.brand, p.type, p.category, p.location, p.store].join(' ').toLowerCase().includes(q);
+      });
+
+      if (sumEl) {
+        const outCount = pantry.filter(p => getPantryStatus(p) === 'out-of-stock').length;
+        const expCount = pantry.filter(p => getPantryStatus(p) === 'expiring' || getPantryStatus(p) === 'expired').length;
+        sumEl.textContent = `${filtered.length} of ${pantry.length} items · ${outCount} out of stock · ${expCount} expiring/expired`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-400">No pantry items match your filters.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const st = getPantryStatus(p);
+        const qty = getPantryQty(p);
+        const expIso = getEffectiveExpires(p);
+        const expLabel = formatRelativeExpiry(expIso);
+        const stCls = st === 'in-stock' ? 'bg-emerald-100 text-emerald-700' :
+                      st === 'expiring' ? 'bg-amber-100 text-amber-800' :
+                      st === 'expired' ? 'bg-red-100 text-red-700' :
+                      st === 'restock' ? 'bg-orange-100 text-orange-700' :
+                      'bg-stone-200 text-stone-600';
+        const stText = st === 'in-stock' ? 'In Stock' :
+                       st === 'expiring' ? 'Expiring' :
+                       st === 'expired' ? 'Expired' :
+                       st === 'restock' ? 'Restock' : 'Out';
+        return `
+          <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm flex flex-col gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="text-sm font-bold text-stone-900 truncate">${p.itemName}</h3>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${stCls}">${stText}</span>
+                </div>
+                <p class="text-[11px] text-stone-500 truncate mt-0.5">${[p.brand, p.size, p.type].filter(Boolean).join(' · ') || '—'}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0 bg-stone-50 border border-stone-200 rounded-lg p-0.5">
+                <button type="button" data-id="${p.id}" class="p-qty-dec w-6 h-6 rounded text-xs font-bold text-stone-600 hover:bg-stone-200">−</button>
+                <span class="w-6 text-center text-xs font-bold text-stone-900">${qty}</span>
+                <button type="button" data-id="${p.id}" class="p-qty-inc w-6 h-6 rounded text-xs font-bold text-stone-600 hover:bg-stone-200">+</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500">
+              ${p.location ? `<span>📍 ${p.location}</span>` : ''}
+              ${p.category ? `<span>🏷️ ${p.category}</span>` : ''}
+              ${p.store ? `<span>🛒 ${p.store}</span>` : ''}
+              ${expLabel ? `<span class="${st === 'expired' ? 'text-red-600 font-semibold' : st === 'expiring' ? 'text-amber-700 font-semibold' : ''}">${expLabel}</span>` : ''}
+            </div>
+            <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-stone-100">
+              <button type="button" data-id="${p.id}" class="p-restock-btn px-2 py-1 rounded-lg text-[11px] font-semibold ${p.restock ? 'bg-orange-100 text-orange-800' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">${p.restock ? 'On List ✓' : 'Restock'}</button>
+              <button type="button" data-id="${p.id}" class="p-edit-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200">Edit</button>
+              <button type="button" data-id="${p.id}" class="p-del-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-400 hover:text-red-600 hover:bg-red-50">Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.p-qty-dec').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = pantry.find(x => x.id === btn.dataset.id);
+          if (!item) return;
+          item.qty = Math.max(0, getPantryQty(item) - 1);
+          item.outOfStock = item.qty === 0;
+          saveLocalState();
+          renderPantryView();
+          renderShoppingList();
+          renderRecipeDetail();
+        });
+      });
+      grid.querySelectorAll('.p-qty-inc').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = pantry.find(x => x.id === btn.dataset.id);
+          if (!item) return;
+          item.qty = getPantryQty(item) + 1;
+          item.outOfStock = false;
+          saveLocalState();
+          renderPantryView();
+          renderShoppingList();
+          renderRecipeDetail();
+        });
+      });
+      grid.querySelectorAll('.p-restock-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = pantry.find(x => x.id === btn.dataset.id);
+          if (!item) return;
+          item.restock = !item.restock;
+          saveLocalState();
+          renderPantryView();
+          renderShoppingList();
+        });
+      });
+      grid.querySelectorAll('.p-edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = pantry.find(x => x.id === btn.dataset.id);
+          if (item) openPantryModal(item);
+        });
+      });
+      grid.querySelectorAll('.p-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pantry = pantry.filter(x => x.id !== btn.dataset.id);
+          saveLocalState();
+          renderPantryView();
+          renderShoppingList();
+          renderRecipeDetail();
+          showToast('Pantry item deleted');
+        });
+      });
     }
 
     function updatePantryImagePreview() {
-      const url = (document.getElementById('pmImage')?.value || '').trim();
+      const inp = document.getElementById('pmImage');
       const wrap = document.getElementById('pmImagePreviewWrap');
       const img = document.getElementById('pmImagePreview');
-      if (!wrap || !img) return;
+      if (!inp || !wrap || !img) return;
+      const url = (inp.value || '').trim();
       if (url) {
         img.src = url;
         wrap.classList.remove('hidden');
@@ -2042,281 +2683,236 @@
       }
     }
 
-    function populatePantryDropdown(selId, newInpId, field, currentVal) {
-      const sel = document.getElementById(selId);
-      const inp = document.getElementById(newInpId);
-      if (!sel || !inp) return;
-      const vals = Array.from(new Set(pantry.map(p => (p[field] || '').trim()).filter(Boolean))).sort();
-      sel.innerHTML = `<option value="">— None —</option>` +
-        vals.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('') +
-        `<option value="__new__">+ Add new…</option>`;
-      sel.value = currentVal && vals.includes(currentVal) ? currentVal : (currentVal ? '__new__' : '');
-      inp.classList.toggle('hidden', sel.value !== '__new__');
-      inp.value = sel.value === '__new__' ? currentVal : '';
-      sel.onchange = () => {
-        inp.classList.toggle('hidden', sel.value !== '__new__');
-        if (sel.value === '__new__') inp.focus();
-      };
-    }
-
-    function openPantryModal(item) {
-      editingPantryId = item ? item.id : null;
-      const titleEl = document.getElementById('pantryModalTitle');
-      if (titleEl) titleEl.textContent = item ? 'Edit Pantry Item' : 'Add Pantry Item';
-      document.getElementById('pmItemName').value = item?.itemName || '';
-      document.getElementById('pmLocation').value = item?.location || '';
-      document.getElementById('pmSize').value = item?.size || '';
-      populatePantryDropdown('pmCategorySelect', 'pmCategoryNew', 'category', item?.category || '');
-      populatePantryDropdown('pmTypeSelect', 'pmTypeNew', 'type', item?.type || '');
-      populatePantryDropdown('pmBrandSelect', 'pmBrandNew', 'brand', item?.brand || '');
-      populatePantryDropdown('pmStoreSelect', 'pmStoreNew', 'store', item?.store || '');
-      document.getElementById('pmBought').value = normalizeDateForInput(item?.lastBought || '');
-      document.getElementById('pmShelfLife').value = item ? (item.shelfLife || guessShelfLife(item)) : '6 months';
-      updateModalComputedExpires();
-      document.getElementById('pmImage').value = item?.image || '';
-      document.getElementById('pmQty').value = item ? getPantryQty(item) : 1;
-      document.getElementById('pmRestock').checked = !!item?.restock;
-      updatePantryImagePreview();
-      document.getElementById('pantryModal')?.classList.remove('hidden');
-    }
-
     function updateModalComputedExpires() {
       const outEl = document.getElementById('pmComputedExpires');
       if (!outEl) return;
       const bought = document.getElementById('pmBought')?.value || '';
-      const sl = document.getElementById('pmShelfLife')?.value || '';
-      const exp = computeExpiresFromShelfLife(bought, sl);
-      outEl.textContent = exp ? `${exp} (${formatRelativeExpiry(exp)})` : 'Set Date Last Bought to calculate';
+      const shelfLife = document.getElementById('pmShelfLife')?.value || '';
+      const exp = computeExpiresFromShelfLife(bought, shelfLife);
+      outEl.textContent = exp ? `${exp} (${formatRelativeExpiry(exp)})` : '—';
     }
 
-    function openPantryMatchesModal(pantryItem) {
-      const modal = document.getElementById('pantryMatchesModal');
-      const titleEl = document.getElementById('pantryMatchesTitle');
-      const subEl = document.getElementById('pantryMatchesSubtitle');
-      const listEl = document.getElementById('pantryMatchesList');
-      if (!modal || !listEl) return;
+    function openImageLightbox(src, caption) {
+      const modal = document.getElementById('imageLightboxModal');
+      const img = document.getElementById('lightboxImg');
+      const cap = document.getElementById('lightboxCaption');
+      if (!modal || !img || !src) return;
+      img.src = src;
+      if (cap) cap.textContent = caption || '';
+      modal.classList.remove('hidden');
+    }
 
-      const matches = [];
-      recipes.forEach(r => {
-        (r.ingredients || []).forEach(ing => {
-          const m = matchIngredientToPantry(ing);
-          if (m && m.id === pantryItem.id) {
-            matches.push({ recipe: r, ing });
-          }
-        });
-      });
+    function copyText(text) {
+      const str = String(text || '');
+      if (!str) { showToast('Nothing to copy'); return; }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied to clipboard!');
+      } catch (e) {
+        showToast('Could not copy text');
+      }
+    }
 
-      if (titleEl) titleEl.textContent = pantryItem.itemName;
-      if (subEl) subEl.textContent = `${matches.length} recipe ingredient match${matches.length === 1 ? '' : 'es'}`;
+    function getShoppingData() {
+      const needItems = [];
+      const inPantryItems = [];
 
-      if (matches.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-stone-400 py-6 text-center">No recipe ingredients currently match this pantry item.</p>`;
-      } else {
-        listEl.innerHTML = matches.map(m => `
-          <div class="py-2 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-semibold text-stone-900 truncate">${m.recipe.title}</div>
-              <div class="text-[11px] text-stone-500 truncate">${m.ing}</div>
-            </div>
-            <button type="button" data-rid="${m.recipe.id}" class="pm-view-rec shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 transition">View</button>
-          </div>
-        `).join('');
-        listEl.querySelectorAll('.pm-view-rec').forEach(btn => {
-          btn.addEventListener('click', () => {
-            selectedRecipeId = btn.dataset.rid;
-            currentScale = 1;
-            modal.classList.add('hidden');
-            setActiveTab('recipes');
-            renderRecipeList();
+      Object.keys(planner).sort().forEach(dayKey => {
+        const { mode, items } = getDayState(dayKey);
+        if (mode !== 'cooking' || !Array.isArray(items)) return;
+
+        const dObj = new Date(dayKey + 'T12:00:00');
+        const dayLabel = dObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+        items.forEach(it => {
+          const r = recipes.find(x => x.id === it.recipeId);
+          if (!r) return;
+          const scale = it.scale ? Number(it.scale) : 1;
+
+          (r.ingredients || []).forEach(rawIng => {
+            if (!rawIng || isWaterIngredient(rawIng)) return;
+            const scaled = scaleNumberText(rawIng, scale);
+            const exactKey = rawIng.toLowerCase().replace(/[-–—]/g, ' ').trim();
+            const checkKey = `${dayKey}|${r.id}|${exactKey}`;
+            const forcedBuy = !!(matchRules && matchRules.forceBuy && matchRules.forceBuy[exactKey]);
+            const match = forcedBuy ? null : matchIngredientToPantry(rawIng);
+            const st = match ? getPantryStatus(match) : 'unmatched';
+            const entry = {
+              dayKey,
+              dayLabel,
+              recipeId: r.id,
+              recipeTitle: r.title,
+              scale,
+              rawIng,
+              scaled,
+              exactKey,
+              checkKey,
+              forcedBuy,
+              pantryItem: match,
+              pantryStatus: st,
+              category: match?.category || 'Uncategorized',
+              store: match?.store || 'General / Any Store'
+            };
+
+            if (match && st === 'in-stock') {
+              inPantryItems.push(entry);
+            } else {
+              needItems.push(entry);
+            }
           });
         });
-      }
+      });
 
-      modal.classList.remove('hidden');
+      return { needItems, inPantryItems };
     }
 
-    function renderReconcileModal() {
-      const modal = document.getElementById('reconcileModal');
-      const listEl = document.getElementById('reconcileList');
-      if (!modal || !listEl) return;
-      const counts = new Map();
-      recipes.forEach(r => {
-        (r.ingredients || []).forEach(ing => {
-          if (isWaterIngredient(ing)) return;
-          if (!matchIngredientToPantry(ing)) {
-            const key = ing.trim();
-            counts.set(key, (counts.get(key) || 0) + 1);
-          }
-        });
-      });
-      const rows = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 100);
-      listEl.innerHTML = rows.length === 0
-        ? `<p class="text-xs text-stone-400 py-6 text-center">All recipe ingredients match your pantry!</p>`
-        : rows.map(([ing, c]) => `
-            <div class="py-2 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="font-medium text-stone-800">${ing}</span>
-                <span class="text-xs text-stone-400 ml-1">(${c} recipe${c === 1 ? '' : 's'})</span>
-              </div>
-              <button type="button" data-ing="${ing.replace(/"/g, '&quot;')}" class="rec-add-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-600 hover:bg-amber-700 text-white">+ Add</button>
-            </div>
-          `).join('');
-      listEl.querySelectorAll('.rec-add-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          modal.classList.add('hidden');
-          openPantryModal({ itemName: btn.dataset.ing });
-        });
-      });
-      modal.classList.remove('hidden');
-    }
+    function renderShoppingListInto(container, needItems, inPantryItems, mode) {
+      if (!container) return;
 
-    function renderPantryView() {
-      const grid = document.getElementById('pantryGrid');
-      const summary = document.getElementById('pantrySummary');
-      const locSel = document.getElementById('pantryLocationFilter');
-      const catSel = document.getElementById('pantryCategoryFilter');
-      const statSel = document.getElementById('pantryStatusFilter');
-      const searchEl = document.getElementById('pantrySearchInput');
-      if (!grid) return;
-
-      // Refresh filter dropdown options while preserving current selection
-      if (locSel) {
-        const curLoc = locSel.value || 'all';
-        const locs = Array.from(new Set(pantry.map(p => (p.location || '').trim()).filter(Boolean))).sort();
-        locSel.innerHTML = `<option value="all">All Locations</option>` + locs.map(l => `<option value="${l.replace(/"/g, '&quot;')}">${l}</option>`).join('');
-        locSel.value = locs.includes(curLoc) ? curLoc : 'all';
-      }
-      if (catSel) {
-        const curCat = catSel.value || 'all';
-        const cats = Array.from(new Set(pantry.map(p => (p.category || '').trim()).filter(Boolean))).sort();
-        catSel.innerHTML = `<option value="all">All Categories</option>` + cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
-        catSel.value = cats.includes(curCat) ? curCat : 'all';
-      }
-
-      const q = (searchEl?.value || '').toLowerCase().trim();
-      const fLoc = locSel?.value || 'all';
-      const fCat = catSel?.value || 'all';
-      const fStat = statSel?.value || 'all';
-
-      const filtered = pantry.filter(p => {
-        if (fLoc !== 'all' && (p.location || '').trim() !== fLoc) return false;
-        if (fCat !== 'all' && (p.category || '').trim() !== fCat) return false;
-        if (fStat !== 'all' && getPantryStatus(p) !== fStat) return false;
-        if (q) {
-          const hay = [p.itemName, p.brand, p.type, p.category, p.location, p.store, p.size].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
+      if (mode === 'pantry') {
+        if (inPantryItems.length === 0) {
+          container.innerHTML = `<p class="text-xs text-stone-400 py-6 text-center">No matched in-stock items for your planned meals.</p>`;
+          return;
         }
-        return true;
-      });
-
-      if (summary) summary.textContent = `Showing ${filtered.length} of ${pantry.length} item${pantry.length === 1 ? '' : 's'}`;
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-400">${pantry.length === 0 ? 'Your pantry is empty. Click "+ Add Item" or "Import CSV" to get started.' : 'No pantry items match your filters.'}</div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => {
-        const qty = getPantryQty(p);
-        const st = getPantryStatus(p);
-        const badgeCls = st === 'in-stock' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
-                         st === 'expiring' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                         st === 'expired' ? 'bg-red-100 text-red-700 border border-red-200' :
-                         st === 'restock' ? 'bg-orange-100 text-orange-700 border border-orange-200' :
-                         'bg-red-100 text-red-700 border border-red-200';
-        const badgeTitle = st === 'out-of-stock' ? 'Out of stock (0)' :
-                           st === 'restock' ? `Restock needed (Qty: ${qty})` :
-                           st === 'expired' ? `Expired (Qty: ${qty})` :
-                           st === 'expiring' ? `Expiring soon (Qty: ${qty})` :
-                           `In stock (Qty: ${qty})`;
-        const relExp = formatRelativeExpiry(getEffectiveExpires(p));
-        const meta = [p.location, p.category, p.shelfLife, relExp].filter(Boolean).join(' · ');
-        const sub = [p.brand, p.type, p.size].filter(Boolean).join(' • ');
-        const cardCls = st === 'expired' ? 'bg-red-50 border-red-200' :
-                        st === 'expiring' ? 'bg-amber-50 border-amber-200' :
-                        'bg-white border-stone-200';
-        const imgHtml = p.image
-          ? `<img src="${p.image}" alt="${(p.itemName || '').replace(/"/g, '&quot;')}" data-caption="${(p.itemName || '').replace(/"/g, '&quot;')}" class="p-img w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0 cursor-zoom-in bg-stone-50" onerror="this.style.display='none'" />`
-          : `<div class="w-14 h-14 rounded-xl bg-stone-100 border border-stone-200 flex items-center justify-center text-xl shrink-0 text-stone-400">🥫</div>`;
-        return `
-          <div class="${cardCls} rounded-2xl border p-3.5 shadow-sm flex flex-col gap-2.5">
-            <div class="flex items-start gap-3">
-              ${imgHtml}
-              <div class="min-w-0 flex-1">
-                <div class="flex items-start justify-between gap-2">
-                  <h4 class="font-bold text-sm text-stone-900 truncate">${p.itemName}</h4>
-                  <span title="${badgeTitle}" class="shrink-0 min-w-[26px] text-center text-xs font-extrabold px-2 py-0.5 rounded-full ${badgeCls}">${qty}</span>
-                </div>
-                ${sub ? `<p class="text-xs text-stone-500 truncate mt-0.5">${sub}</p>` : ''}
-                ${meta ? `<p class="text-[11px] text-stone-400 truncate mt-0.5">${meta}</p>` : ''}
-              </div>
+        container.innerHTML = inPantryItems.map(it => `
+          <div class="flex flex-wrap items-start justify-between gap-2 py-2 border-b border-stone-100 last:border-b-0">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-medium text-stone-800">${it.scaled}</div>
+              <div class="text-[11px] text-emerald-700 truncate">Matched: ${it.pantryItem?.itemName || '—'} · ${it.dayLabel} (${it.recipeTitle})</div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-stone-100">
-              <button type="button" data-id="${p.id}" class="p-restock px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${p.restock ? 'bg-orange-100 text-orange-800 border-orange-200' : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'}">${p.restock ? 'On List ✓' : 'Restock'}</button>
-              <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-stone-50 border border-stone-200 text-[11px] font-semibold text-stone-600" title="Quantity on hand (0 = out)">
-                <span>Qty</span>
-                <input type="number" min="0" step="1" value="${qty}" data-id="${p.id}" class="p-qty w-11 text-center text-xs font-bold bg-white border border-stone-200 rounded-md px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-amber-500" />
-              </label>
-              <button type="button" data-id="${p.id}" class="p-recipes px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">See Recipes</button>
-              <button type="button" data-id="${p.id}" class="p-edit px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition">Edit</button>
-              <button type="button" data-id="${p.id}" class="p-del ml-auto px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-400 hover:text-red-600 transition">Delete</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-key="${it.exactKey.replace(/"/g, '&quot;')}" class="shop-unmatch-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 transition">Unmatch</button>
+              <button type="button" data-ing="${it.rawIng.replace(/"/g, '&quot;')}" class="shop-match-btn px-2 py-1 rounded-lg text-[10px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition">Match Pantry</button>
             </div>
           </div>
-        `;
-      }).join('');
+        `).join('');
+      } else {
+        if (needItems.length === 0) {
+          container.innerHTML = `<p class="text-xs text-stone-400 py-6 text-center">No items needed! Plan a meal or check your Pantry.</p>`;
+          return;
+        }
 
-      grid.querySelectorAll('.p-img').forEach(img => {
-        img.addEventListener('click', () => openImageLightbox(img.src, img.dataset.caption || ''));
-      });
-      grid.querySelectorAll('.p-restock').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const item = pantry.find(x => x.id === btn.dataset.id);
-          if (!item) return;
-          item.restock = !item.restock;
+        const groups = {};
+        needItems.forEach(it => {
+          const gKey = mode === 'category'
+            ? (it.category || 'Uncategorized')
+            : `${it.dayLabel} — ${it.recipeTitle}`;
+          if (!groups[gKey]) groups[gKey] = [];
+          groups[gKey].push(it);
+        });
+
+        container.innerHTML = Object.entries(groups).map(([title, list]) => `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500 border-b border-stone-100 pb-1">${title}</h4>
+            <div class="divide-y divide-stone-100">
+              ${list.map(it => {
+                const checked = !!shoppingChecked[it.checkKey];
+                const isMatched = !!it.pantryItem;
+                const statusNote = isMatched
+                  ? `Matched: ${it.pantryItem.itemName} (${it.pantryStatus === 'out-of-stock' ? 'Out / Qty 0' : it.pantryStatus})`
+                  : (it.forcedBuy ? 'Marked to buy' : 'Not in pantry');
+                const noteCls = it.pantryStatus === 'expired' ? 'text-red-600' :
+                                it.pantryStatus === 'expiring' ? 'text-amber-700' :
+                                it.pantryStatus === 'restock' ? 'text-orange-700' : 'text-stone-400';
+                return `
+                  <div class="py-1.5 flex items-start justify-between gap-2">
+                    <label class="flex items-start gap-2 min-w-0 flex-1 cursor-pointer">
+                      <input type="checkbox" data-ckey="${it.checkKey}" class="shop-chk mt-0.5 rounded border-stone-300 text-amber-600" ${checked ? 'checked' : ''} />
+                      <div class="min-w-0">
+                        <div class="text-xs sm:text-sm ${checked ? 'line-through-soft text-stone-400' : 'text-stone-800'}">${it.scaled}</div>
+                        <div class="text-[10px] ${noteCls} truncate">${statusNote}${mode === 'category' ? ` · ${it.dayLabel}` : ''}</div>
+                      </div>
+                    </label>
+                    ${isMatched ? '' : `<button type="button" data-ing="${it.rawIng.replace(/"/g, '&quot;')}" class="shop-match-btn shrink-0 px-2 py-1 rounded-lg text-[10px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition">Match Pantry</button>`}
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      container.querySelectorAll('.shop-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const k = chk.dataset.ckey;
+          if (chk.checked) shoppingChecked[k] = true;
+          else delete shoppingChecked[k];
           saveLocalState();
-          renderPantryView();
           renderShoppingList();
-          renderRecipeDetail();
         });
       });
-      grid.querySelectorAll('.p-qty').forEach(inp => {
-        inp.addEventListener('change', () => {
-          const item = pantry.find(x => x.id === inp.dataset.id);
-          if (!item) return;
-          const val = Math.max(0, parseInt(inp.value, 10) || 0);
-          item.qty = val;
-          item.outOfStock = val === 0;
-          if (val === 0) {
-            item.lastBought = '';
-            item.expires = '';
+
+      container.querySelectorAll('.shop-match-btn').forEach(btn => {
+        btn.addEventListener('click', () => openManualMatchModal(btn.dataset.ing));
+      });
+
+      container.querySelectorAll('.shop-unmatch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const exactKey = btn.dataset.key;
+          if (!matchRules) matchRules = { exactRules: {}, keywordRules: [], forceBuy: {} };
+          if (exactKey) {
+            matchRules.forceBuy[exactKey] = true;
+            delete matchRules.exactRules[exactKey];
           }
           saveLocalState();
-          renderPantryView();
           renderShoppingList();
           renderRecipeDetail();
+          showToast('Moved to Shopping List');
         });
       });
-      grid.querySelectorAll('.p-recipes').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const item = pantry.find(x => x.id === btn.dataset.id);
-          if (item) openPantryMatchesModal(item);
-        });
-      });
-      grid.querySelectorAll('.p-edit').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const item = pantry.find(x => x.id === btn.dataset.id);
-          if (item) openPantryModal(item);
-        });
-      });
-      grid.querySelectorAll('.p-del').forEach(btn => {
-        btn.addEventListener('click', () => {
-          pantry = pantry.filter(x => x.id !== btn.dataset.id);
-          saveLocalState();
-          renderPantryView();
+    }
+
+    function renderShoppingList() {
+      const { needItems, inPantryItems } = getShoppingData();
+
+      // Update sort toggle buttons across both Planner sidebar & Shopping view
+      document.querySelectorAll('.shop-sort-btn').forEach(btn => {
+        const active = btn.dataset.shopSort === shoppingSortMode;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-stone-900', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-stone-500', !active);
+        btn.onclick = () => {
+          shoppingSortMode = btn.dataset.shopSort;
+          localStorage.setItem('mrb_shopping_sort', shoppingSortMode);
           renderShoppingList();
-          renderRecipeDetail();
-        });
+        };
       });
+
+      const countText = shoppingSortMode === 'pantry'
+        ? `${inPantryItems.length} in pantry`
+        : `${needItems.length} item${needItems.length === 1 ? '' : 's'}`;
+      const c1 = document.getElementById('shoppingCount');
+      const c2 = document.getElementById('shoppingViewCount');
+      if (c1) c1.textContent = countText;
+      if (c2) c2.textContent = countText;
+
+      renderShoppingListInto(document.getElementById('shoppingList'), needItems, inPantryItems, shoppingSortMode);
+      renderShoppingListInto(document.getElementById('shoppingViewList'), needItems, inPantryItems, shoppingSortMode);
+
+      const copyHandler = () => {
+        const lines = needItems.map(it => `- ${it.scaled} (${it.recipeTitle})`);
+        copyText(lines.join('\n'));
+      };
+      const copyMilkHandler = () => {
+        const lines = needItems.map(it => it.scaled);
+        copyText(lines.join('\n'));
+      };
+      const b1 = document.getElementById('copyListBtn');
+      const b2 = document.getElementById('copyListViewBtn');
+      const m1 = document.getElementById('copyOutOfMilkBtn');
+      const m2 = document.getElementById('copyOutOfMilkViewBtn');
+      if (b1) b1.onclick = copyHandler;
+      if (b2) b2.onclick = copyHandler;
+      if (m1) m1.onclick = copyMilkHandler;
+      if (m2) m2.onclick = copyMilkHandler;
     }
 
     function renderAll() {
@@ -2364,6 +2960,60 @@
         renderPlanner();
       });
 
+      // Restock Pantry controls
+      document.getElementById('restockAddExtraBtn')?.addEventListener('click', () => {
+        document.getElementById('restockExtraForm')?.classList.remove('hidden');
+        document.getElementById('restockExtraName')?.focus();
+      });
+      document.getElementById('restockCloseExtraBtn')?.addEventListener('click', () => {
+        document.getElementById('restockExtraForm')?.classList.add('hidden');
+      });
+      document.getElementById('restockExtraSaveBtn')?.addEventListener('click', () => {
+        const name = (document.getElementById('restockExtraName')?.value || '').trim();
+        const store = (document.getElementById('restockExtraStore')?.value || '').trim();
+        const qty = Math.max(1, parseInt(document.getElementById('restockExtraQty')?.value, 10) || 1);
+        if (!name) { showToast('Enter an item name'); return; }
+        restockExtras.push({ id: `ex_${Date.now()}`, name, store, qty });
+        document.getElementById('restockExtraName').value = '';
+        document.getElementById('restockExtraStore').value = '';
+        document.getElementById('restockExtraQty').value = '1';
+        document.getElementById('restockExtraForm')?.classList.add('hidden');
+        saveLocalState();
+        renderRestockView();
+      });
+      document.getElementById('restockResetBtn')?.addEventListener('click', () => {
+        restockStaged = {};
+        restockExtras = [];
+        saveLocalState();
+        renderRestockView();
+        showToast('Restock staging cleared');
+      });
+      document.getElementById('restockApplyBtn')?.addEventListener('click', openRestockPreviewModal);
+      document.getElementById('closeRestockPreviewBtn')?.addEventListener('click', () => document.getElementById('restockPreviewModal')?.classList.add('hidden'));
+      document.getElementById('cancelRestockPreviewBtn')?.addEventListener('click', () => document.getElementById('restockPreviewModal')?.classList.add('hidden'));
+      document.getElementById('restockPreviewModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'restockPreviewModal') e.currentTarget.classList.add('hidden');
+      });
+      document.getElementById('confirmRestockApplyBtn')?.addEventListener('click', applyRestockToPantry);
+
+      // Start Cooking shortcut
+      document.getElementById('cookingOpenPlannerBtn')?.addEventListener('click', () => setActiveTab('planner'));
+      document.getElementById('cookingBackBtn')?.addEventListener('click', () => {
+        activeCookingDay = null;
+        activeCookingRecipeId = null;
+        renderCookingView();
+      });
+      document.getElementById('prepTargetTimeInput')?.addEventListener('change', (e) => {
+        cookingTargetTime = e.target.value || '18:00';
+        const pane = document.getElementById('cookTimingPane');
+        if (pane && activeCookingDay) renderPrepTimingInline(pane, activeCookingDay);
+      });
+      document.getElementById('closePrepTimingBtn')?.addEventListener('click', () => document.getElementById('prepTimingModal')?.classList.add('hidden'));
+      document.getElementById('donePrepTimingBtn')?.addEventListener('click', () => document.getElementById('prepTimingModal')?.classList.add('hidden'));
+      document.getElementById('prepTimingModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'prepTimingModal') e.currentTarget.classList.add('hidden');
+      });
+
       document.getElementById('searchInput')?.addEventListener('input', renderRecipeList);
       document.getElementById('sortSelect')?.addEventListener('change', renderRecipeList);
       document.getElementById('clearSearchBtn')?.addEventListener('click', () => {
@@ -2385,30 +3035,11 @@
       });
       document.getElementById('confirmClearPlanBtn')?.addEventListener('click', () => {
         planner = {};
+        document.getElementById('clearPlanModal')?.classList.add('hidden');
         saveLocalState();
         renderPlanner();
         renderShoppingList();
-        document.getElementById('clearPlanModal')?.classList.add('hidden');
-        showToast('Cleared entire meal plan');
-      });
-      document.getElementById('copyListBtn')?.addEventListener('click', () => {
-        copyText(getShoppingItems().map(i => `- ${i.text}`).join('\n'));
-      });
-      document.getElementById('copyOutOfMilkBtn')?.addEventListener('click', () => {
-        copyText(getShoppingItems().map(i => i.text).join('\n'));
-      });
-      document.getElementById('copyListViewBtn')?.addEventListener('click', () => {
-        copyText(getShoppingItems().map(i => `- ${i.text}`).join('\n'));
-      });
-      document.getElementById('copyOutOfMilkViewBtn')?.addEventListener('click', () => {
-        copyText(getShoppingItems().map(i => i.text).join('\n'));
-      });
-      document.querySelectorAll('.shop-sort-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          shoppingSortMode = btn.dataset.shopSort || 'date';
-          localStorage.setItem('mrb_shopping_sort', shoppingSortMode);
-          renderShoppingList();
-        });
+        showToast('Meal plan cleared');
       });
 
       document.getElementById('connectBtn')?.addEventListener('click', () => {
@@ -2448,6 +3079,8 @@
       document.getElementById('pantryStatusFilter')?.addEventListener('change', renderPantryView);
       document.getElementById('addPantryItemBtn')?.addEventListener('click', () => openPantryModal(null));
       document.getElementById('matchRulesBtn')?.addEventListener('click', openMatchRulesModal);
+      document.getElementById('matchRulesShoppingBtn')?.addEventListener('click', openMatchRulesModal);
+      document.getElementById('matchRulesRestockBtn')?.addEventListener('click', openMatchRulesModal);
       document.getElementById('closeMatchRulesBtn')?.addEventListener('click', () => document.getElementById('matchRulesModal')?.classList.add('hidden'));
       document.getElementById('doneMatchRulesBtn')?.addEventListener('click', () => document.getElementById('matchRulesModal')?.classList.add('hidden'));
       document.getElementById('matchRulesModal')?.addEventListener('click', (e) => {
@@ -2484,7 +3117,7 @@
         const data = {
           id: editingPantryId || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           itemName,
-          location: document.getElementById('pmLocation').value.trim(),
+          location: readDD('pmLocationSelect', 'pmLocationNew'),
           category: readDD('pmCategorySelect', 'pmCategoryNew'),
           type: readDD('pmTypeSelect', 'pmTypeNew'),
           brand: readDD('pmBrandSelect', 'pmBrandNew'),
@@ -2505,10 +3138,26 @@
           pantry.unshift(data);
         }
         document.getElementById('pantryModal').classList.add('hidden');
+        if (pendingManualMatchContext) {
+          const { exactKey, kw } = pendingManualMatchContext;
+          pendingManualMatchContext = null;
+          if (!matchRules) matchRules = { exactRules: {}, keywordRules: [], forceBuy: {} };
+          if (exactKey) {
+            matchRules.exactRules[exactKey] = data.id;
+            delete matchRules.forceBuy[exactKey];
+          }
+          if (kw && kw.length >= 2) {
+            const existingIdx = matchRules.keywordRules.findIndex(r => r.keyword === kw);
+            if (existingIdx >= 0) matchRules.keywordRules[existingIdx].pantryId = data.id;
+            else matchRules.keywordRules.push({ keyword: kw, pantryId: data.id });
+          }
+          showToast(`Added "${data.itemName}" & matched!`);
+        }
         saveLocalState();
         renderPantryView();
         renderRecipeDetail();
         renderShoppingList();
+        renderRestockView();
       });
 
       document.getElementById('reconcileBtn')?.addEventListener('click', renderReconcileModal);
@@ -2522,6 +3171,14 @@
 
       document.getElementById('closeManualMatchBtn')?.addEventListener('click', () => document.getElementById('manualMatchModal').classList.add('hidden'));
       document.getElementById('mmSearchInput')?.addEventListener('input', renderManualMatchResults);
+      document.getElementById('mmAddNewPantryBtn')?.addEventListener('click', () => {
+        const searchVal = (document.getElementById('mmSearchInput')?.value || '').trim();
+        const kw = (document.getElementById('mmKeywordInput')?.value || '').toLowerCase().replace(/[-–—]/g, ' ').trim();
+        const exactKey = (manualMatchTargetIng || '').toLowerCase().replace(/[-–—]/g, ' ').trim();
+        pendingManualMatchContext = { exactKey, kw };
+        document.getElementById('manualMatchModal')?.classList.add('hidden');
+        openPantryModal({ itemName: searchVal || kw || manualMatchTargetIng, qty: 1 });
+      });
       document.getElementById('manualMatchModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'manualMatchModal') e.currentTarget.classList.add('hidden');
       });
