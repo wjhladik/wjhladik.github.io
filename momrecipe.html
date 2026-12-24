@@ -2004,60 +2004,79 @@
 
         // Collect prep ingredient keys for symbiotic syncing
         const prepIngKeys = [];
+        const prepIngLabels = [];
         ings.forEach((ing, idx) => {
-          if (/\b(chop|dice|slice|mince|peel|grate|shred|wash|rinse|trim|cube|julienne)\b/i.test(ing)) {
+          if (/\b(chop|chopped|dice|diced|slice|sliced|mince|minced|peel|peeled|grate|grated|shred|shredded|wash|washed|rinse|rinsed|trim|trimmed|cube|cubed|julienne|cut|halve|halved|quarter|quartered|crush|crushed|seed|seeded|core|cored|zest|zested|pat dry|drain|drained)\b/i.test(ing)) {
             prepIngKeys.push(`${dayKey}|${r.id}|ing|${idx}`);
+            prepIngLabels.push(ing);
           }
         });
 
-        if (prepIngKeys.length > 0) {
-          const allDone = prepIngKeys.every(k => !!cookingPrepChecked[k]);
-          prepAndPreheat.push({
-            ckey: `${dayKey}|timing|prep|${r.id}`,
-            syncKeys: prepIngKeys,
-            done: allDone,
-            label: `Prep ingredients for ${r.title}`,
-            sub: `${prepIngKeys.length} item${prepIngKeys.length === 1 ? '' : 's'} to wash/chop/slice`
-          });
-        }
+        // Estimate realistic step durations first (so total matches forward layout 1:1)
+        const isPreheatStep = (d) => /\bpreheat\b/i.test(d) || (/\boven\b/i.test(d) && /\b\d{3}\s*°?\s*(?:f|c|deg)/i.test(d));
+        const activeDirs = [];
+        let preheatTemp = null;
+        let preheatDirKey = null;
 
-        // Check for oven preheat
-        const preheatDir = dirs.find(d => /\b(preheat|oven|bake|roast|broil|\b\d{3}\s*°?\s*[fF]\b)\b/i.test(d));
-        let recipeCookMins = 0;
-        const stepEntries = dirs.map((d, idx) => {
-          const dur = extractDurationMinutes(d);
-          recipeCookMins += dur;
-          return { d, idx, dur, ckey: `${dayKey}|${r.id}|dir|${idx}` };
+        dirs.forEach((d, idx) => {
+          const ckey = `${dayKey}|${r.id}|dir|${idx}`;
+          if (isPreheatStep(d)) {
+            const tm = d.match(/(\d{3})\s*°?\s*[fFcC]?/);
+            if (tm && !preheatTemp) preheatTemp = tm[1];
+            if (!preheatDirKey) preheatDirKey = ckey;
+            // Do NOT duplicate the preheat step in the Active Cooking Timeline
+            return;
+          }
+          const parsedDur = extractDurationMinutes(d);
+          const estDur = parsedDur > 0 ? parsedDur : (/\b(boil|simmer|cook|brown|saute|sauté|sear|roast|bake|grill)\b/i.test(d) ? 8 : 4);
+          activeDirs.push({ d, idx, dur: estDur, isParsed: parsedDur > 0, ckey });
         });
 
-        if (recipeCookMins === 0) recipeCookMins = Math.max(15, dirs.length * 5);
+        const recipeCookMins = activeDirs.reduce((sum, s) => sum + s.dur, 0) || 15;
+        const prepMins = prepIngKeys.length > 0 ? Math.min(25, Math.max(5, prepIngKeys.length * 3)) : 0;
 
         if (isDessertOrCold) {
           makeAhead.push({
             ckey: `${dayKey}|timing|ahead|${r.id}`,
-            syncKeys: stepEntries.map(s => s.ckey),
-            done: stepEntries.length > 0 && stepEntries.every(s => !!cookingPrepChecked[s.ckey]),
+            syncKeys: activeDirs.map(s => s.ckey),
+            done: activeDirs.length > 0 && activeDirs.every(s => !!cookingPrepChecked[s.ckey]),
             label: `${r.title} (Make Ahead / Non-Critical Path)`,
             sub: `${recipeCookMins} min estimated · can be prepared earlier or chilled`
           });
         } else {
-          let cursor = targetMins - recipeCookMins;
-          if (cursor < earliestStart) earliestStart = cursor;
+          // Exact backward calculation so the final step finishes AT targetMins (never past it)
+          const cookStartMins = targetMins - recipeCookMins;
+          const prepStartMins = cookStartMins - prepMins;
+          if (prepStartMins < earliestStart) earliestStart = prepStartMins;
 
-          if (preheatDir) {
-            const tempMatch = preheatDir.match(/(\d{3})\s*°?\s*[fFcC]?/);
-            const preheatTime = cursor - 15;
+          // Only show Preheat if the recipe actually mentions preheating, baking, or roasting (avoid matching "broil" in "broccoli"!)
+          const needsOven = !!preheatTemp || activeDirs.some(s => /\b(preheat|bake|baked|baking|roast|roasting|broil|broiler|oven)\b/i.test(s.d));
+          if (needsOven) {
+            const preheatTime = cookStartMins - 15;
             if (preheatTime < earliestStart) earliestStart = preheatTime;
+            const pKey = preheatDirKey || `${dayKey}|timing|preheat|${r.id}`;
             prepAndPreheat.push({
-              ckey: `${dayKey}|timing|preheat|${r.id}`,
-              syncKeys: [],
-              done: !!cookingPrepChecked[`${dayKey}|timing|preheat|${r.id}`],
-              label: `Preheat oven${tempMatch ? ` to ${tempMatch[1]}°` : ''} for ${r.title}`,
-              sub: `Start around ${formatClockFromMinutes(preheatTime)} (15 min before baking)`
+              ckey: pKey,
+              syncKeys: preheatDirKey ? [preheatDirKey] : [],
+              done: !!cookingPrepChecked[pKey],
+              label: `Preheat oven${preheatTemp ? ` to ${preheatTemp}°` : ''} for ${r.title}`,
+              sub: `Start at ${formatClockFromMinutes(preheatTime)} (15 min before baking)`
             });
           }
 
-          stepEntries.forEach(s => {
+          if (prepIngKeys.length > 0) {
+            const allDone = prepIngKeys.every(k => !!cookingPrepChecked[k]);
+            prepAndPreheat.push({
+              ckey: `${dayKey}|timing|prep|${r.id}`,
+              syncKeys: prepIngKeys,
+              done: allDone,
+              label: `Prep ingredients for ${r.title} (~${prepMins} min)`,
+              sub: `Start at ${formatClockFromMinutes(prepStartMins)} · ${prepIngLabels.slice(0, 4).join(', ')}${prepIngLabels.length > 4 ? ` +${prepIngLabels.length - 4} more` : ''}`
+            });
+          }
+
+          let cursor = cookStartMins;
+          activeDirs.forEach(s => {
             timeline.push({
               timeMins: cursor,
               timeLabel: formatClockFromMinutes(cursor),
@@ -2067,7 +2086,7 @@
               ckey: s.ckey,
               done: !!cookingPrepChecked[s.ckey]
             });
-            cursor += (s.dur || 5);
+            cursor += s.dur;
           });
         }
       });
