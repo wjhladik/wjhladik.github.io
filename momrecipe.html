@@ -87,11 +87,11 @@
   <main id="viewPlanner" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
     <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-lg font-extrabold text-stone-900">14-Day Meal Planner</h2>
-        <p class="text-xs text-stone-500">Plan meals across your 15 recipe categories. Shopping list automatically uses your Pantry.</p>
+        <h2 id="plannerHeading" class="text-lg font-extrabold text-stone-900">Meal Planner Calendar</h2>
+        <p id="plannerSubheading" class="text-xs text-stone-500">Pick any day on the 2-month calendar to plan meals. Shopping list automatically uses your Pantry.</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button id="shuffleAllBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 transition">Shuffle Empty</button>
+        <button id="plannerBackBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 text-stone-800 hover:bg-stone-200 transition">← Back to Calendar</button>
         <button id="clearPlanBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">Clear Plan</button>
       </div>
     </div>
@@ -127,6 +127,7 @@
         <p id="pantrySummary" class="text-xs text-stone-500">0 items</p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <button id="matchRulesBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Match Rules</button>
         <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer transition">
           Import CSV
           <input id="pantryCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
@@ -237,6 +238,10 @@
           <span class="font-semibold text-stone-600">Size</span>
           <input id="pmSize" type="text" placeholder="12 oz, 18 ct…" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2" />
         </label>
+        <label class="space-y-1">
+          <span class="font-semibold text-stone-600">Qty (0 = out of stock)</span>
+          <input id="pmQty" type="number" min="0" step="1" value="1" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2" />
+        </label>
         <div class="space-y-1">
           <span class="font-semibold text-stone-600">Category</span>
           <select id="pmCategorySelect" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2"></select>
@@ -262,9 +267,23 @@
           <input id="pmBought" type="date" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2" />
         </label>
         <label class="space-y-1">
-          <span class="font-semibold text-stone-600">Date Expires</span>
-          <input id="pmExpires" type="date" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2" />
+          <span class="font-semibold text-stone-600">Shelf Life</span>
+          <select id="pmShelfLife" class="w-full text-sm bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2">
+            <option value="1 week">1 week</option>
+            <option value="2 weeks">2 weeks</option>
+            <option value="3 weeks">3 weeks</option>
+            <option value="1 month">1 month</option>
+            <option value="2 months">2 months</option>
+            <option value="3 months">3 months</option>
+            <option value="6 months">6 months</option>
+            <option value="1 year">1 year</option>
+            <option value="2 years">2 years</option>
+          </select>
         </label>
+        <div class="sm:col-span-2 text-[11px] text-stone-500 bg-stone-50 border border-stone-200 rounded-xl px-3 py-1.5 flex items-center justify-between">
+          <span>Calculated Expiration:</span>
+          <span id="pmComputedExpires" class="font-semibold text-stone-800">—</span>
+        </div>
         <div class="space-y-1 sm:col-span-2">
           <div class="flex items-center justify-between">
             <span class="font-semibold text-stone-600">Image URL</span>
@@ -279,10 +298,6 @@
         <label class="sm:col-span-2 flex items-center gap-2 pt-1">
           <input id="pmRestock" type="checkbox" class="rounded border-stone-300 text-amber-600" />
           <span class="text-xs font-medium text-stone-700">Needs Restock / Add to Shopping List</span>
-        </label>
-        <label class="sm:col-span-2 flex items-center gap-2">
-          <input id="pmOutOfStock" type="checkbox" class="rounded border-stone-300 text-stone-600" />
-          <span class="text-xs font-medium text-stone-700">Out of Stock (keep in Pantry DB, not currently on hand)</span>
         </label>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -403,6 +418,40 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CONFIRM CLEAR PLAN ==================== -->
+  <div id="clearPlanModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-stone-900">Clear Entire Meal Plan?</h3>
+        <button id="closeClearPlanModalBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-stone-600 leading-relaxed">
+        This will permanently remove <strong>all planned meals across the entire calendar</strong>, not just the selected date. Are you sure you want to continue?
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="cancelClearPlanBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700">Cancel</button>
+        <button id="confirmClearPlanBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white">Clear All Dates</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MANAGE MATCH RULES ==================== -->
+  <div id="matchRulesModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl max-h-[85vh] flex flex-col space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-stone-900">Saved Match Rules</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Manual rules that link recipe ingredients to your pantry items (or force them onto the shopping list).</p>
+        </div>
+        <button id="closeMatchRulesBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="matchRulesList" class="overflow-y-auto flex-1 pr-1 space-y-4 text-sm"></div>
+      <div class="flex justify-end pt-1 border-t border-stone-100">
+        <button id="doneMatchRulesBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800">Done</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Paste your Google Apps Script Web App URL (ending in /exec) right here:
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbySP1rG42kRrQYm1nkFpDVYcEYYVu7a7hIqdLtMBUz4WkgDDQRLObEm_C9H4H_bBCIh/exec';
@@ -467,6 +516,7 @@
     let planner = {};
     let shoppingChecked = {};
     let shoppingSortMode = localStorage.getItem('mrb_shopping_sort') || 'date';
+    let selectedPlannerDay = null; // null = 2-month calendar view; 'YYYY-MM-DD' = single-day detail view
     let pantry = [];
     // Manual match overrides: { exactRules: { [normalizedIng]: pantryId }, keywordRules: [{ keyword, pantryId }], forceBuy: { [normalizedIng]: true } }
     let matchRules = { exactRules: {}, keywordRules: [], forceBuy: {} };
@@ -579,6 +629,79 @@
     }
 
     // ==================== PANTRY HELPERS ====================
+    const SHELF_LIFE_OPTIONS = [
+      '1 week', '2 weeks', '3 weeks',
+      '1 month', '2 months', '3 months', '6 months',
+      '1 year', '2 years'
+    ];
+
+    function guessShelfLife(item) {
+      if (item && item.shelfLife && SHELF_LIFE_OPTIONS.includes(item.shelfLife)) {
+        return item.shelfLife;
+      }
+      // If the item already has both lastBought and expires, pick the closest shelf life option
+      const bIso = normalizeDateForInput(item?.lastBought);
+      const eIso = normalizeDateForInput(item?.expires);
+      if (bIso && eIso) {
+        const days = Math.round((new Date(eIso + 'T00:00:00') - new Date(bIso + 'T00:00:00')) / 86400000);
+        if (days > 0) {
+          if (days <= 10) return '1 week';
+          if (days <= 17) return '2 weeks';
+          if (days <= 25) return '3 weeks';
+          if (days <= 45) return '1 month';
+          if (days <= 75) return '2 months';
+          if (days <= 135) return '3 months';
+          if (days <= 270) return '6 months';
+          if (days <= 540) return '1 year';
+          return '2 years';
+        }
+      }
+      const hay = [item?.itemName, item?.category, item?.type, item?.location].join(' ').toLowerCase();
+      if (/freezer|frozen/.test(hay)) return '6 months';
+      if (/spice|herb|seasoning|salt|pepper|vinegar|honey|sugar|extract|baking powder|baking soda|oil/.test(hay)) return '2 years';
+      if (/can|canned|jar|pasta|noodle|rice|grain|broth|stock|flour|bean|cereal|sauce|condiment|ketchup|mustard|mayo/.test(hay)) return '1 year';
+      if (/butter|ghee|egg|cheese|yogurt|sour cream|cream cheese|milk|cream|bread|tortilla|bagel/.test(hay)) return '1 month';
+      if (/produce|fruit|veg|berry|lettuce|spinach|salad|herb|meat|chicken|beef|pork|seafood|fish/.test(hay)) return '1 week';
+      return '6 months';
+    }
+
+    function computeExpiresFromShelfLife(lastBought, shelfLife) {
+      const iso = normalizeDateForInput(lastBought);
+      if (!iso || !shelfLife) return '';
+      const d = new Date(iso + 'T12:00:00');
+      const sl = String(shelfLife).toLowerCase().trim();
+      if (sl === '1 week') d.setDate(d.getDate() + 7);
+      else if (sl === '2 weeks') d.setDate(d.getDate() + 14);
+      else if (sl === '3 weeks') d.setDate(d.getDate() + 21);
+      else if (sl === '1 month') d.setMonth(d.getMonth() + 1);
+      else if (sl === '2 months') d.setMonth(d.getMonth() + 2);
+      else if (sl === '3 months') d.setMonth(d.getMonth() + 3);
+      else if (sl === '6 months') d.setMonth(d.getMonth() + 6);
+      else if (sl === '1 year') d.setFullYear(d.getFullYear() + 1);
+      else if (sl === '2 years') d.setFullYear(d.getFullYear() + 2);
+      else return '';
+      return d.toISOString().slice(0, 10);
+    }
+
+    function ensurePantryShelfLifeDefaults() {
+      pantry.forEach(p => {
+        if (!p.shelfLife || !SHELF_LIFE_OPTIONS.includes(p.shelfLife)) {
+          p.shelfLife = guessShelfLife(p);
+        }
+        if (p.lastBought && !p.expires) {
+          p.expires = computeExpiresFromShelfLife(p.lastBought, p.shelfLife);
+        }
+      });
+    }
+
+    function getEffectiveExpires(item) {
+      if (!item) return '';
+      if (item.lastBought && item.shelfLife) {
+        return computeExpiresFromShelfLife(item.lastBought, item.shelfLife);
+      }
+      return item.expires || '';
+    }
+
     function normalizeDateForInput(raw) {
       if (!raw) return '';
       const s = String(raw).trim();
@@ -621,18 +744,34 @@
       const diffDays = Math.round((exp - today) / 86400000);
       if (diffDays === 0) return 'Expires today';
       const abs = Math.abs(diffDays);
-      let span = '';
-      if (abs < 14) span = `${abs} day${abs === 1 ? '' : 's'}`;
-      else if (abs < 60) { const w = Math.round(abs / 7); span = `${w} week${w === 1 ? '' : 's'}`; }
-      else if (abs < 365) { const mo = Math.round(abs / 30); span = `${mo} mo${mo === 1 ? '' : 's'}`; }
-      else { const y = (abs / 365).toFixed(1).replace(/\.0$/, ''); span = `${y} yr${y === '1' ? '' : 's'}`; }
-      return diffDays < 0 ? `Expired ${span} ago` : `Exp: in ${span}`;
+      let label = '';
+      if (abs >= 365) {
+        const yrs = Math.round(abs / 365);
+        label = `${yrs} yr${yrs === 1 ? '' : 's'}`;
+      } else if (abs >= 30) {
+        const mos = Math.round(abs / 30);
+        label = `${mos} mo${mos === 1 ? '' : 's'}`;
+      } else if (abs >= 7) {
+        const wks = Math.round(abs / 7);
+        label = `${wks} wk${wks === 1 ? '' : 's'}`;
+      } else {
+        label = `${abs} day${abs === 1 ? '' : 's'}`;
+      }
+      return diffDays < 0 ? `Expired ${label} ago` : `Exp: in ${label}`;
+    }
+
+    function getPantryQty(item) {
+      if (item && item.qty !== undefined && item.qty !== null && item.qty !== '') {
+        const n = parseInt(item.qty, 10);
+        if (!isNaN(n) && n >= 0) return n;
+      }
+      return item && item.outOfStock ? 0 : 1;
     }
 
     function getPantryStatus(item) {
       if (item.restock) return 'restock';
-      if (item.outOfStock) return 'out-of-stock';
-      const iso = normalizeDateForInput(item.expires);
+      if (getPantryQty(item) <= 0) return 'out-of-stock';
+      const iso = normalizeDateForInput(getEffectiveExpires(item));
       if (iso) {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -800,15 +939,31 @@
         return;
       }
 
-      listEl.innerHTML = filtered.map(p => `
+      listEl.innerHTML = filtered.map(p => {
+        const st = getPantryStatus(p);
+        const qty = getPantryQty(p);
+        const stCls = st === 'in-stock' ? 'bg-emerald-100 text-emerald-700' :
+                      st === 'expiring' ? 'bg-amber-100 text-amber-800' :
+                      st === 'expired' ? 'bg-red-100 text-red-700' :
+                      st === 'restock' ? 'bg-orange-100 text-orange-700' :
+                      'bg-red-100 text-red-700';
+        const stLabel = st === 'in-stock' ? 'In Stock' :
+                        st === 'expiring' ? 'Expiring' :
+                        st === 'expired' ? 'Expired' :
+                        st === 'restock' ? 'Restock' : `Out (${qty})`;
+        return `
         <div class="py-2 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-xs sm:text-sm font-semibold text-stone-900 truncate">${p.itemName}</div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs sm:text-sm font-semibold text-stone-900 truncate">${p.itemName}</span>
+              <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${stCls}">${stLabel}</span>
+            </div>
             <div class="text-[11px] text-stone-500 truncate">${[p.brand, p.type, p.category, p.location].filter(Boolean).join(' · ')}</div>
           </div>
           <button type="button" data-pid="${p.id}" class="mm-pick-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Match</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       listEl.querySelectorAll('.mm-pick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -833,6 +988,113 @@
           renderShoppingList();
           renderRecipeDetail();
           showToast(kw ? `Matched & saved rule for "${kw}"!` : 'Matched to pantry item!');
+        });
+      });
+    }
+
+    function openMatchRulesModal() {
+      const modal = document.getElementById('matchRulesModal');
+      if (!modal) return;
+      renderMatchRulesModal();
+      modal.classList.remove('hidden');
+    }
+
+    function renderMatchRulesModal() {
+      const listEl = document.getElementById('matchRulesList');
+      if (!listEl) return;
+      const exactEntries = Object.entries((matchRules && matchRules.exactRules) || {});
+      const kwEntries = (matchRules && Array.isArray(matchRules.keywordRules)) ? matchRules.keywordRules : [];
+      const forceBuyEntries = Object.keys((matchRules && matchRules.forceBuy) || {}).filter(k => matchRules.forceBuy[k]);
+      const getPantryName = (id) => {
+        const p = pantry.find(x => x.id === id);
+        return p ? p.itemName : '(Deleted pantry item)';
+      };
+
+      if (exactEntries.length === 0 && kwEntries.length === 0 && forceBuyEntries.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-stone-400 py-8 text-center">No manual match rules saved yet. Use <strong>Match Pantry</strong> on the Shopping List or <strong>Buy</strong> in <strong>In Pantry (Verify)</strong> to create rules.</p>`;
+        return;
+      }
+
+      let html = '';
+      if (kwEntries.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500">Keyword Rules (${kwEntries.length})</h4>
+            <div class="border border-stone-200 rounded-xl divide-y divide-stone-100">
+              ${kwEntries.map((r, idx) => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-stone-900 truncate">"${r.keyword}"</div>
+                    <div class="text-[11px] text-emerald-700 truncate">→ ${getPantryName(r.pantryId)}</div>
+                  </div>
+                  <button type="button" data-idx="${idx}" class="mr-del-kw shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-400 hover:text-red-600 hover:bg-red-50 transition">Delete</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+      if (exactEntries.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500">Exact Ingredient Matches (${exactEntries.length})</h4>
+            <div class="border border-stone-200 rounded-xl divide-y divide-stone-100">
+              ${exactEntries.map(([ingKey, pid]) => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-stone-900 truncate">${ingKey}</div>
+                    <div class="text-[11px] text-emerald-700 truncate">→ ${getPantryName(pid)}</div>
+                  </div>
+                  <button type="button" data-key="${ingKey.replace(/"/g, '&quot;')}" class="mr-del-exact shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-400 hover:text-red-600 hover:bg-red-50 transition">Delete</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+      if (forceBuyEntries.length > 0) {
+        html += `
+          <div class="space-y-1.5">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-stone-500">Always Buy Overrides (${forceBuyEntries.length})</h4>
+            <div class="border border-stone-200 rounded-xl divide-y divide-stone-100">
+              ${forceBuyEntries.map(ingKey => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-stone-900 truncate">${ingKey}</div>
+                    <div class="text-[11px] text-orange-700">Forced onto Shopping List</div>
+                  </div>
+                  <button type="button" data-key="${ingKey.replace(/"/g, '&quot;')}" class="mr-del-fb shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-400 hover:text-red-600 hover:bg-red-50 transition">Remove</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+      listEl.innerHTML = html;
+
+      listEl.querySelectorAll('.mr-del-kw').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          if (!isNaN(idx) && matchRules.keywordRules) matchRules.keywordRules.splice(idx, 1);
+          saveLocalState();
+          renderMatchRulesModal();
+          renderShoppingList();
+          renderRecipeDetail();
+        });
+      });
+      listEl.querySelectorAll('.mr-del-exact').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (matchRules.exactRules) delete matchRules.exactRules[btn.dataset.key];
+          saveLocalState();
+          renderMatchRulesModal();
+          renderShoppingList();
+          renderRecipeDetail();
+        });
+      });
+      listEl.querySelectorAll('.mr-del-fb').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (matchRules.forceBuy) delete matchRules.forceBuy[btn.dataset.key];
+          saveLocalState();
+          renderMatchRulesModal();
+          renderShoppingList();
+          renderRecipeDetail();
         });
       });
     }
@@ -891,22 +1153,24 @@
       document.getElementById('matchCount').textContent = `${filtered.length} recipe${filtered.length === 1 ? '' : 's'}`;
       const listEl = document.getElementById('recipeList');
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="p-6 text-center text-xs text-stone-400">No matching recipes found.</div>`;
-        selectedRecipeId = null;
-        document.getElementById('recipeDetail').innerHTML = `<div class="text-center text-stone-400 py-16">No matching recipe to display.</div>`;
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-stone-400">No recipes match your search.</div>`;
+        renderRecipeDetail();
         return;
       }
 
-      if (!filtered.some(r => r.id === selectedRecipeId)) selectedRecipeId = filtered[0].id;
+      if (!filtered.some(r => r.id === selectedRecipeId)) {
+        selectedRecipeId = filtered[0].id;
+      }
+
       listEl.innerHTML = filtered.map(r => {
-        const isFav = (r.notes || []).some(n => /very good|excellent/i.test(n));
+        const isActive = r.id === selectedRecipeId;
         return `
-          <button data-id="${r.id}" class="recipe-item w-full text-left px-3.5 py-2.5 hover:bg-amber-50/70 transition ${r.id === selectedRecipeId ? 'bg-amber-50 border-l-4 border-amber-600' : ''}">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-sm text-stone-900 truncate">${r.title}</span>
-              ${isFav ? `<span class="text-amber-500 text-xs" title="Family Favorite">★</span>` : ''}
+          <button type="button" data-id="${r.id}" class="recipe-item w-full text-left px-3.5 py-2.5 hover:bg-amber-50/60 transition flex items-center justify-between gap-2 ${isActive ? 'bg-amber-50/80 border-l-4 border-amber-500' : ''}">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-stone-900 truncate">${r.title}</div>
+              <div class="text-[11px] text-stone-500 truncate">${r.category || 'Uncategorized'}</div>
             </div>
-            <div class="text-[11px] text-stone-500 truncate">${r.category || 'Uncategorized'}</div>
+            <span class="text-amber-500 text-xs shrink-0">★</span>
           </button>
         `;
       }).join('');
@@ -1132,76 +1396,184 @@
 
     function renderPlanner() {
       const container = document.getElementById('plannerDays');
-      const days = getDayKeys();
-      container.innerHTML = days.map(({ key, label }) => {
-        const { mode, items } = getDayState(key);
-        const modeObj = PLANNER_MODES.find(m => m.id === mode) || PLANNER_MODES[0];
+      const headingEl = document.getElementById('plannerHeading');
+      const subEl = document.getElementById('plannerSubheading');
+      const backBtn = document.getElementById('plannerBackBtn');
+      const clearPlanBtn = document.getElementById('clearPlanBtn');
+      if (!container) return;
 
-        let bodyHtml = '';
-        if (mode === 'leftovers') {
-          bodyHtml = `<p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 font-medium">Leftovers night — enjoy what's already in the fridge!</p>`;
-        } else if (mode === 'dining') {
-          bodyHtml = `<p class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 font-medium">Dining out — no groceries needed for tonight.</p>`;
-        } else if (mode === 'ordering') {
-          bodyHtml = `<p class="text-xs text-violet-700 bg-violet-50 border border-violet-200 rounded-xl px-3 py-2 font-medium">Ordering in — take the night off from cooking!</p>`;
-        } else {
-          const coreRows = CORE_SLOTS.map(({ slot, label: slotLabel }) => {
-            const current = items.find(it => it.slot === slot);
-            const selectedRec = current ? recipes.find(x => x.id === current.recipeId) : null;
-            const pool = getRecipesForSlot(slot);
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      // ---- 1. 2-MONTH CALENDAR ENTRY VIEW ----
+      if (!selectedPlannerDay) {
+        if (headingEl) headingEl.textContent = 'Meal Planner Calendar';
+        if (subEl) subEl.textContent = 'Pick any day on the 2-month calendar to plan meals. Shopping list automatically uses your Pantry.';
+        if (backBtn) backBtn.classList.add('hidden');
+        if (clearPlanBtn) clearPlanBtn.classList.remove('hidden');
+
+        const base = new Date();
+        base.setDate(1);
+        const months = [0, 1].map(offset => new Date(base.getFullYear(), base.getMonth() + offset, 1));
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        const monthHtml = months.map(mDate => {
+          const year = mDate.getFullYear();
+          const month = mDate.getMonth();
+          const monthTitle = mDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+          const firstWeekday = new Date(year, month, 1).getDay();
+          const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+          let cells = '';
+          for (let i = 0; i < firstWeekday; i++) {
+            cells += `<div class="h-14 sm:h-16 rounded-xl bg-stone-50/40"></div>`;
+          }
+          for (let d = 1; d <= daysInMonth; d++) {
+            const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const { mode, items } = getDayState(key);
+            const isToday = key === todayIso;
+            const hasEntry = !!planner[key];
+
+            let dotHtml = '';
+            if (mode === 'cooking' && items.length > 0) {
+              dotHtml = `<div class="flex items-center justify-center gap-1 mt-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="text-[9px] font-bold text-amber-800">${items.length}</span></div>`;
+            } else if (mode === 'cooking') {
+              dotHtml = `<div class="flex justify-center mt-1"><span class="w-2 h-2 rounded-full bg-amber-300" title="Cooking (no recipes yet)"></span></div>`;
+            } else if (mode === 'dining') {
+              dotHtml = `<div class="flex justify-center mt-1"><span class="w-2 h-2 rounded-full bg-sky-500" title="Dining Out"></span></div>`;
+            } else if (mode === 'ordering') {
+              dotHtml = `<div class="flex justify-center mt-1"><span class="w-2 h-2 rounded-full bg-violet-500" title="Ordering In"></span></div>`;
+            } else if (hasEntry && mode === 'leftovers') {
+              dotHtml = `<div class="flex justify-center mt-1"><span class="w-2 h-2 rounded-full bg-emerald-400" title="Leftovers"></span></div>`;
+            }
+
+            cells += `
+              <button type="button" data-day="${key}" class="cal-day-btn h-14 sm:h-16 rounded-xl border p-1 flex flex-col items-center justify-start transition hover:border-amber-400 hover:bg-amber-50/60 ${isToday ? 'border-amber-500 bg-amber-50/40 ring-1 ring-amber-400' : 'border-stone-200 bg-white'}">
+                <span class="text-xs sm:text-sm font-semibold ${isToday ? 'text-amber-800' : 'text-stone-800'}">${d}</span>
+                ${dotHtml}
+              </button>`;
+          }
+
+          return `
+            <div class="bg-white rounded-2xl border border-stone-200 p-3.5 sm:p-4 shadow-sm space-y-2.5">
+              <h3 class="text-sm sm:text-base font-bold text-stone-900">${monthTitle}</h3>
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase text-stone-400">
+                ${dayNames.map(n => `<div>${n}</div>`).join('')}
+              </div>
+              <div class="grid grid-cols-7 gap-1">
+                ${cells}
+              </div>
+            </div>`;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-stone-200 px-3.5 py-2.5 shadow-sm flex flex-wrap items-center gap-3 text-[11px] font-medium text-stone-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Cooking</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Leftovers</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Dining Out</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span> Ordering In</span>
+          </div>
+          <div class="grid grid-cols-1 gap-4">
+            ${monthHtml}
+          </div>`;
+
+        container.querySelectorAll('.cal-day-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedPlannerDay = btn.dataset.day;
+            renderPlanner();
+          });
+        });
+        return;
+      }
+
+      // ---- 2. SINGLE-DAY DETAIL VIEW ----
+      const key = selectedPlannerDay;
+      const dObj = new Date(key + 'T12:00:00');
+      const label = dObj.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      if (headingEl) headingEl.textContent = label;
+      if (subEl) subEl.textContent = 'Choose Leftovers, Cooking, Dining Out, or Ordering In for this day.';
+      if (backBtn) backBtn.classList.remove('hidden');
+      if (clearPlanBtn) clearPlanBtn.classList.add('hidden');
+
+      const { mode, items } = getDayState(key);
+      const modeObj = PLANNER_MODES.find(m => m.id === mode) || PLANNER_MODES[0];
+
+      let bodyHtml = '';
+      if (mode === 'leftovers') {
+        bodyHtml = `<p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 font-medium">Leftovers night — enjoy what's already in the fridge!</p>`;
+      } else if (mode === 'dining') {
+        bodyHtml = `<p class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 font-medium">Dining out — no groceries needed for tonight.</p>`;
+      } else if (mode === 'ordering') {
+        bodyHtml = `<p class="text-xs text-violet-700 bg-violet-50 border border-violet-200 rounded-xl px-3 py-2 font-medium">Ordering in — take the night off from cooking!</p>`;
+      } else {
+        const coreRows = CORE_SLOTS.map(({ slot, label: slotLabel }) => {
+          const current = items.find(it => it.slot === slot);
+          const selectedRec = current ? recipes.find(x => x.id === current.recipeId) : null;
+          const pool = getRecipesForSlot(slot);
+          return `
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-stone-50 rounded-xl px-2.5 py-1.5 text-xs">
+              <span class="font-semibold uppercase text-[10px] text-stone-500 w-16 shrink-0">${slotLabel}</span>
+              <select data-day="${key}" data-slot="${slot}" class="slot-sel flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs min-w-0">
+                <option value="">— None —</option>
+                ${pool.map(opt => `<option value="${opt.id}" ${current && opt.id === current.recipeId ? 'selected' : ''}>${opt.title}</option>`).join('')}
+              </select>
+              ${selectedRec && selectedRec.category ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-500 shrink-0 max-w-[120px] truncate" title="${selectedRec.category}">${selectedRec.category}</span>` : ''}
+              <button data-day="${key}" data-slot="${slot}" class="slot-shuffle shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition" title="Shuffle ${slotLabel}">Shuffle</button>
+              ${current ? `<button data-day="${key}" data-slot="${slot}" class="slot-clear shrink-0 text-stone-400 hover:text-red-600 font-bold px-1 text-sm leading-none" title="Remove ${slotLabel}">&times;</button>` : ''}
+            </div>`;
+        }).join('');
+
+        const extraRows = items
+          .map((it, idx) => ({ it, idx }))
+          .filter(({ it }) => !CORE_SLOTS.some(cs => cs.slot === it.slot))
+          .map(({ it, idx }) => {
+            const r = recipes.find(x => x.id === it.recipeId);
             return `
-              <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-stone-50 rounded-xl px-2.5 py-1.5 text-xs">
-                <span class="font-semibold uppercase text-[10px] text-stone-500 w-16 shrink-0">${slotLabel}</span>
-                <select data-day="${key}" data-slot="${slot}" class="slot-sel flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs min-w-0">
-                  <option value="">— None —</option>
-                  ${pool.map(opt => `<option value="${opt.id}" ${current && opt.id === current.recipeId ? 'selected' : ''}>${opt.title}</option>`).join('')}
+              <div class="flex items-center gap-2 bg-amber-50/60 border border-amber-200/60 rounded-xl px-2.5 py-1.5 text-xs">
+                <span class="font-semibold uppercase text-[10px] text-amber-800 w-16 shrink-0">Extra</span>
+                <select data-day="${key}" data-idx="${idx}" class="plan-sel flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs min-w-0">
+                  ${recipes.map(opt => `<option value="${opt.id}" ${opt.id === it.recipeId ? 'selected' : ''}>${opt.title}</option>`).join('')}
                 </select>
-                ${selectedRec && selectedRec.category ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-500 shrink-0 max-w-[120px] truncate" title="${selectedRec.category}">${selectedRec.category}</span>` : ''}
-                <button data-day="${key}" data-slot="${slot}" class="slot-shuffle shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition" title="Shuffle ${slotLabel}">Shuffle</button>
-                ${current ? `<button data-day="${key}" data-slot="${slot}" class="slot-clear shrink-0 text-stone-400 hover:text-red-600 font-bold px-1 text-sm leading-none" title="Remove ${slotLabel}">&times;</button>` : ''}
+                <span class="text-[10px] text-stone-400 hidden sm:inline truncate max-w-[100px]">${r?.category || ''}</span>
+                <button data-day="${key}" data-idx="${idx}" class="plan-rm text-stone-400 hover:text-red-600 font-bold px-1">&times;</button>
               </div>`;
           }).join('');
 
-          const extraRows = items
-            .map((it, idx) => ({ it, idx }))
-            .filter(({ it }) => !CORE_SLOTS.some(cs => cs.slot === it.slot))
-            .map(({ it, idx }) => {
-              const r = recipes.find(x => x.id === it.recipeId);
-              return `
-                <div class="flex items-center gap-2 bg-amber-50/60 border border-amber-200/60 rounded-xl px-2.5 py-1.5 text-xs">
-                  <span class="font-semibold uppercase text-[10px] text-amber-800 w-16 shrink-0">Extra</span>
-                  <select data-day="${key}" data-idx="${idx}" class="plan-sel flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs min-w-0">
-                    ${recipes.map(opt => `<option value="${opt.id}" ${opt.id === it.recipeId ? 'selected' : ''}>${opt.title}</option>`).join('')}
-                  </select>
-                  <span class="text-[10px] text-stone-400 hidden sm:inline truncate max-w-[100px]">${r?.category || ''}</span>
-                  <button data-day="${key}" data-idx="${idx}" class="plan-rm text-stone-400 hover:text-red-600 font-bold px-1">&times;</button>
-                </div>`;
-            }).join('');
-
-          bodyHtml = `
-            <div class="space-y-1.5">
-              ${coreRows}
-              ${extraRows}
-              <div class="flex items-center gap-2 pt-1">
-                <select data-day="${key}" class="day-add-any flex-1 bg-stone-50 border border-dashed border-stone-300 rounded-lg px-2.5 py-1.5 text-xs text-stone-700">
-                  <option value="">+ Add any recipe…</option>
-                  ${recipes.map(opt => `<option value="${opt.id}">${opt.title}${opt.category ? ' (' + opt.category + ')' : ''}</option>`).join('')}
-                </select>
-              </div>
-            </div>`;
-        }
-
-        return `
-          <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="font-bold text-sm text-stone-900">${label}</h4>
-              <select data-day="${key}" class="day-mode-select text-[11px] font-semibold px-2.5 py-1 rounded-lg border shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 ${modeObj.cls}">
-                ${PLANNER_MODES.map(m => `<option value="${m.id}" ${m.id === mode ? 'selected' : ''}>${m.label}</option>`).join('')}
+        bodyHtml = `
+          <div class="space-y-1.5">
+            ${coreRows}
+            ${extraRows}
+            <div class="flex items-center gap-2 pt-1">
+              <select data-day="${key}" class="day-add-any flex-1 bg-stone-50 border border-dashed border-stone-300 rounded-lg px-2.5 py-1.5 text-xs text-stone-700">
+                <option value="">+ Add any recipe…</option>
+                ${recipes.map(opt => `<option value="${opt.id}">${opt.title}${opt.category ? ' (' + opt.category + ')' : ''}</option>`).join('')}
               </select>
             </div>
-            ${bodyHtml}
           </div>`;
-      }).join('');
+      }
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" id="plannerPrevDayBtn" class="shrink-0 px-2 py-1 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition" title="Previous day">← Prev</button>
+              <h4 class="font-bold text-sm sm:text-base text-stone-900 truncate">${label}</h4>
+              <button type="button" id="plannerNextDayBtn" class="shrink-0 px-2 py-1 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition" title="Next day">Next →</button>
+            </div>
+            <select data-day="${key}" class="day-mode-select text-xs font-semibold px-2.5 py-1 rounded-lg border shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 ${modeObj.cls}">
+              ${PLANNER_MODES.map(m => `<option value="${m.id}" ${m.id === mode ? 'selected' : ''}>${m.label}</option>`).join('')}
+            </select>
+          </div>
+          ${bodyHtml}
+        </div>`;
+
+      const shiftSelectedDay = (deltaDays) => {
+        const d = new Date(key + 'T12:00:00');
+        d.setDate(d.getDate() + deltaDays);
+        selectedPlannerDay = d.toISOString().slice(0, 10);
+        renderPlanner();
+      };
+      document.getElementById('plannerPrevDayBtn')?.addEventListener('click', () => shiftSelectedDay(-1));
+      document.getElementById('plannerNextDayBtn')?.addEventListener('click', () => shiftSelectedDay(1));
 
       container.querySelectorAll('.day-mode-select').forEach(sel => {
         sel.addEventListener('change', () => {
@@ -1340,6 +1712,8 @@
               exactKey,
               source: 'recipe',
               category: (match && match.category) ? match.category.trim() : 'Uncategorized',
+              matchedName: match ? match.itemName : '',
+              matchedStatus: match ? getPantryStatus(match) : '',
               dateKey,
               dateLabel,
               recipeTitle: r.title,
@@ -1519,6 +1893,9 @@
                   : (it.source === 'recipe' && it.category && it.category !== 'Uncategorized'
                       ? `<span class="inline-block text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-500 ml-1.5">${it.category}</span>`
                       : '');
+                const matchNoteHtml = (it.source === 'recipe' && it.matchedName && it.matchedStatus && it.matchedStatus !== 'in-stock')
+                  ? `<span class="block text-[10px] font-medium mt-0.5 ${it.matchedStatus === 'expiring' ? 'text-amber-700' : 'text-red-600'}">Matched: ${it.matchedName} (${it.matchedStatus === 'out-of-stock' ? 'Out / Qty 0' : it.matchedStatus})</span>`
+                  : '';
                 return `
                   <div class="flex items-start justify-between gap-2 py-2">
                     <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
@@ -1526,6 +1903,7 @@
                       <span class="flex-1 min-w-0">
                         <span class="${isChecked ? 'line-through-soft' : ''} text-stone-700">${it.text}</span>${shoppingSortMode !== 'category' ? badgeHtml : ''}
                         ${shoppingSortMode === 'category' ? badgeHtml : ''}
+                        ${matchNoteHtml}
                       </span>
                     </label>
                     ${it.source === 'recipe' ? `<button type="button" data-ing="${it.text.replace(/"/g, '&quot;')}" class="shop-match-btn shrink-0 text-[10px] font-semibold px-2 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-stone-600 hover:text-emerald-700 border border-stone-200 transition" title="Match to a pantry item">Match Pantry</button>` : ''}
@@ -1693,12 +2071,22 @@
       populatePantryDropdown('pmBrandSelect', 'pmBrandNew', 'brand', item?.brand || '');
       populatePantryDropdown('pmStoreSelect', 'pmStoreNew', 'store', item?.store || '');
       document.getElementById('pmBought').value = normalizeDateForInput(item?.lastBought || '');
-      document.getElementById('pmExpires').value = normalizeDateForInput(item?.expires || '');
+      document.getElementById('pmShelfLife').value = item ? (item.shelfLife || guessShelfLife(item)) : '6 months';
+      updateModalComputedExpires();
       document.getElementById('pmImage').value = item?.image || '';
+      document.getElementById('pmQty').value = item ? getPantryQty(item) : 1;
       document.getElementById('pmRestock').checked = !!item?.restock;
-      document.getElementById('pmOutOfStock').checked = !!item?.outOfStock;
       updatePantryImagePreview();
       document.getElementById('pantryModal')?.classList.remove('hidden');
+    }
+
+    function updateModalComputedExpires() {
+      const outEl = document.getElementById('pmComputedExpires');
+      if (!outEl) return;
+      const bought = document.getElementById('pmBought')?.value || '';
+      const sl = document.getElementById('pmShelfLife')?.value || '';
+      const exp = computeExpiresFromShelfLife(bought, sl);
+      outEl.textContent = exp ? `${exp} (${formatRelativeExpiry(exp)})` : 'Set Date Last Bought to calculate';
     }
 
     function openPantryMatchesModal(pantryItem) {
@@ -1829,26 +2217,35 @@
       }
 
       grid.innerHTML = filtered.map(p => {
+        const qty = getPantryQty(p);
         const st = getPantryStatus(p);
-        const badgeCls = st === 'in-stock' ? 'bg-emerald-100 text-emerald-700' :
-                         st === 'expiring' ? 'bg-amber-100 text-amber-800' :
-                         st === 'expired' ? 'bg-red-100 text-red-700' :
-                         st === 'restock' ? 'bg-orange-100 text-orange-700' :
-                         'bg-stone-200 text-stone-600';
-        const relExp = formatRelativeExpiry(p.expires);
-        const meta = [p.location, p.category, relExp].filter(Boolean).join(' · ');
+        const badgeCls = st === 'in-stock' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' :
+                         st === 'expiring' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                         st === 'expired' ? 'bg-red-100 text-red-700 border border-red-200' :
+                         st === 'restock' ? 'bg-orange-100 text-orange-700 border border-orange-200' :
+                         'bg-red-100 text-red-700 border border-red-200';
+        const badgeTitle = st === 'out-of-stock' ? 'Out of stock (0)' :
+                           st === 'restock' ? `Restock needed (Qty: ${qty})` :
+                           st === 'expired' ? `Expired (Qty: ${qty})` :
+                           st === 'expiring' ? `Expiring soon (Qty: ${qty})` :
+                           `In stock (Qty: ${qty})`;
+        const relExp = formatRelativeExpiry(getEffectiveExpires(p));
+        const meta = [p.location, p.category, p.shelfLife, relExp].filter(Boolean).join(' · ');
         const sub = [p.brand, p.type, p.size].filter(Boolean).join(' • ');
+        const cardCls = st === 'expired' ? 'bg-red-50 border-red-200' :
+                        st === 'expiring' ? 'bg-amber-50 border-amber-200' :
+                        'bg-white border-stone-200';
         const imgHtml = p.image
           ? `<img src="${p.image}" alt="${(p.itemName || '').replace(/"/g, '&quot;')}" data-caption="${(p.itemName || '').replace(/"/g, '&quot;')}" class="p-img w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0 cursor-zoom-in bg-stone-50" onerror="this.style.display='none'" />`
           : `<div class="w-14 h-14 rounded-xl bg-stone-100 border border-stone-200 flex items-center justify-center text-xl shrink-0 text-stone-400">🥫</div>`;
         return `
-          <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm flex flex-col gap-2.5">
+          <div class="${cardCls} rounded-2xl border p-3.5 shadow-sm flex flex-col gap-2.5">
             <div class="flex items-start gap-3">
               ${imgHtml}
               <div class="min-w-0 flex-1">
                 <div class="flex items-start justify-between gap-2">
                   <h4 class="font-bold text-sm text-stone-900 truncate">${p.itemName}</h4>
-                  <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${badgeCls}">${st}</span>
+                  <span title="${badgeTitle}" class="shrink-0 min-w-[26px] text-center text-xs font-extrabold px-2 py-0.5 rounded-full ${badgeCls}">${qty}</span>
                 </div>
                 ${sub ? `<p class="text-xs text-stone-500 truncate mt-0.5">${sub}</p>` : ''}
                 ${meta ? `<p class="text-[11px] text-stone-400 truncate mt-0.5">${meta}</p>` : ''}
@@ -1856,7 +2253,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-stone-100">
               <button type="button" data-id="${p.id}" class="p-restock px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${p.restock ? 'bg-orange-100 text-orange-800 border-orange-200' : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'}">${p.restock ? 'On List ✓' : 'Restock'}</button>
-              <button type="button" data-id="${p.id}" class="p-out px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${p.outOfStock ? 'bg-stone-700 text-white border-stone-700' : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'}">${p.outOfStock ? 'Have It' : 'Out'}</button>
+              <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-stone-50 border border-stone-200 text-[11px] font-semibold text-stone-600" title="Quantity on hand (0 = out)">
+                <span>Qty</span>
+                <input type="number" min="0" step="1" value="${qty}" data-id="${p.id}" class="p-qty w-11 text-center text-xs font-bold bg-white border border-stone-200 rounded-md px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-amber-500" />
+              </label>
               <button type="button" data-id="${p.id}" class="p-recipes px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">See Recipes</button>
               <button type="button" data-id="${p.id}" class="p-edit px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition">Edit</button>
               <button type="button" data-id="${p.id}" class="p-del ml-auto px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-400 hover:text-red-600 transition">Delete</button>
@@ -1879,12 +2279,14 @@
           renderRecipeDetail();
         });
       });
-      grid.querySelectorAll('.p-out').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const item = pantry.find(x => x.id === btn.dataset.id);
+      grid.querySelectorAll('.p-qty').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const item = pantry.find(x => x.id === inp.dataset.id);
           if (!item) return;
-          item.outOfStock = !item.outOfStock;
-          if (item.outOfStock) {
+          const val = Math.max(0, parseInt(inp.value, 10) || 0);
+          item.qty = val;
+          item.outOfStock = val === 0;
+          if (val === 0) {
             item.lastBought = '';
             item.expires = '';
           }
@@ -1957,6 +2359,10 @@
       document.getElementById('tabRecipes')?.addEventListener('click', () => setActiveTab('recipes'));
       document.getElementById('tabPlanner')?.addEventListener('click', () => setActiveTab('planner'));
       document.getElementById('viewSelect')?.addEventListener('change', (e) => setActiveTab(e.target.value));
+      document.getElementById('plannerBackBtn')?.addEventListener('click', () => {
+        selectedPlannerDay = null;
+        renderPlanner();
+      });
 
       document.getElementById('searchInput')?.addEventListener('input', renderRecipeList);
       document.getElementById('sortSelect')?.addEventListener('change', renderRecipeList);
@@ -1965,25 +2371,25 @@
         renderRecipeList();
       });
 
-      document.getElementById('shuffleAllBtn')?.addEventListener('click', () => {
-        getDayKeys().forEach(({ key }) => {
-          const cur = planner[key];
-          if (!Array.isArray(cur) && cur && cur.mode === 'leftovers') return;
-          const curItems = Array.isArray(cur) ? cur : (cur && Array.isArray(cur.items) ? cur.items : []);
-          if (curItems.length === 0) {
-            const e = pickRandomRecipe('entree');
-            if (e) planner[key] = { mode: 'cooking', items: [{ slot: 'entree', recipeId: e.id, scale: 1 }] };
-          }
-        });
-        saveLocalState();
-        renderPlanner();
-        renderShoppingList();
-      });
       document.getElementById('clearPlanBtn')?.addEventListener('click', () => {
+        document.getElementById('clearPlanModal')?.classList.remove('hidden');
+      });
+      document.getElementById('closeClearPlanModalBtn')?.addEventListener('click', () => {
+        document.getElementById('clearPlanModal')?.classList.add('hidden');
+      });
+      document.getElementById('cancelClearPlanBtn')?.addEventListener('click', () => {
+        document.getElementById('clearPlanModal')?.classList.add('hidden');
+      });
+      document.getElementById('clearPlanModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'clearPlanModal') e.currentTarget.classList.add('hidden');
+      });
+      document.getElementById('confirmClearPlanBtn')?.addEventListener('click', () => {
         planner = {};
         saveLocalState();
         renderPlanner();
         renderShoppingList();
+        document.getElementById('clearPlanModal')?.classList.add('hidden');
+        showToast('Cleared entire meal plan');
       });
       document.getElementById('copyListBtn')?.addEventListener('click', () => {
         copyText(getShoppingItems().map(i => `- ${i.text}`).join('\n'));
@@ -2041,27 +2447,40 @@
       document.getElementById('pantryCategoryFilter')?.addEventListener('change', renderPantryView);
       document.getElementById('pantryStatusFilter')?.addEventListener('change', renderPantryView);
       document.getElementById('addPantryItemBtn')?.addEventListener('click', () => openPantryModal(null));
+      document.getElementById('matchRulesBtn')?.addEventListener('click', openMatchRulesModal);
+      document.getElementById('closeMatchRulesBtn')?.addEventListener('click', () => document.getElementById('matchRulesModal')?.classList.add('hidden'));
+      document.getElementById('doneMatchRulesBtn')?.addEventListener('click', () => document.getElementById('matchRulesModal')?.classList.add('hidden'));
+      document.getElementById('matchRulesModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'matchRulesModal') e.currentTarget.classList.add('hidden');
+      });
       document.getElementById('closePantryModalBtn')?.addEventListener('click', () => document.getElementById('pantryModal').classList.add('hidden'));
       document.getElementById('cancelPantryModalBtn')?.addEventListener('click', () => document.getElementById('pantryModal').classList.add('hidden'));
       document.getElementById('pmImage')?.addEventListener('input', updatePantryImagePreview);
+      document.getElementById('pmBought')?.addEventListener('change', updateModalComputedExpires);
+      document.getElementById('pmShelfLife')?.addEventListener('change', updateModalComputedExpires);
       document.getElementById('pmImagePreview')?.addEventListener('click', () => {
-        const src = document.getElementById('pmImagePreview').src;
-        if (src) openImageLightbox(src, document.getElementById('pmItemName').value);
+        const img = document.getElementById('pmImagePreview');
+        if (img?.src) openImageLightbox(img.src, document.getElementById('pmItemName')?.value || '');
       });
       document.getElementById('findPantryImageBtn')?.addEventListener('click', () => {
-        const q = [document.getElementById('pmBrandSelect').value === '__new__' ? document.getElementById('pmBrandNew').value : document.getElementById('pmBrandSelect').value,
-                   document.getElementById('pmItemName').value,
-                   document.getElementById('pmSize').value].filter(Boolean).join(' ');
+        const q = [
+          document.getElementById('pmBrandSelect')?.value === '__new__' ? document.getElementById('pmBrandNew')?.value : document.getElementById('pmBrandSelect')?.value,
+          document.getElementById('pmItemName')?.value,
+          document.getElementById('pmSize')?.value
+        ].filter(Boolean).join(' ');
         window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q || 'grocery item')}`, '_blank');
       });
-
       document.getElementById('savePantryModalBtn')?.addEventListener('click', () => {
-        const readDD = (selId, inpId) => {
-          const s = document.getElementById(selId).value;
-          return s === '__new__' ? document.getElementById(inpId).value.trim() : s;
+        const readDD = (selId, newId) => {
+          const sel = document.getElementById(selId);
+          return sel && sel.value === '__new__' ? (document.getElementById(newId)?.value || '').trim() : (sel?.value || '').trim();
         };
         const itemName = document.getElementById('pmItemName').value.trim();
         if (!itemName) { showToast('Item Name is required'); return; }
+        const rawQty = parseInt(document.getElementById('pmQty').value, 10);
+        const qty = isNaN(rawQty) || rawQty < 0 ? 0 : rawQty;
+        const lastBought = qty === 0 ? '' : document.getElementById('pmBought').value;
+        const shelfLife = document.getElementById('pmShelfLife').value || '6 months';
         const data = {
           id: editingPantryId || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           itemName,
@@ -2071,11 +2490,13 @@
           brand: readDD('pmBrandSelect', 'pmBrandNew'),
           size: document.getElementById('pmSize').value.trim(),
           store: readDD('pmStoreSelect', 'pmStoreNew'),
-          lastBought: document.getElementById('pmBought').value,
-          expires: document.getElementById('pmExpires').value,
+          lastBought,
+          shelfLife,
+          expires: qty === 0 ? '' : computeExpiresFromShelfLife(lastBought, shelfLife),
           image: document.getElementById('pmImage').value.trim(),
+          qty,
           restock: document.getElementById('pmRestock').checked,
-          outOfStock: document.getElementById('pmOutOfStock').checked
+          outOfStock: qty === 0
         };
         if (editingPantryId) {
           const idx = pantry.findIndex(p => p.id === editingPantryId);
@@ -2167,27 +2588,46 @@
           const iStore = colIdx(['store']);
           const iBought = colIdx(['bought', 'purchased']);
           const iExp = colIdx(['expire', 'expiration']);
+          const iShelf = colIdx(['shelf']);
           const iImg = colIdx(['image', 'img', 'url']);
+          const iQty = colIdx(['qty', 'quantity', 'count']);
 
           const imported = [];
           for (let i = 1; i < lines.length; i++) {
             const cols = parseCsvLine(lines[i]);
             const itemName = (iName >= 0 ? cols[iName] : cols[0] || '').trim();
             if (!itemName) continue;
-            imported.push({
-              id: `p_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+            const parsedQty = iQty >= 0 ? parseInt(cols[iQty], 10) : NaN;
+            const qty = !isNaN(parsedQty) && parsedQty >= 0 ? parsedQty : 1;
+            const lastBought = iBought >= 0 ? normalizeDateForInput(cols[iBought]) : '';
+            const rawExp = iExp >= 0 ? normalizeDateForInput(cols[iExp]) : '';
+            const rawShelf = iShelf >= 0 ? (cols[iShelf] || '').trim() : '';
+            const baseItem = {
               location: iLoc >= 0 ? (cols[iLoc] || '').trim() : '',
               category: iCat >= 0 ? (cols[iCat] || '').trim() : '',
               type: iType >= 0 ? (cols[iType] || '').trim() : '',
+              itemName,
+              lastBought,
+              expires: rawExp,
+              shelfLife: SHELF_LIFE_OPTIONS.includes(rawShelf) ? rawShelf : ''
+            };
+            const shelfLife = baseItem.shelfLife || guessShelfLife(baseItem);
+            imported.push({
+              id: `p_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+              location: baseItem.location,
+              category: baseItem.category,
+              type: baseItem.type,
               brand: iBrand >= 0 ? (cols[iBrand] || '').trim() : '',
               itemName,
               size: iSize >= 0 ? (cols[iSize] || '').trim() : '',
               store: iStore >= 0 ? (cols[iStore] || '').trim() : '',
-              lastBought: iBought >= 0 ? normalizeDateForInput(cols[iBought]) : '',
-              expires: iExp >= 0 ? normalizeDateForInput(cols[iExp]) : '',
+              lastBought: qty === 0 ? '' : lastBought,
+              shelfLife,
+              expires: qty === 0 ? '' : (computeExpiresFromShelfLife(lastBought, shelfLife) || rawExp),
               image: iImg >= 0 ? (cols[iImg] || '').trim() : '',
+              qty,
               restock: false,
-              outOfStock: false
+              outOfStock: qty === 0
             });
           }
           pantry = imported;
@@ -2201,9 +2641,9 @@
       });
 
       document.getElementById('exportPantryCsvBtn')?.addEventListener('click', () => {
-        const headers = ['Pantry Location','Category','Type','Name Brand','Item Name','Size','Store','Date Last Bought','Date Expires','Image'];
-        const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
-        const rows = [headers.join(','), ...pantry.map(p => [p.location,p.category,p.type,p.brand,p.itemName,p.size,p.store,p.lastBought,p.expires,p.image].map(esc).join(','))];
+        const headers = ['Pantry Location','Category','Type','Name Brand','Item Name','Size','Store','Date Last Bought','Shelf Life','Date Expires','Image','Qty'];
+        const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = [headers.join(','), ...pantry.map(p => [p.location,p.category,p.type,p.brand,p.itemName,p.size,p.store,p.lastBought,p.shelfLife || guessShelfLife(p),getEffectiveExpires(p),p.image,getPantryQty(p)].map(esc).join(','))];
         const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -2212,6 +2652,7 @@
       });
 
       loadLocalState(currentProfile);
+      ensurePantryShelfLifeDefaults();
       renderAll();
       if (apiUrl) {
         loadRecipesFromApi();
