@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>3D Golf Course Green Visualizer &amp; Putt Planner</title>
+    <title>The Irish Creek Caddie — 3D Green Visualizer &amp; Putt Planner</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Inter & Playfair Display Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
     <!-- Three.js r128 UMD ONLY (No external OrbitControls CDN addon) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
@@ -29,7 +29,152 @@
             user-select: none;
         }
 
-        /* 1. Dedicated WebGL Canvas Layer (z-index: 1) */
+        .font-serif-club {
+            font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+        }
+
+        /* =====================================================================
+           0. STARTUP SPLASH SCREEN OVERLAY (z-index: 3000)
+           ===================================================================== */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            background: radial-gradient(circle at 50% 28%, #142a1e 0%, #0c1a13 58%, #060e0a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+            opacity: 1;
+            transition: opacity 0.4s ease;
+        }
+        #splash-screen.splash-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .splash-card {
+            width: 100%;
+            max-width: 540px;
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+            background: linear-gradient(180deg, rgba(20, 38, 28, 0.94) 0%, rgba(11, 22, 16, 0.97) 100%);
+            border: 1px solid rgba(191, 169, 130, 0.38);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+        }
+        .splash-card::-webkit-scrollbar {
+            width: 5px;
+        }
+        .splash-card::-webkit-scrollbar-thumb {
+            background: rgba(191, 169, 130, 0.35);
+            border-radius: 999px;
+        }
+        .btn-irish-creek {
+            background: linear-gradient(180deg, #7d113f 0%, #6E0D36 100%);
+            border: 1px solid #BFA982;
+            color: #ffffff;
+            box-shadow: 0 8px 24px rgba(110, 13, 54, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .btn-irish-creek:hover {
+            background: linear-gradient(180deg, #8e1548 0%, #780f3c 100%);
+            box-shadow: 0 10px 28px rgba(191, 169, 130, 0.30), 0 0 0 1px rgba(191, 169, 130, 0.7);
+            transform: translateY(-1px);
+        }
+        .btn-irish-creek:active {
+            transform: scale(0.985);
+        }
+
+        /* =====================================================================
+           0B. FULL-SCREEN CADDIE PUTT READOUT (MODE 3, z-index: 2500)
+           ===================================================================== */
+        #putt-fullscreen {
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            background: radial-gradient(circle at 30% 20%, #102319 0%, #08120d 55%, #040906 100%);
+            display: flex;
+            flex-direction: column;
+            pointer-events: auto;
+        }
+        #putt-fullscreen.hidden {
+            display: none;
+        }
+        .caddie-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 34% 66%;
+            gap: 12px;
+            padding: 12px;
+            overflow: hidden;
+        }
+        @media (max-width: 520px) {
+            .caddie-grid {
+                grid-template-columns: 36% 64%;
+                gap: 8px;
+                padding: 8px;
+            }
+        }
+        .caddie-left-pane {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: rgba(10, 22, 16, 0.92);
+            border: 1px solid rgba(191, 169, 130, 0.28);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .caddie-canvas-wrap {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+        }
+        #caddie2dCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .caddie-right-pane {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .caddie-right-pane::-webkit-scrollbar {
+            width: 5px;
+        }
+        .caddie-right-pane::-webkit-scrollbar-thumb {
+            background: rgba(191, 169, 130, 0.35);
+            border-radius: 999px;
+        }
+        .caddie-stat-card {
+            background: rgba(15, 27, 21, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 16px;
+            padding: 12px 14px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+        }
+        .caddie-advice-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(22, 40, 30, 0.94) 0%, rgba(12, 23, 17, 0.96) 100%);
+            border: 1px solid rgba(191, 169, 130, 0.42);
+            border-radius: 18px;
+            padding: 16px 18px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+        }
+
+        /* =====================================================================
+           1. DEDICATED WEBGL CANVAS LAYER (z-index: 1)
+           ===================================================================== */
         #canvas-container {
             position: fixed;
             inset: 0;
@@ -49,7 +194,9 @@
             cursor: grabbing;
         }
 
-        /* 2. Strict UI Layering (z-index: 1000 / 1001, pointer-events: auto) */
+        /* =====================================================================
+           2. STRICT UI LAYERING (z-index: 1000 / 1001, pointer-events: auto)
+           ===================================================================== */
         .top-bar,
         .action-bar {
             position: fixed;
@@ -169,6 +316,105 @@
     </style>
 </head>
 <body>
+    <!-- =======================================================================
+         0. IRISH CREEK STARTUP SPLASH SCREEN OVERLAY (z-index: 3000)
+         ======================================================================= -->
+    <div id="splash-screen" role="dialog" aria-modal="true" aria-labelledby="splash-title">
+        <div class="splash-card p-6 sm:p-8 text-center">
+            <!-- Crisp White/Ivory Club Logo Banner -->
+            <div class="bg-[#fcfbf8] rounded-2xl px-4 py-4 sm:px-6 sm:py-5 shadow-lg border border-[#BFA982]/60 mb-6 flex items-center justify-center">
+                <svg viewBox="0 0 640 165" class="w-full max-w-[420px] h-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Club at Irish Creek Logo">
+                    <!-- Left Wordmark: IRISH -->
+                    <text x="22" y="114" fill="#6E0D36" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="400" letter-spacing="1">I</text>
+                    <text x="58" y="114" fill="#6E0D36" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="400" letter-spacing="4">RISH</text>
+
+                    <!-- Centered Detailed Warm Tan/Gold Oak Leaf (#BFA982) -->
+                    <g transform="translate(284, 8)">
+                        <path d="M 16 122
+                                 C 15 110, 10 104, 3 98
+                                 C 7 95, 11 93, 12 88
+                                 C 5 83, -1 76, -5 69
+                                 C 2 69, 8 68, 10 62
+                                 C 3 55, -2 46, -4 37
+                                 C 3 40, 9 42, 13 38
+                                 C 9 28, 9 18, 13 9
+                                 C 16 14, 19 18, 22 14
+                                 C 23 6, 25 1, 27 0
+                                 C 29 5, 31 12, 33 17
+                                 C 38 14, 42 10, 45 7
+                                 C 45 18, 42 29, 37 38
+                                 C 43 38, 49 35, 55 32
+                                 C 52 43, 46 53, 39 60
+                                 C 45 62, 51 62, 57 60
+                                 C 52 70, 45 79, 37 85
+                                 C 43 87, 48 89, 52 92
+                                 C 44 100, 35 107, 27 115
+                                 C 24 118, 22 121, 20 124 Z"
+                              fill="#BFA982"/>
+                        <path d="M 19 119 C 17 132, 13 142, 6 149" fill="none" stroke="#BFA982" stroke-width="2.6" stroke-linecap="round"/>
+                        <path d="M 19 118 C 21 86, 24 50, 27 11" fill="none" stroke="#fcfbf8" stroke-width="1.6" stroke-linecap="round"/>
+                        <path d="M 21 98 C 14 91, 9 84, 3 76" fill="none" stroke="#fcfbf8" stroke-width="1.25" stroke-linecap="round"/>
+                        <path d="M 22 76 C 14 68, 7 58, 2 47" fill="none" stroke="#fcfbf8" stroke-width="1.25" stroke-linecap="round"/>
+                        <path d="M 24 52 C 19 42, 15 32, 13 21" fill="none" stroke="#fcfbf8" stroke-width="1.15" stroke-linecap="round"/>
+                        <path d="M 21 102 C 29 96, 37 92, 44 90" fill="none" stroke="#fcfbf8" stroke-width="1.25" stroke-linecap="round"/>
+                        <path d="M 23 80 C 32 73, 41 67, 49 62" fill="none" stroke="#fcfbf8" stroke-width="1.25" stroke-linecap="round"/>
+                        <path d="M 25 56 C 33 49, 41 42, 48 36" fill="none" stroke="#fcfbf8" stroke-width="1.2" stroke-linecap="round"/>
+                        <path d="M 26 34 C 32 27, 37 21, 41 15" fill="none" stroke="#fcfbf8" stroke-width="1.1" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Right Wordmark: CREEK + TM -->
+                    <text x="352" y="114" fill="#6E0D36" font-family="Georgia, 'Times New Roman', serif" font-size="90" font-weight="400">C</text>
+                    <text x="411" y="114" fill="#6E0D36" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="400" letter-spacing="3">REEK</text>
+                    <text x="598" y="114" fill="#6E0D36" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="600">TM</text>
+                </svg>
+            </div>
+
+            <!-- App Title & Subtitle -->
+            <h1 id="splash-title" class="font-serif-club text-2xl sm:text-3xl font-semibold tracking-tight text-[#fcfbf8] leading-snug">
+                The Irish Creek Caddie
+            </h1>
+            <p class="text-xs sm:text-sm font-medium tracking-wide text-[#BFA982] mt-1.5">
+                A 3D Green Visualizer and Putt Planner
+            </p>
+
+            <!-- Warm Gold Hairline Divider -->
+            <div class="w-24 h-px bg-gradient-to-r from-transparent via-[#BFA982] to-transparent mx-auto my-5"></div>
+
+            <!-- Course Details Badge / Grid -->
+            <div class="rounded-2xl bg-black/25 border border-[#BFA982]/25 px-4 py-3.5 mb-5 space-y-2">
+                <div class="flex items-center justify-center gap-3 text-sm sm:text-base font-semibold text-white tracking-wide">
+                    <span>Par 71</span>
+                    <span class="text-[#BFA982]">&bull;</span>
+                    <span>7,099 Yards</span>
+                </div>
+                <p class="font-serif-club italic text-xs sm:text-sm text-[#e6d9be]">
+                    A Davis Love III Signature Golf Course
+                </p>
+            </div>
+
+            <!-- Club Address & Phone -->
+            <div class="text-xs sm:text-sm text-slate-300 space-y-1 mb-6">
+                <p>1196 Fairway Drive, Kannapolis, NC 28081</p>
+                <p>
+                    <a href="tel:7049334336" class="text-[#BFA982] hover:text-white underline decoration-[#BFA982]/50 underline-offset-4 transition font-medium">
+                        704-933-4336
+                    </a>
+                </p>
+            </div>
+
+            <!-- Primary Navigation Button -->
+            <button id="btn-enter-app" type="button" class="btn-irish-creek w-full py-3.5 px-6 rounded-xl text-sm sm:text-base font-semibold tracking-wide flex items-center justify-center gap-2 cursor-pointer">
+                <span>Enter 3D Green Visualizer</span>
+                <span aria-hidden="true" class="text-lg leading-none">&rarr;</span>
+            </button>
+
+            <!-- Credit Footer -->
+            <p class="mt-5 pt-4 border-t border-white/10 text-[11px] sm:text-xs text-slate-400">
+                Designed by Bill Hladik using Google Gemini
+            </p>
+        </div>
+    </div>
+
     <!-- 3D WebGL Viewport Container -->
     <div id="canvas-container"></div>
 
@@ -181,8 +427,12 @@
 
     <!-- 1. DOCKED FULL-WIDTH TOP HEADER BAR -->
     <header id="top-bar" class="top-bar ui-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-        <!-- Left Group: Controls Toggle & Hole Navigation -->
+        <!-- Left Group: Club Info Reopen Button, Controls Toggle & Hole Navigation -->
         <div class="flex items-center gap-2">
+            <button id="btn-open-splash" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-[#BFA982]/40 hover:bg-[#6E0D36]/60 text-[#e6d9be] text-xs font-bold flex items-center justify-center transition cursor-pointer shrink-0" title="Irish Creek Club Info" aria-label="Open Irish Creek Club Info">
+                &#9432;
+            </button>
+
             <button id="btn-toggle-controls" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 text-emerald-200 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <span>Controls</span>
                 <span id="controls-caret" class="text-[11px] leading-none">&#9662;</span>
@@ -305,7 +555,7 @@
         </div>
     </aside>
 
-    <!-- 3. DRAGGABLE & MINIMIZABLE PUTT READOUT HUD (Starts Minimized in Lower Third) -->
+    <!-- 3. DRAGGABLE & TRI-MODAL PUTT READOUT HUD (Modes 1 & 2: Mini / Card) -->
     <section id="putt-hud" class="ui-panel">
         <div class="glass-panel rounded-2xl overflow-hidden">
             <div id="hud-drag-handle" class="drag-handle flex items-center justify-between px-3 py-2 border-b border-white/10 bg-white/[0.03]">
@@ -314,18 +564,23 @@
                     <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0 shadow-[0_0_6px_#ff6600]"></span>
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300 truncate">Putt Readout</span>
                 </div>
-                <button id="btn-hud-collapse" type="button" class="w-6 h-6 rounded-md bg-white/10 hover:bg-white/20 text-white font-bold text-sm leading-none flex items-center justify-center transition cursor-pointer shrink-0 ml-2" title="Minimize / Expand Readout" aria-label="Minimize or Expand Putt Readout">
-                    +
-                </button>
+                <div class="flex items-center gap-1 shrink-0 ml-2">
+                    <button id="btn-hud-collapse" type="button" class="w-6 h-6 rounded-md bg-white/10 hover:bg-white/20 text-white font-bold text-sm leading-none flex items-center justify-center transition cursor-pointer" title="Toggle Mini / Card View" aria-label="Toggle Mini or Card Putt Readout">
+                        +
+                    </button>
+                    <button id="btn-hud-full" type="button" class="w-6 h-6 rounded-md bg-[#6E0D36]/80 hover:bg-[#8e1548] border border-[#BFA982]/60 text-[#fcfbf8] font-bold text-xs leading-none flex items-center justify-center transition cursor-pointer" title="Full-Screen Caddie Readout" aria-label="Open Full-Screen Caddie Putt Readout">
+                        &#10530;
+                    </button>
+                </div>
             </div>
 
-            <!-- Compact Minimized Pill Summary (Shown by default) -->
+            <!-- Mode 1: Compact Minimized Pill Summary (Shown by default) -->
             <div id="hud-mini" class="px-3 py-1.5 text-[11px] text-slate-200 flex items-center justify-between gap-2">
                 <span id="hud-mini-dist" class="font-semibold text-white tabular-nums">-- ft</span>
                 <span id="hud-mini-break" class="font-semibold text-yellow-300 tabular-nums truncate">--</span>
             </div>
 
-            <!-- Full Readout Body (Hidden by default) -->
+            <!-- Mode 2: Full Floating Card Body (Hidden by default) -->
             <div id="hud-body" class="hidden px-3.5 py-2.5 space-y-1.5 text-xs">
                 <div class="flex justify-between gap-2">
                     <span class="text-slate-400">Distance</span>
@@ -346,6 +601,109 @@
             </div>
         </div>
     </section>
+
+    <!-- 3B. MODE 3: FULL-SCREEN CADDIE PUTT READOUT (z-index: 2500) -->
+    <div id="putt-fullscreen" class="hidden ui-panel" role="dialog" aria-modal="true" aria-label="Full-Screen Caddie Putt Readout">
+        <!-- Top Modal Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b border-[#BFA982]/25 bg-black/40 backdrop-blur-md shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-[0_0_8px_#ff6600] shrink-0"></span>
+                <span id="full-context-badge" class="text-xs sm:text-sm font-semibold text-[#fcfbf8] tracking-wide truncate">
+                    Hole 1 &bull; Stimp 10.5 &bull; Pin Q1
+                </span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-full-mini" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 transition cursor-pointer">
+                    &minus; Mini
+                </button>
+                <button id="btn-full-card" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 transition cursor-pointer">
+                    &#9713; Card
+                </button>
+                <button id="btn-full-close" type="button" class="px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-[#6E0D36] hover:bg-[#8e1548] border border-[#BFA982]/70 text-white transition cursor-pointer">
+                    &#10005; Back to 3D
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Split Body: Left 1/3 (2D Behind-the-Ball) | Right 2/3 (Stats + Caddie's Read) -->
+        <div class="caddie-grid">
+            <!-- Left Vertical 1/3: 2D Behind-the-Ball Putt Visualizer -->
+            <div class="caddie-left-pane">
+                <div class="px-2.5 py-1.5 border-b border-white/10 bg-black/25 flex items-center justify-between">
+                    <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#BFA982] truncate">Behind-the-Ball 2D</span>
+                    <span id="full-2d-aim-chip" class="text-[10px] font-semibold text-amber-300 tabular-nums truncate ml-1">Aim Center</span>
+                </div>
+                <div class="caddie-canvas-wrap">
+                    <canvas id="caddie2dCanvas"></canvas>
+                </div>
+                <div class="px-2 py-1.5 border-t border-white/10 bg-black/30 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[9px] sm:text-[10px] text-slate-300">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#ff6600] inline-block"></span>Ball</span>
+                    <span class="flex items-center gap-1"><span class="w-3 border-t-2 border-dashed border-amber-400 inline-block"></span>Aim</span>
+                    <span class="flex items-center gap-1"><span class="w-3 border-t-2 border-dotted border-white inline-block"></span>Break</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full border-2 border-emerald-400 inline-block"></span>Pace</span>
+                </div>
+            </div>
+
+            <!-- Right Vertical 2/3: Large 2x2 Putt Data + Caddie's Read -->
+            <div class="caddie-right-pane">
+                <!-- Upper Section: Large 2x2 Stat Cards -->
+                <div class="grid grid-cols-2 gap-2 sm:gap-3 shrink-0">
+                    <div class="caddie-stat-card">
+                        <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400">Distance</div>
+                        <div id="full-dist" class="text-xl sm:text-3xl font-bold text-white tabular-nums mt-0.5 leading-tight">-- ft</div>
+                        <div id="full-dist-sub" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Straight line</div>
+                    </div>
+                    <div class="caddie-stat-card">
+                        <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400">Plays Like</div>
+                        <div id="full-plays" class="text-xl sm:text-3xl font-bold text-emerald-300 tabular-nums mt-0.5 leading-tight">-- ft</div>
+                        <div id="full-pace-sub" class="text-[11px] sm:text-xs text-emerald-200/80 mt-0.5">100% pace</div>
+                    </div>
+                    <div class="caddie-stat-card">
+                        <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400">Elevation</div>
+                        <div id="full-elev" class="text-xl sm:text-3xl font-bold text-white tabular-nums mt-0.5 leading-tight">--</div>
+                        <div id="full-elev-sub" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Net change</div>
+                    </div>
+                    <div class="caddie-stat-card">
+                        <div class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-400">Break</div>
+                        <div id="full-break" class="text-xl sm:text-3xl font-bold text-amber-300 tabular-nums mt-0.5 leading-tight">--</div>
+                        <div id="full-break-sub" class="text-[11px] sm:text-xs text-amber-200/80 mt-0.5">0.0 cups</div>
+                    </div>
+                </div>
+
+                <!-- Lower Section: Caddie's Read Advice Panel -->
+                <div class="caddie-advice-card">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-[#BFA982]/25">
+                            <span class="text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] text-[#BFA982]">Caddie's Read</span>
+                            <span id="full-aim-callout" class="text-[11px] sm:text-xs font-semibold text-amber-300">Aim Center</span>
+                        </div>
+                        <p id="full-caddie-text" class="text-[16px] sm:text-[19px] leading-relaxed text-[#f8fafc] font-normal">
+                            Place your ball and pin on the green to get your caddie's read.
+                        </p>
+                    </div>
+
+                    <!-- 3-Thirds Slope & Break Strip -->
+                    <div class="mt-4 pt-3 border-t border-white/10">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Green Profile (Ball &rarr; Cup)</div>
+                        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
+                            <div class="rounded-xl bg-black/30 border border-white/10 px-2 py-1.5">
+                                <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">1st Third</div>
+                                <div id="full-third-1" class="text-[11px] sm:text-xs font-semibold text-white mt-0.5">--</div>
+                            </div>
+                            <div class="rounded-xl bg-black/30 border border-white/10 px-2 py-1.5">
+                                <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">Mid Third</div>
+                                <div id="full-third-2" class="text-[11px] sm:text-xs font-semibold text-white mt-0.5">--</div>
+                            </div>
+                            <div class="rounded-xl bg-black/30 border border-white/10 px-2 py-1.5">
+                                <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">Final Third</div>
+                                <div id="full-third-3" class="text-[11px] sm:text-xs font-semibold text-white mt-0.5">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 4. ALWAYS-VISIBLE BOTTOM-CENTER ACTION PILL BAR -->
     <nav id="action-bar" class="action-bar ui-panel">
@@ -1635,7 +1993,7 @@
                     this.damping = 0.12;
 
                     this.isDragging = false;
-                    this.dragMode = 'orbit'; // 'orbit' | 'pan'
+                    this.dragMode = 'orbit';
                     this.prevX = 0;
                     this.prevY = 0;
                     this.pinchDist = 0;
@@ -1809,12 +2167,14 @@
                 stimp: 10.5,
                 slopeScale: 0.50,
                 showHeatmap: false,
-                mode: 'orbit', // 'orbit' | 'pin' | 'ball'
+                mode: 'orbit',
                 drawerOpen: false,
-                hudMinimized: true,
+                puttReadoutMode: 'mini', // 'mini' | 'card' | 'full'
                 pinPos: { x: -2.2, z: 4.3 },
                 ballPos: { x: 2.3, z: -2.8 }
             };
+
+            let lastPuttAnalysis = null;
 
             function currentHole() {
                 return COURSE_HOLES[state.holeIdx] || COURSE_HOLES[0];
@@ -1855,12 +2215,22 @@
             let camAnim = null;
             const puttAnim = { active: false, progress: 0 };
 
+            function resizeRenderer() {
+                if (!camera || !renderer) return;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                if (state.puttReadoutMode === 'full') {
+                    renderCaddie2DCanvas();
+                }
+            }
+
             // =========================================================================
-            // 5. BIND ALL UI LISTENERS FIRST INSIDE DOMContentLoaded
+            // 5. BIND ALL UI, SPLASH & TRI-MODAL LISTENERS INSIDE DOMContentLoaded
             // =========================================================================
             document.addEventListener('DOMContentLoaded', function () {
-                // Stop propagation on all UI panels without calling preventDefault()
-                document.querySelectorAll('.ui-panel').forEach(panel => {
+                // Stop propagation on all UI panels, splash screen & fullscreen readout
+                document.querySelectorAll('.ui-panel, #splash-screen, #putt-fullscreen').forEach(panel => {
                     ['mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(evtName => {
                         panel.addEventListener(evtName, (e) => {
                             e.stopPropagation();
@@ -1868,6 +2238,31 @@
                     });
                 });
 
+                // Splash Screen Controls
+                const elSplash = document.getElementById('splash-screen');
+                const elBtnEnterApp = document.getElementById('btn-enter-app');
+                const elBtnOpenSplash = document.getElementById('btn-open-splash');
+
+                if (elBtnEnterApp && elSplash) {
+                    elBtnEnterApp.addEventListener('click', () => {
+                        elSplash.classList.add('splash-hidden');
+                        setTimeout(() => {
+                            elSplash.style.display = 'none';
+                            resizeRenderer();
+                        }, 420);
+                    });
+                }
+
+                if (elBtnOpenSplash && elSplash) {
+                    elBtnOpenSplash.addEventListener('click', () => {
+                        elSplash.style.display = 'flex';
+                        requestAnimationFrame(() => {
+                            elSplash.classList.remove('splash-hidden');
+                        });
+                    });
+                }
+
+                // Core Controls
                 const elBtnToggleControls = document.getElementById('btn-toggle-controls');
                 const elControlsCaret = document.getElementById('controls-caret');
                 const elControlsDrawer = document.getElementById('controls-drawer');
@@ -1891,11 +2286,41 @@
                 const elToastText = document.getElementById('placement-toast-text');
                 const elBtnAnimatePutt = document.getElementById('btn-animate-putt');
                 const elBtnBehindBall = document.getElementById('btn-behind-ball');
+
+                // Tri-Modal Putt Readout Elements
                 const elHud = document.getElementById('putt-hud');
                 const elHudHandle = document.getElementById('hud-drag-handle');
                 const elBtnHudCollapse = document.getElementById('btn-hud-collapse');
+                const elBtnHudFull = document.getElementById('btn-hud-full');
                 const elHudBody = document.getElementById('hud-body');
                 const elHudMini = document.getElementById('hud-mini');
+                const elPuttFull = document.getElementById('putt-fullscreen');
+                const elBtnFullMini = document.getElementById('btn-full-mini');
+                const elBtnFullCard = document.getElementById('btn-full-card');
+                const elBtnFullClose = document.getElementById('btn-full-close');
+
+                // Tri-Modal Putt Readout State Machine ('mini' | 'card' | 'full')
+                function setPuttReadoutMode(mode) {
+                    state.puttReadoutMode = mode;
+                    if (mode === 'mini') {
+                        elPuttFull.classList.add('hidden');
+                        elHud.classList.remove('hidden');
+                        elHudMini.classList.remove('hidden');
+                        elHudBody.classList.add('hidden');
+                        elBtnHudCollapse.innerHTML = '+';
+                    } else if (mode === 'card') {
+                        elPuttFull.classList.add('hidden');
+                        elHud.classList.remove('hidden');
+                        elHudMini.classList.add('hidden');
+                        elHudBody.classList.remove('hidden');
+                        elBtnHudCollapse.innerHTML = '&minus;';
+                    } else if (mode === 'full') {
+                        elHud.classList.add('hidden');
+                        elPuttFull.classList.remove('hidden');
+                        updateFullScreenReadout();
+                        requestAnimationFrame(renderCaddie2DCanvas);
+                    }
+                }
 
                 // Controls Drawer Toggle
                 function setDrawerOpen(open) {
@@ -2021,14 +2446,18 @@
                     if (threeReady) moveCameraBehindBall();
                 });
 
-                // Minimize / Expand Putt Readout HUD
+                // Tri-Modal Putt Readout Controls
                 elBtnHudCollapse.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    state.hudMinimized = !state.hudMinimized;
-                    elHudBody.classList.toggle('hidden', state.hudMinimized);
-                    elHudMini.classList.toggle('hidden', !state.hudMinimized);
-                    elBtnHudCollapse.innerHTML = state.hudMinimized ? '+' : '&minus;';
+                    setPuttReadoutMode(state.puttReadoutMode === 'mini' ? 'card' : 'mini');
                 });
+                elBtnHudFull.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setPuttReadoutMode('full');
+                });
+                elBtnFullMini.addEventListener('click', () => setPuttReadoutMode('mini'));
+                elBtnFullCard.addEventListener('click', () => setPuttReadoutMode('card'));
+                elBtnFullClose.addEventListener('click', () => setPuttReadoutMode('mini'));
 
                 // Draggable Putt Readout HUD (Bound strictly to header handle)
                 let isDraggingHud = false;
@@ -2369,13 +2798,7 @@
                     }
                 });
 
-                window.addEventListener('resize', () => {
-                    if (!camera || !renderer) return;
-                    camera.aspect = window.innerWidth / window.innerHeight;
-                    camera.updateProjectionMatrix();
-                    renderer.setSize(window.innerWidth, window.innerHeight);
-                });
-
+                window.addEventListener('resize', resizeRenderer);
                 threeReady = true;
             }
 
@@ -2490,7 +2913,6 @@
                             g = 224 - depthShade + grain * 0.4;
                             b = 204 - depthShade + grain * 0.4;
                         } else if (dg < 0.0) {
-                            // Solid uniform golf-green putting surface (NO mowing stripes)
                             r = 88 + grain * 0.30;
                             g = 144 + grain * 0.35;
                             b = 58 + grain * 0.25;
@@ -2707,7 +3129,7 @@
             }
 
             // =========================================================================
-            // 9. BOUNDED BREAKING PUTT PHYSICS SOLVER & VISUALIZATION
+            // 9. BOUNDED BREAKING PUTT PHYSICS SOLVER & CADDIE ANALYSIS
             // =========================================================================
             function getGradient(x, z) {
                 const eps = 0.04;
@@ -2810,7 +3232,25 @@
 
                     if (straightDist < 0.25) {
                         currentPuttPath = [{ x: bx, z: bz }, { x: px, z: pz }];
-                        updateHudReadout(0, 0, 0, 'Straight');
+                        lastPuttAnalysis = {
+                            distFt: 0,
+                            playsLikeFt: 0,
+                            pacePct: 100,
+                            elevInches: 0,
+                            breakStr: 'Straight',
+                            cupsBreak: 0,
+                            aimOffsetFt: 0,
+                            aimCups: 0,
+                            aimCallout: 'Tap-In',
+                            localPath: [{ lat: 0, along: 0 }, { lat: 0, along: 0.2 }],
+                            thirds: [
+                                { elev: '— Flat', elevState: 'flat', dir: '' },
+                                { elev: '— Flat', elevState: 'flat', dir: '' },
+                                { elev: '— Flat', elevState: 'flat', dir: '' }
+                            ],
+                            caddieText: 'You are right on the lip of the cup — step up and knock it right in the center.'
+                        };
+                        updateAllPuttReadouts();
                         return;
                     }
 
@@ -2913,39 +3353,192 @@
                     aimLine.computeLineDistances();
                     aimLineGroup.add(aimLine);
 
-                    // Compute Readout HUD Metrics
+                    // Compute Readout HUD Metrics & Full Caddie Analysis
                     const distFt = straightDist * fpu;
                     const elevInches = elevDiffUnits * fpu * 12 * 0.55;
                     const playsLikeFt = Math.max(0.5, distFt + (elevInches / 1.5) * (state.stimp / 10.5));
+                    const pacePct = Math.round((playsLikeFt / Math.max(0.5, distFt)) * 100);
 
+                    // Local 2D Behind-the-Ball Basis:
+                    // Forward unit vector (ux, uz) points from ball -> cup
+                    // Right unit vector (rxAxis, rzAxis) points to the golfer's right when standing behind the ball
                     const ux = dx / straightDist;
                     const uz = dz / straightDist;
+                    const rxAxis = -uz;
+                    const rzAxis = ux;
+
+                    const localPath = [];
                     let maxLeft = 0, maxRight = 0;
                     for (let i = 0; i < currentPuttPath.length; i++) {
-                        const rx = currentPuttPath[i].x - bx;
-                        const rz = currentPuttPath[i].z - bz;
-                        const perp = ux * rz - uz * rx;
-                        if (perp > maxRight) maxRight = perp;
-                        if (perp < maxLeft) maxLeft = perp;
+                        const relX = currentPuttPath[i].x - bx;
+                        const relZ = currentPuttPath[i].z - bz;
+                        const alongFt = (relX * ux + relZ * uz) * fpu;
+                        const latFt = (relX * rxAxis + relZ * rzAxis) * fpu;
+                        localPath.push({ lat: latFt, along: alongFt });
+                        if (latFt > maxRight) maxRight = latFt;
+                        if (latFt < maxLeft) maxLeft = latFt;
                     }
-                    const rightIn = maxRight * fpu * 12;
-                    const leftIn = Math.abs(maxLeft) * fpu * 12;
+
+                    const rightIn = maxRight * 12;
+                    const leftIn = Math.abs(maxLeft) * 12;
+                    const maxBreakIn = Math.max(rightIn, leftIn);
+                    const cupsBreak = maxBreakIn / 4.25;
 
                     let breakStr = 'Straight';
-                    const maxBreak = Math.max(rightIn, leftIn);
-                    if (maxBreak >= 1.2) {
-                        if (rightIn > 2.2 && leftIn > 2.2) breakStr = `${maxBreak.toFixed(0)}" Double`;
-                        else if (rightIn > leftIn) breakStr = `${rightIn.toFixed(0)}" R-to-L`;
-                        else breakStr = `${leftIn.toFixed(0)}" L-to-R`;
+                    let breakDir = 'straight';
+                    if (maxBreakIn >= 1.2) {
+                        if (rightIn > 2.2 && leftIn > 2.2) {
+                            breakStr = `${maxBreakIn.toFixed(0)}" Double`;
+                            breakDir = 'double';
+                        } else if (rightIn > leftIn) {
+                            breakStr = `${rightIn.toFixed(0)}" R-to-L`;
+                            breakDir = 'r2l';
+                        } else {
+                            breakStr = `${leftIn.toFixed(0)}" L-to-R`;
+                            breakDir = 'l2r';
+                        }
                     }
 
-                    updateHudReadout(distFt, playsLikeFt, elevInches, breakStr);
+                    // Aimpoint lateral offset at cup distance along the initial launch vector
+                    const launchFwd = (bestVx * ux + bestVz * uz) / vMag;
+                    const launchLat = (bestVx * rxAxis + bestVz * rzAxis) / vMag;
+                    const aimOffsetFt = Math.abs(launchFwd) > 0.15 ? (launchLat / launchFwd) * distFt : 0;
+                    const aimOffsetIn = aimOffsetFt * 12;
+                    const aimCups = Math.abs(aimOffsetIn) / 4.25;
+
+                    let aimCallout = 'Aim Center';
+                    if (Math.abs(aimOffsetIn) >= 1.2) {
+                        const side = aimOffsetIn > 0 ? 'R' : 'L';
+                        if (aimCups < 0.75) aimCallout = `Aim ${side} Edge`;
+                        else if (aimCups < 10) aimCallout = `Aim ${aimCups.toFixed(1)} Cups ${side}`;
+                        else aimCallout = `Aim ${Math.abs(aimOffsetFt).toFixed(1)} ft ${side}`;
+                    }
+
+                    // Analyze 3 Thirds of the putt (1st Third, Mid Third, Final Third)
+                    const thirds = [];
+                    const nPts = currentPuttPath.length;
+                    for (let tIdx = 0; tIdx < 3; tIdx++) {
+                        const i0 = Math.floor((tIdx / 3) * (nPts - 1));
+                        const i1 = Math.floor(((tIdx + 1) / 3) * (nPts - 1));
+                        const pA = currentPuttPath[i0];
+                        const pB = currentPuttPath[i1];
+                        const dH = (getHeight(pB.x, pB.z) - getHeight(pA.x, pA.z)) * fpu * 12 * 0.55;
+                        const latA = localPath[i0].lat;
+                        const latB = localPath[i1].lat;
+                        const dLat = (latB - latA) * 12;
+
+                        let elevLabel = '— Flat';
+                        let elevState = 'flat';
+                        if (dH > 0.65) { elevLabel = '▲ Uphill'; elevState = 'up'; }
+                        else if (dH < -0.65) { elevLabel = '▼ Downhill'; elevState = 'down'; }
+
+                        let dirLabel = '';
+                        if (dLat > 1.2) dirLabel = ' ↗';
+                        else if (dLat < -1.2) dirLabel = ' ↖';
+
+                        thirds.push({ elev: elevLabel, elevState, dH, dLat, dir: dirLabel });
+                    }
+
+                    const caddieText = buildCaddieAdvice({
+                        distFt,
+                        playsLikeFt,
+                        pacePct,
+                        elevInches,
+                        breakDir,
+                        maxBreakIn,
+                        aimOffsetIn,
+                        aimCups,
+                        thirds,
+                        stimp: state.stimp
+                    });
+
+                    lastPuttAnalysis = {
+                        distFt,
+                        playsLikeFt,
+                        pacePct,
+                        elevInches,
+                        breakStr,
+                        cupsBreak,
+                        aimOffsetFt,
+                        aimCups,
+                        aimCallout,
+                        localPath,
+                        thirds,
+                        caddieText
+                    };
+
+                    updateAllPuttReadouts();
                 } catch (err) {
                     console.error('Putt solver error:', err);
                 }
             }
 
-            function updateHudReadout(distFt, playsLikeFt, elevIn, breakStr) {
+            function buildCaddieAdvice(a) {
+                const sentences = [];
+
+                // 1. Aimpoint advice
+                const absAimIn = Math.abs(a.aimOffsetIn);
+                const aimSideWord = a.aimOffsetIn > 0 ? 'right' : 'left';
+                if (absAimIn < 1.2) {
+                    sentences.push('Take dead aim right at the center of the cup.');
+                } else if (a.aimCups < 0.75) {
+                    sentences.push(`Play it just outside the ${aimSideWord} edge of the cup.`);
+                } else if (a.aimCups < 1.4) {
+                    sentences.push(`Aim about a cup ${aimSideWord} of center.`);
+                } else if (a.aimCups < 8) {
+                    const roundedCups = Math.round(a.aimCups * 2) / 2;
+                    const cupText = roundedCups % 1 === 0 ? roundedCups.toFixed(0) : roundedCups.toFixed(1);
+                    sentences.push(`Aim about ${cupText} cups ${aimSideWord} of the hole.`);
+                } else {
+                    sentences.push(`Give this plenty of room — aim roughly ${(absAimIn / 12).toFixed(1)} feet ${aimSideWord} of the cup.`);
+                }
+
+                // 2. Elevation journey across the 3 thirds
+                const t1 = a.thirds[0];
+                const t2 = a.thirds[1];
+                const t3 = a.thirds[2];
+                if (t1.elevState === 'up' && (t2.elevState === 'down' || t3.elevState === 'down')) {
+                    sentences.push('The first third climbs uphill, then it crests and runs downhill the rest of the way to the hole.');
+                } else if (t1.elevState === 'down' && (t2.elevState === 'up' || t3.elevState === 'up')) {
+                    sentences.push('It starts downhill out of the gate before flattening out and climbing up toward the cup.');
+                } else if (a.elevInches > 2.5) {
+                    sentences.push(`It's a steady uphill climb (+${a.elevInches.toFixed(0)}") all the way to the hole.`);
+                } else if (a.elevInches < -2.5) {
+                    sentences.push(`It's downhill (${a.elevInches.toFixed(0)}") the whole way, so let gravity do the work.`);
+                } else {
+                    sentences.push('The elevation stays fairly level from ball to cup.');
+                }
+
+                // 3. Break shape & late snap detection
+                if (a.breakDir === 'double') {
+                    sentences.push('Watch for a subtle double-breaker here — hold your start line and let it settle back toward the cup.');
+                } else if (a.maxBreakIn >= 2.0) {
+                    const lateSnap = Math.abs(t3.dLat) > Math.abs(t1.dLat) * 1.25 && Math.abs(t3.dLat) > 1.5;
+                    const breakTurn = a.breakDir === 'r2l' ? 'left' : 'right';
+                    if (lateSnap) {
+                        sentences.push(`Expect the putt to snap ${breakTurn} right at the hole as the speed dies down.`);
+                    } else {
+                        sentences.push(`It'll hold a steady ${a.breakDir === 'r2l' ? 'right-to-left' : 'left-to-right'} arc into the cup.`);
+                    }
+                }
+
+                // 4. Speed / effort feel
+                if (a.pacePct >= 112) {
+                    const extra = a.pacePct - 100;
+                    sentences.push(`This is a slower putt at Stimp ${a.stimp.toFixed(1)}, so hit it about ${extra}% firmer — feel like you're rolling it ${a.playsLikeFt.toFixed(0)} feet.`);
+                } else if (a.pacePct <= 88) {
+                    sentences.push(`Watch your speed on this slicker at Stimp ${a.stimp.toFixed(1)} — feel like you're only rolling it about ${a.pacePct}% of the way to the hole (${a.playsLikeFt.toFixed(0)} ft pace).`);
+                } else {
+                    sentences.push(`Good true pace at Stimp ${a.stimp.toFixed(1)} — stroke it solidly for ${a.playsLikeFt.toFixed(0)} feet.`);
+                }
+
+                return sentences.join(' ');
+            }
+
+            function updateAllPuttReadouts() {
+                if (!lastPuttAnalysis) return;
+                const a = lastPuttAnalysis;
+
                 const elDist = document.getElementById('hud-dist');
                 const elPlays = document.getElementById('hud-plays');
                 const elMiniDist = document.getElementById('hud-mini-dist');
@@ -2953,24 +3546,316 @@
                 const elBreak = document.getElementById('hud-break');
                 const elevEl = document.getElementById('hud-elev');
 
-                if (elDist) elDist.textContent = `${distFt.toFixed(1)} ft`;
-                if (elPlays) elPlays.textContent = `${playsLikeFt.toFixed(1)} ft`;
-                if (elMiniDist) elMiniDist.textContent = `${distFt.toFixed(1)} ft`;
-                if (elMiniBreak) elMiniBreak.textContent = breakStr;
-                if (elBreak) elBreak.textContent = breakStr;
+                if (elDist) elDist.textContent = `${a.distFt.toFixed(1)} ft`;
+                if (elPlays) elPlays.textContent = `${a.playsLikeFt.toFixed(1)} ft`;
+                if (elMiniDist) elMiniDist.textContent = `${a.distFt.toFixed(1)} ft`;
+                if (elMiniBreak) elMiniBreak.textContent = a.breakStr;
+                if (elBreak) elBreak.textContent = a.breakStr;
 
                 if (elevEl) {
-                    if (Math.abs(elevIn) < 1.0) {
+                    if (Math.abs(a.elevInches) < 1.0) {
                         elevEl.textContent = 'Flat';
                         elevEl.className = 'font-semibold text-slate-200 tabular-nums';
-                    } else if (elevIn > 0) {
-                        elevEl.textContent = `+${elevIn.toFixed(0)}" Uphill`;
+                    } else if (a.elevInches > 0) {
+                        elevEl.textContent = `+${a.elevInches.toFixed(0)}" Uphill`;
                         elevEl.className = 'font-semibold text-rose-300 tabular-nums';
                     } else {
-                        elevEl.textContent = `${elevIn.toFixed(0)}" Downhill`;
+                        elevEl.textContent = `${a.elevInches.toFixed(0)}" Downhill`;
                         elevEl.className = 'font-semibold text-sky-300 tabular-nums';
                     }
                 }
+
+                updateFullScreenReadout();
+                if (state.puttReadoutMode === 'full') {
+                    renderCaddie2DCanvas();
+                }
+            }
+
+            function updateFullScreenReadout() {
+                if (!lastPuttAnalysis) return;
+                const a = lastPuttAnalysis;
+                const h = currentHole();
+
+                const elBadge = document.getElementById('full-context-badge');
+                if (elBadge) {
+                    elBadge.textContent = `${h.name} \u2022 Stimp ${state.stimp.toFixed(1)} \u2022 Pin Q${state.dailyPin}`;
+                }
+
+                const elFullDist = document.getElementById('full-dist');
+                const elFullPlays = document.getElementById('full-plays');
+                const elFullPaceSub = document.getElementById('full-pace-sub');
+                const elFullElev = document.getElementById('full-elev');
+                const elFullElevSub = document.getElementById('full-elev-sub');
+                const elFullBreak = document.getElementById('full-break');
+                const elFullBreakSub = document.getElementById('full-break-sub');
+                const elAimCallout = document.getElementById('full-aim-callout');
+                const el2DAimChip = document.getElementById('full-2d-aim-chip');
+                const elCaddieText = document.getElementById('full-caddie-text');
+
+                if (elFullDist) elFullDist.textContent = `${a.distFt.toFixed(1)} ft`;
+                if (elFullPlays) elFullPlays.textContent = `${a.playsLikeFt.toFixed(1)} ft`;
+                if (elFullPaceSub) elFullPaceSub.textContent = `${a.pacePct}% pace`;
+
+                if (elFullElev) {
+                    if (Math.abs(a.elevInches) < 1.0) {
+                        elFullElev.textContent = 'Flat';
+                        elFullElev.className = 'text-xl sm:text-3xl font-bold text-slate-200 tabular-nums mt-0.5 leading-tight';
+                        if (elFullElevSub) elFullElevSub.textContent = 'Level putt';
+                    } else if (a.elevInches > 0) {
+                        elFullElev.textContent = `+${a.elevInches.toFixed(0)}"`;
+                        elFullElev.className = 'text-xl sm:text-3xl font-bold text-rose-300 tabular-nums mt-0.5 leading-tight';
+                        if (elFullElevSub) elFullElevSub.textContent = 'Uphill';
+                    } else {
+                        elFullElev.textContent = `${a.elevInches.toFixed(0)}"`;
+                        elFullElev.className = 'text-xl sm:text-3xl font-bold text-sky-300 tabular-nums mt-0.5 leading-tight';
+                        if (elFullElevSub) elFullElevSub.textContent = 'Downhill';
+                    }
+                }
+
+                if (elFullBreak) elFullBreak.textContent = a.breakStr;
+                if (elFullBreakSub) {
+                    elFullBreakSub.textContent = a.cupsBreak >= 0.3 ? `${a.cupsBreak.toFixed(1)} cups` : 'Dead straight';
+                }
+
+                if (elAimCallout) elAimCallout.textContent = a.aimCallout;
+                if (el2DAimChip) el2DAimChip.textContent = a.aimCallout;
+                if (elCaddieText) elCaddieText.textContent = a.caddieText;
+
+                for (let i = 0; i < 3; i++) {
+                    const elT = document.getElementById(`full-third-${i + 1}`);
+                    if (elT && a.thirds[i]) {
+                        elT.textContent = `${a.thirds[i].elev}${a.thirds[i].dir}`;
+                        if (a.thirds[i].elevState === 'up') elT.className = 'text-[11px] sm:text-xs font-semibold text-rose-300 mt-0.5';
+                        else if (a.thirds[i].elevState === 'down') elT.className = 'text-[11px] sm:text-xs font-semibold text-sky-300 mt-0.5';
+                        else elT.className = 'text-[11px] sm:text-xs font-semibold text-slate-200 mt-0.5';
+                    }
+                }
+            }
+
+            // =========================================================================
+            // 9B. HIGH-DPI 2D BEHIND-THE-BALL PUTT VISUALIZER CANVAS
+            // =========================================================================
+            function renderCaddie2DCanvas() {
+                const canvas = document.getElementById('caddie2dCanvas');
+                if (!canvas || !lastPuttAnalysis) return;
+                const wrap = canvas.parentElement;
+                if (!wrap) return;
+
+                const w = wrap.clientWidth;
+                const h = wrap.clientHeight;
+                if (w < 10 || h < 10) return;
+
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const a = lastPuttAnalysis;
+                const distFt = Math.max(1.0, a.distFt);
+                const playsLikeFt = Math.max(0.5, a.playsLikeFt);
+
+                const aimEndX = a.aimOffsetFt;
+                const aimEndY = distFt;
+                const aimVecLen = Math.hypot(aimEndX, aimEndY) || 1;
+                const speedTargetX = (aimEndX / aimVecLen) * playsLikeFt;
+                const speedTargetY = (aimEndY / aimVecLen) * playsLikeFt;
+
+                let maxLat = Math.max(2.2, Math.abs(aimEndX) * 1.35, Math.abs(speedTargetX) * 1.35);
+                for (let i = 0; i < a.localPath.length; i++) {
+                    maxLat = Math.max(maxLat, Math.abs(a.localPath[i].lat) * 1.45);
+                }
+                const maxAlong = Math.max(distFt, speedTargetY) * 1.15;
+                const minAlong = -Math.max(1.2, distFt * 0.08);
+
+                const padX = 20;
+                const padTop = 34;
+                const padBot = 28;
+                const drawW = Math.max(20, w - padX * 2);
+                const drawH = Math.max(20, h - padTop - padBot);
+
+                const scaleX = (drawW * 0.5) / maxLat;
+                const scaleY = drawH / (maxAlong - minAlong);
+                const scale = Math.min(scaleX, scaleY);
+
+                const originX = w * 0.5;
+                const originY = h - padBot + minAlong * scale;
+
+                const toX = (latFt) => originX + latFt * scale;
+                const toY = (alongFt) => originY - alongFt * scale;
+
+                // 1. Rich Dark-Green Putting Turf Background
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+                bgGrad.addColorStop(0, '#163824');
+                bgGrad.addColorStop(1, '#0e2618');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // 2. Subtle 5-ft / 10-ft Distance Grid Lines
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.lineWidth = 1;
+                ctx.font = '600 9px Inter, sans-serif';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.textAlign = 'left';
+                const stepFt = maxAlong > 45 ? 10 : 5;
+                for (let d = stepFt; d <= maxAlong; d += stepFt) {
+                    const gy = toY(d);
+                    if (gy > 14 && gy < h - 14) {
+                        ctx.beginPath();
+                        ctx.moveTo(8, gy);
+                        ctx.lineTo(w - 8, gy);
+                        ctx.stroke();
+                        ctx.fillText(`${d}ft`, 8, gy - 3);
+                    }
+                }
+
+                // Subtle Straight Centerline (Ball -> Cup)
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.setLineDash([3, 4]);
+                ctx.beginPath();
+                ctx.moveTo(toX(0), toY(0));
+                ctx.lineTo(toX(0), toY(distFt));
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+
+                // 3. Straight Aim Line (Gold/Amber Dashed)
+                const maxAimY = Math.max(distFt, speedTargetY);
+                const maxAimX = (aimEndX / aimVecLen) * Math.max(aimVecLen, playsLikeFt);
+                ctx.save();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 5]);
+                ctx.beginPath();
+                ctx.moveTo(toX(0), toY(0));
+                ctx.lineTo(toX(maxAimX), toY(maxAimY));
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+
+                // 4. Curved Breaking Putt Line (Bold Black Dotted with White Halo)
+                if (a.localPath.length > 1) {
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.moveTo(toX(a.localPath[0].lat), toY(a.localPath[0].along));
+                    for (let i = 1; i < a.localPath.length; i++) {
+                        ctx.lineTo(toX(a.localPath[i].lat), toY(a.localPath[i].along));
+                    }
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#050505';
+                    ctx.lineWidth = 3.2;
+                    ctx.setLineDash([1, 7]);
+                    ctx.beginPath();
+                    ctx.moveTo(toX(a.localPath[0].lat), toY(a.localPath[0].along));
+                    for (let i = 1; i < a.localPath.length; i++) {
+                        ctx.lineTo(toX(a.localPath[i].lat), toY(a.localPath[i].along));
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.restore();
+                }
+
+                // 5. Aim Point Diamond Marker (at Cup Depth along Aim Line)
+                const ax = toX(aimEndX);
+                const ay = toY(aimEndY);
+                ctx.save();
+                ctx.fillStyle = '#fbbf24';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(ax, ay - 6);
+                ctx.lineTo(ax + 6, ay);
+                ctx.lineTo(ax, ay + 6);
+                ctx.lineTo(ax - 6, ay);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                // 6. Speed / Mental Stop Indicator (Glowing Emerald Ring along Aim Line)
+                const sx = toX(speedTargetX);
+                const sy = toY(speedTargetY);
+                ctx.save();
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
+                ctx.beginPath();
+                ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                const paceLabel = `HIT ${playsLikeFt.toFixed(0)} FT`;
+                ctx.font = '700 9px Inter, sans-serif';
+                const lblW = ctx.measureText(paceLabel).width + 10;
+                const lblX = Math.max(6, Math.min(w - lblW - 6, sx - lblW * 0.5));
+                const lblY = Math.max(16, sy - 24);
+                ctx.fillStyle = 'rgba(6, 78, 59, 0.92)';
+                ctx.strokeStyle = 'rgba(52, 211, 153, 0.8)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                if (typeof ctx.roundRect === 'function') {
+                    ctx.roundRect(lblX, lblY, lblW, 15, 6);
+                } else {
+                    ctx.rect(lblX, lblY, lblW, 15);
+                }
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#ecfdf5';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(paceLabel, lblX + lblW * 0.5, lblY + 7.5);
+                ctx.restore();
+
+                // 7. Cup & Mini Red Flag at (0, distFt)
+                const cx = toX(0);
+                const cy = toY(distFt);
+                ctx.save();
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = '#f8fafc';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx, cy - 16);
+                ctx.stroke();
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 16);
+                ctx.lineTo(cx + 10, cy - 12.5);
+                ctx.lineTo(cx, cy - 9);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // 8. Vivid Orange Golf Ball at Origin (0, 0)
+                const bx2d = toX(0);
+                const by2d = toY(0);
+                ctx.save();
+                ctx.fillStyle = '#ff6600';
+                ctx.strokeStyle = '#fff7ed';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(bx2d, by2d, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
             }
 
             function moveCameraBehindBall() {
