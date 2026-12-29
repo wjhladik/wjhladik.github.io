@@ -244,6 +244,15 @@
                     <span id="splash-holes-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs sm:text-sm font-semibold text-amber-300">No Bundle Loaded</span>
                 </div>
 
+                <!-- Multi-Course Selector Dropdown (shown automatically when bundle has 1+ courses) -->
+                <div id="splash-course-picker" class="hidden pt-1 text-left max-w-sm mx-auto">
+                    <label for="splash-course-select" class="block text-[10px] font-semibold uppercase tracking-wider text-emerald-300/90 mb-1 px-1">
+                        Select Course
+                    </label>
+                    <select id="splash-course-select" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[#c8b08a]/50 text-sm font-semibold text-[#f3e5cc] outline-none focus:border-emerald-400 cursor-pointer">
+                    </select>
+                </div>
+
                 <div id="splash-meta-box" class="rounded-xl bg-black/25 border border-white/10 px-4 py-3.5 space-y-1.5 text-xs sm:text-sm text-slate-200">
                     <p id="splash-tagline" class="font-club-serif italic text-base sm:text-lg text-[#e5cfa8]">Zero analytic fallbacks &bull; True GPS &amp; LiDAR terrain</p>
                     <p id="splash-address" class="text-slate-300">Place <code class="text-emerald-300">course_bundle.json</code> next to this HTML file or click Load Bundle.</p>
@@ -402,10 +411,6 @@
                         <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Green Width</span>
                         <span id="width-val" class="text-xs font-semibold text-emerald-300 tabular-nums">-- yds</span>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Heading / Bunkers</span>
-                        <span id="meta-val" class="text-xs font-semibold text-slate-200 tabular-nums">--</span>
-                    </div>
                 </div>
 
                 <!-- Layer Toggles -->
@@ -426,10 +431,31 @@
                             <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-4 toggle-dot"></div>
                         </div>
                     </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-xs font-medium text-slate-200">Grain (South) &amp; Compass</span>
+                        <div class="relative">
+                            <input id="toggle-grain" type="checkbox" class="sr-only peer">
+                            <div class="w-9 h-5 bg-white/15 rounded-full peer-checked:bg-emerald-500 toggle-track"></div>
+                            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-4 toggle-dot"></div>
+                        </div>
+                    </label>
                 </div>
             </div>
         </div>
     </aside>
+
+    <!-- Optional Compass Overlay (Shown when Grain toggle is enabled) -->
+    <div id="compass-hud" class="hidden ui-panel fixed top-[62px] right-4 pointer-events-none">
+        <div class="glass-panel w-14 h-14 rounded-full flex flex-col items-center justify-center text-[10px] font-bold text-slate-200 border border-emerald-400/35 relative">
+            <span class="text-rose-300 leading-none">N</span>
+            <div class="w-full flex items-center justify-between px-1.5 text-slate-400 leading-none">
+                <span>W</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>E</span>
+            </div>
+            <span class="text-amber-300 leading-none">S</span>
+        </div>
+    </div>
 
     <!-- 3. DRAGGABLE TRI-MODAL PUTT READOUT HUD -->
     <section id="putt-hud" class="ui-panel">
@@ -705,17 +731,17 @@
             const BUNDLE_CACHE_KEY = 'course_caddie_v5_bundle_json';
             const courseStore = {
                 loaded: false,
+                courses: {},   // id -> { meta, holes }
+                courseOrder: [], // sorted list of course ids
+                activeCourseId: null,
                 courseMeta: null,
-                holes: [] // sorted array of normalized hole objects
+                holes: [] // sorted array of normalized hole objects for active course
             };
 
-            function normalizeBundle(payload) {
-                if (!payload || !payload.holes || typeof payload.holes !== 'object') {
-                    throw new Error('Invalid bundle: missing "holes" object.');
-                }
+            function normalizeSingleCourseHoles(holesObj) {
                 const list = [];
-                Object.keys(payload.holes).forEach(key => {
-                    const h = payload.holes[key];
+                Object.keys(holesObj).forEach(key => {
+                    const h = holesObj[key];
                     if (!h || !Array.isArray(h.gridWorld) || h.gridWorld.length === 0) return;
                     const hNum = parseInt(h.hole || key, 10);
                     const nx = h.nx || 64;
@@ -776,14 +802,58 @@
                         defaultBallPos: defBall
                     });
                 });
-
                 list.sort((a, b) => a.number - b.number);
-                if (list.length === 0) throw new Error('No valid holes found in course_bundle.json.');
+                return list;
+            }
 
-                courseStore.courseMeta = payload.course || { name: 'Golf Course' };
-                courseStore.holes = list;
+            function selectCourseById(courseId) {
+                const entry = courseStore.courses[courseId];
+                if (!entry) return false;
+                courseStore.activeCourseId = courseId;
+                courseStore.courseMeta = entry.meta;
+                courseStore.holes = entry.holes;
                 courseStore.loaded = true;
-                return list.length;
+                state.holeIdx = 0;
+                hasLoadedFirstHole = false;
+                return true;
+            }
+
+            function normalizeBundle(payload) {
+                if (!payload || typeof payload !== 'object') {
+                    throw new Error('Invalid bundle JSON.');
+                }
+                const nextCourses = {};
+
+                if (payload.courses && typeof payload.courses === 'object') {
+                    // Multi-course bundle format
+                    Object.keys(payload.courses).forEach(cid => {
+                        const cObj = payload.courses[cid];
+                        if (!cObj || !cObj.holes || typeof cObj.holes !== 'object') return;
+                        const holesList = normalizeSingleCourseHoles(cObj.holes);
+                        if (holesList.length === 0) return;
+                        nextCourses[cid] = {
+                            meta: cObj.course || { name: cid },
+                            holes: holesList
+                        };
+                    });
+                } else if (payload.holes && typeof payload.holes === 'object') {
+                    // Backwards-compatible single-course bundle format
+                    const holesList = normalizeSingleCourseHoles(payload.holes);
+                    if (holesList.length === 0) throw new Error('No valid holes found in course_bundle.json.');
+                    const meta = payload.course || { name: 'Golf Course' };
+                    const cid = (meta.name || 'course').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'course';
+                    nextCourses[cid] = { meta, holes: holesList };
+                } else {
+                    throw new Error('Invalid bundle: missing "courses" or "holes" object.');
+                }
+
+                const order = Object.keys(nextCourses);
+                if (order.length === 0) throw new Error('No valid courses found in course_bundle.json.');
+
+                courseStore.courses = nextCourses;
+                courseStore.courseOrder = order;
+                selectCourseById(order[0]);
+                return { courseCount: order.length, holeCount: courseStore.holes.length };
             }
 
             // =========================================================================
@@ -936,6 +1006,7 @@
                 slopeScale: 1.00,
                 showArrows: true,
                 showHeatmap: false,
+                useGrain: false,
                 mode: 'orbit',
                 hudMode: 'mini',
                 drawerOpen: false,
@@ -1209,15 +1280,25 @@
                 ctx.restore();
 
                 if (localPts.length >= 2) {
-                    // Trim an abrupt snap-to-cup tail if the solver stopped off-line so the 2D arc stays smooth
+                    // Smoothly blend any residual snap-to-cup offset across the path so the arc
+                    // lands cleanly in the center of the cup with zero kink and zero gap
                     let renderPts = localPts;
                     const lastIdx = localPts.length - 1;
                     const prevPt = localPts[lastIdx - 1];
                     const lastPt = localPts[lastIdx];
+                    const cupDist = Math.hypot(lastPt.u, lastPt.v - distFt);
                     const tailDist = Math.hypot(lastPt.u - prevPt.u, lastPt.v - prevPt.v);
-                    const cupDist = Math.hypot(lastPt.u - 0, lastPt.v - distFt);
-                    if (tailDist > 1.35 && cupDist < 0.35 && localPts.length > 4) {
-                        renderPts = localPts.slice(0, lastIdx);
+                    if (cupDist < 0.35 && tailDist > 0.35 && localPts.length > 3) {
+                        const basePts = localPts.slice(0, lastIdx);
+                        const endBase = basePts[basePts.length - 1];
+                        const errU = 0 - endBase.u;
+                        const errV = distFt - endBase.v;
+                        const nBase = basePts.length;
+                        renderPts = basePts.map((p, idx) => {
+                            const t = idx / Math.max(1, nBase - 1);
+                            const w = t * t;
+                            return { u: p.u + errU * w, v: p.v + errV * w };
+                        });
                     }
 
                     ctx.save();
@@ -1299,6 +1380,8 @@
                 const elBtnEnterApp = document.getElementById('btn-enter-app');
                 const elBtnSplashLoad = document.getElementById('btn-splash-load-bundle');
                 const elBtnShowSplash = document.getElementById('btn-show-splash');
+                const elSplashCoursePicker = document.getElementById('splash-course-picker');
+                const elSplashCourseSelect = document.getElementById('splash-course-select');
                 const elBundleInput = document.getElementById('bundle-file-input');
 
                 const elBtnToggleControls = document.getElementById('btn-toggle-controls');
@@ -1325,11 +1408,10 @@
                 const elScaleVal = document.getElementById('scale-val');
                 const elDepthVal = document.getElementById('depth-val');
                 const elWidthVal = document.getElementById('width-val');
-                const elMetaVal = document.getElementById('meta-val');
                 const elToggleArrows = document.getElementById('toggle-arrows');
                 const elToggleHeatmap = document.getElementById('toggle-heatmap');
-                const elModeBtns = document.querySelectorAll('.mode-btn');
-                const elToast = document.getElementById('placement-toast');
+                const elToggleGrain = document.getElementById('toggle-grain');
+                const elCompassHud = document.getElementById('compass-hud');
                 const elToastText = document.getElementById('placement-toast-text');
                 const elBtnAnimatePutt = document.getElementById('btn-animate-putt');
                 const elBtnBehindBall = document.getElementById('btn-behind-ball');
@@ -1369,16 +1451,25 @@
                         elBundleStatusBadge.textContent = 'None';
                         elBundleStatusBadge.className = 'text-[10px] font-semibold text-amber-300';
                         elTopCourseBadge.textContent = 'v5 Bundle';
+                        elDrawerCourseSub.textContent = 'KML + LiDAR Bundle';
                     }
 
-                    if (meta.tagline) document.getElementById('splash-tagline').textContent = meta.tagline;
-                    if (meta.address) document.getElementById('splash-address').textContent = meta.address;
-
-                    const linksEl = document.getElementById('splash-links');
-                    const linkItems = [];
-                    if (meta.phone) linkItems.push(`<span>${meta.phone}</span>`);
-                    if (meta.website) linkItems.push(`<span class="text-[#e5cfa8]">${meta.website}</span>`);
-                    linksEl.innerHTML = linkItems.join(' <span class="text-slate-500">&bull;</span> ');
+                    // Populate splash-screen course selector dropdown
+                    if (courseStore.loaded && courseStore.courseOrder.length > 0) {
+                        elSplashCoursePicker.classList.remove('hidden');
+                        elSplashCourseSelect.innerHTML = '';
+                        courseStore.courseOrder.forEach(cid => {
+                            const cEntry = courseStore.courses[cid];
+                            const opt = document.createElement('option');
+                            opt.value = cid;
+                            const parTag = cEntry.meta.par ? ` • Par ${cEntry.meta.par}` : '';
+                            opt.textContent = `${cEntry.meta.name || cid} (${cEntry.holes.length}h${parTag})`;
+                            elSplashCourseSelect.appendChild(opt);
+                        });
+                        elSplashCourseSelect.value = courseStore.activeCourseId || courseStore.courseOrder[0];
+                    } else {
+                        elSplashCoursePicker.classList.add('hidden');
+                    }
 
                     // Populate hole dropdown
                     elHoleSelect.innerHTML = '';
@@ -1403,20 +1494,25 @@
                         elDrawerHoleTitle.textContent = `${h.name} Controls`;
                         elDepthVal.textContent = `${(h.metrics.depthYds || 0).toFixed(1)} yds`;
                         elWidthVal.textContent = `${(h.metrics.widthYds || 0).toFixed(1)} yds`;
-                        elMetaVal.textContent = `${Math.round(h.headingDeg)}° • ${h.bunkerPolys.length} bkr`;
                     }
                 };
 
                 function applyBundlePayload(payload, persist) {
-                    const count = normalizeBundle(payload);
-                    state.holeIdx = 0;
+                    const stats = normalizeBundle(payload);
                     if (persist) {
                         try { localStorage.setItem(BUNDLE_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
                     }
                     syncCourseUI();
                     if (threeReady) safeLoadHole(0);
-                    showStatusToast(`Loaded ${courseStore.courseMeta?.name || 'Course'} (${count} holes)`, false);
+                    showStatusToast(`Loaded ${stats.courseCount} course(s) • ${courseStore.courseMeta?.name || 'Course'}`, false);
                 }
+
+                elSplashCourseSelect.addEventListener('change', (e) => {
+                    if (selectCourseById(e.target.value)) {
+                        syncCourseUI();
+                        if (threeReady) safeLoadHole(0);
+                    }
+                });
 
                 elBundleInput.addEventListener('change', (e) => {
                     const file = e.target.files && e.target.files[0];
@@ -1440,6 +1536,9 @@
                 elBtnClearBundle.addEventListener('click', () => {
                     try { localStorage.removeItem(BUNDLE_CACHE_KEY); } catch (_) {}
                     courseStore.loaded = false;
+                    courseStore.courses = {};
+                    courseStore.courseOrder = [];
+                    courseStore.activeCourseId = null;
                     courseStore.holes = [];
                     courseStore.courseMeta = null;
                     syncCourseUI();
@@ -1514,6 +1613,7 @@
                         updateTerrainGeometry();
                         buildSlopeArrows();
                         updatePinPosition(true);
+                        resetBallToStart();
                         solveAndRenderPutt();
                     }
                 });
@@ -1528,25 +1628,11 @@
                     if (threeReady && currentHole()) updateTerrainTexture();
                 });
 
-                elModeBtns.forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        elModeBtns.forEach(b => b.classList.remove('btn-active'));
-                        btn.classList.add('btn-active');
-                        state.mode = btn.dataset.mode;
-                        if (state.mode === 'pin') {
-                            elToastText.textContent = 'Click or tap on the green to place the Pin';
-                            elToast.classList.remove('hidden');
-                            if (renderer) renderer.domElement.style.cursor = 'crosshair';
-                        } else if (state.mode === 'ball') {
-                            elToastText.textContent = 'Click or tap on the green to place your Ball';
-                            elToast.classList.remove('hidden');
-                            if (renderer) renderer.domElement.style.cursor = 'crosshair';
-                        } else {
-                            elToast.classList.add('hidden');
-                            if (hoverRing) hoverRing.visible = false;
-                            if (renderer) renderer.domElement.style.cursor = 'grab';
-                        }
-                    });
+                elToggleGrain.addEventListener('change', (e) => {
+                    state.useGrain = e.target.checked;
+                    if (elCompassHud) elCompassHud.classList.toggle('hidden', !state.useGrain);
+                    if (threeReady && currentHole()) solveAndRenderPutt();
+                });
                 });
 
                 elBtnAnimatePutt.addEventListener('click', () => {
@@ -1607,10 +1693,10 @@
                         fetch('./course_bundle.json')
                             .then(r => { if (!r.ok) throw new Error('Not found'); return r.json(); })
                             .then(data => {
-                                const count = normalizeBundle(data);
+                                const stats = normalizeBundle(data);
                                 syncCourseUI();
                                 if (threeReady) safeLoadHole(0);
-                                showStatusToast(`Auto-Loaded ${courseStore.courseMeta?.name || 'Course'} (${count} holes)`, false);
+                                showStatusToast(`Auto-Loaded ${stats.courseCount} course(s) • ${courseStore.courseMeta?.name || 'Course'}`, false);
                             })
                             .catch(() => syncCourseUI());
                     } else {
@@ -1762,21 +1848,21 @@
                 flagCanvas = document.createElement('canvas'); flagCanvas.width = 256; flagCanvas.height = 160;
                 flagTex = new THREE.CanvasTexture(flagCanvas);
                 flagGeo = new THREE.PlaneGeometry(1.15, 0.72, 10, 4); flagGeo.translate(0.575, 0, 0);
-                const flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.55, side: THREE.DoubleSide }));
+                const flagMat = new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.55, side: THREE.FrontSide });
+                const flagMesh = new THREE.Mesh(flagGeo, flagMat);
                 flagMesh.position.set(0, 3.02, 0); flagMesh.castShadow = true; flagGroup.add(flagMesh);
 
-                ballMesh = new THREE.Mesh(
-                    new THREE.SphereGeometry(BALL_RADIUS, 20, 20),
-                    new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff4500, emissiveIntensity: 0.30, roughness: 0.22, metalness: 0.08 })
-                );
-                ballMesh.castShadow = true; puttGroup.add(ballMesh);
-
-                const shadowGeo = new THREE.CircleGeometry(BALL_RADIUS * 1.35, 20); shadowGeo.rotateX(-Math.PI / 2);
-                ballShadowMesh = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
-                puttGroup.add(ballShadowMesh);
-
-                const hoverRingGeo = new THREE.RingGeometry(0.24, 0.36, 32); hoverRingGeo.rotateX(-Math.PI / 2);
-                hoverRingMat = new THREE.MeshBasicMaterial({ color: 0xff6600, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+                // Back-side flag mesh with flipped X UVs so the number is never mirrored from behind
+                const flagBackGeo = flagGeo.clone();
+                const backUv = flagBackGeo.attributes.uv;
+                for (let i = 0; i < backUv.count; i++) {
+                    backUv.setX(i, 1.0 - backUv.getX(i));
+                }
+                backUv.needsUpdate = true;
+                const flagBackMesh = new THREE.Mesh(flagBackGeo, flagMat);
+                flagBackMesh.rotation.y = Math.PI;
+                flagBackMesh.position.set(0, 3.02, 0);
+                flagGroup.add(flagBackMesh);
                 hoverRing = new THREE.Mesh(hoverRingGeo, hoverRingMat); hoverRing.visible = false; puttGroup.add(hoverRing);
 
                 puttDotsGroup = new THREE.Group(); puttGroup.add(puttDotsGroup);
@@ -2200,8 +2286,9 @@
 
             function getGradient(x, z) {
                 const eps = 0.12;
-                const dhdx = (getHeight(x + eps, z) - getHeight(x - eps, z)) / (2 * eps);
-                const dhdz = (getHeight(x, z + eps) - getHeight(x, z - eps)) / (2 * eps);
+                // Always use true unscaled LiDAR elevation so Slope Exaggeration is strictly visual
+                const dhdx = (getRawHeight(x + eps, z) - getRawHeight(x - eps, z)) / (2 * eps);
+                const dhdz = (getRawHeight(x, z + eps) - getRawHeight(x, z - eps)) / (2 * eps);
                 return { gx: Number.isFinite(dhdx) ? dhdx : 0, gz: Number.isFinite(dhdz) ? dhdz : 0 };
             }
 
@@ -2226,21 +2313,21 @@
                     const { gx, gz } = getGradient(x, z);
                     const speed = Math.hypot(vx, vz);
                     let ax = -slopeFactor * gx, az = -slopeFactor * gz;
-                    if (speed > 0.008) { ax -= (vx / speed) * frictionDecel; az -= (vz / speed) * frictionDecel; }
-                    else if (Math.hypot(ax, az) <= frictionDecel) break;
-                    vx += ax * dt; vz += az * dt; x += vx * dt; z += vz * dt;
-                    if (!Number.isFinite(x) || !Number.isFinite(z)) break;
-                    if (x < sb.minX + 0.2 || x > sb.maxX - 0.2 || z < sb.minZ + 0.2 || z > sb.maxZ - 0.2) break;
-                    path.push({ x, z });
-                    const dSq = (x - pinX) * (x - pinX) + (z - pinZ) * (z - pinZ);
-                    if (dSq < closestDistSq) { closestDistSq = dSq; closestIdx = path.length - 1; }
-                    if (dSq < 0.03 && speed < 3.5) {
-                        path[path.length - 1] = { x: pinX, z: pinZ };
-                        closestDistSq = 0; closestIdx = path.length - 1; break;
+                    let effFriction = frictionDecel;
+
+                    // Optional South-growing grain: heading deg is fairway -> back of green,
+                    // so South in world space corresponds to cos(headingRad) along +Z (front)
+                    if (state.useGrain && speed > 0.008) {
+                        const hRad = ((hole.headingDeg || 0) * Math.PI) / 180;
+                        const southX = -Math.sin(hRad);
+                        const southZ = Math.cos(hRad);
+                        const grainAlign = ((vx / speed) * southX + (vz / speed) * southZ);
+                        // Positive grainAlign = down-grain (faster), negative = into grain (slower)
+                        effFriction *= (1.0 - 0.14 * grainAlign);
                     }
-                }
-                return { path, closestIdx, closestDistSq };
-            }
+
+                    if (speed > 0.008) { ax -= (vx / speed) * effFriction; az -= (vz / speed) * effFriction; }
+                    else if (Math.hypot(ax, az) <= effFriction) break;
 
             function solveAndRenderPutt() {
                 const hole = currentHole();
@@ -2270,7 +2357,7 @@
                     const fpu = hole.feetPerUnit || 6.0;
                     const stimpUnits = Math.max(1.5, state.stimp / fpu);
                     const frictionDecel = (2.4 * 2.4) / (2.0 * stimpUnits);
-                    const elevDiffUnits = getHeight(px, pz) - getHeight(bx, bz);
+                    const elevDiffUnits = getRawHeight(px, pz) - getRawHeight(bx, bz);
                     const energySpeed = Math.sqrt(Math.max(0.45, 2 * frictionDecel * straightDist + 0.4225 + 5.5 * elevDiffUnits));
                     let vx = (dx / straightDist) * energySpeed, vz = (dz / straightDist) * energySpeed;
 
@@ -2321,32 +2408,64 @@
                         const ax = bx + (bestVx / vMag) * t, az = bz + (bestVz / vMag) * t;
                         aimPts.push(new THREE.Vector3(ax, getHeight(ax, az) + 0.075, az));
                     }
-                    const aimLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(aimPts), new THREE.LineDashedMaterial({ color: 0xd1d5db, dashSize: 0.28, gapSize: 0.22, transparent: true, opacity: 0.55 }));
-                    aimLine.computeLineDistances(); aimLineGroup.add(aimLine);
+                    const aimGeo = new THREE.BufferGeometry().setFromPoints(aimPts);
+                    const aimLine = new THREE.Line(
+                        aimGeo,
+                        new THREE.LineDashedMaterial({ color: 0xd1d5db, dashSize: 0.28, gapSize: 0.22, transparent: true, opacity: 0.55 })
+                    );
+                    aimLine.computeLineDistances();
+                    aimLineGroup.add(aimLine);
 
                     const distFt = straightDist * fpu;
                     const elevInches = elevDiffUnits * fpu * 12;
                     const playsLikeFt = Math.max(0.5, distFt + (elevInches / 1.5) * (state.stimp / 10.5));
 
-                    const ux = dx / straightDist, uz = dz / straightDist, rightX = -uz, rightZ = ux;
-                    const vFwd = (bestVx * ux + bestVz * uz) / vMag, vRight = (bestVx * rightX + bestVz * rightZ) / vMag;
-                    const aimOffsetIn = Math.max(-180, Math.min(180, straightDist * (vRight / Math.max(0.25, vFwd)) * fpu * 12));
+                    const ux = dx / straightDist, uz = dz / straightDist;
+                    const rightX = -uz, rightZ = ux;
+
+                    const vFwd = (bestVx * ux + bestVz * uz) / vMag;
+                    const vRight = (bestVx * rightX + bestVz * rightZ) / vMag;
+                    const aimOffsetUnits = straightDist * (vRight / Math.max(0.25, vFwd));
+                    const aimOffsetIn = Math.max(-180, Math.min(180, aimOffsetUnits * fpu * 12));
 
                     let maxLeft = 0, maxRight = 0;
                     for (let i = 0; i < currentPuttPath.length; i++) {
-                        const perp = (currentPuttPath[i].x - bx) * rightX + (currentPuttPath[i].z - bz) * rightZ;
+                        const rx = currentPuttPath[i].x - bx, rz = currentPuttPath[i].z - bz;
+                        const perp = rx * rightX + rz * rightZ;
                         if (perp > maxRight) maxRight = perp;
                         if (perp < maxLeft) maxLeft = perp;
                     }
-                    const rightIn = maxRight * fpu * 12, leftIn = Math.abs(maxLeft) * fpu * 12;
+                    const rightIn = maxRight * fpu * 12;
+                    const leftIn = Math.abs(maxLeft) * fpu * 12;
                     const maxBreakIn = Math.max(rightIn, leftIn);
-                    const isDoubleBreak = (rightIn > 2.2 && leftIn > 2.2);
+
+                    // Detect a TRUE double-breaker (visible S-curve where lateral curvature reverses sign)
+                    // Resample the interior of the path into evenly spaced arc-length samples to eliminate
+                    // fixed-timestep velocity bunching and tiny LiDAR grid jitter.
+                    let posBend = 0, negBend = 0;
+                    const usableLen = Math.max(0, currentPuttPath.length - 1);
+                    if (usableLen >= 8 && maxBreakIn >= 3.0) {
+                        const samples = 10;
+                        const uSamples = [];
+                        for (let s = 0; s <= samples; s++) {
+                            const idx = Math.round((s / samples) * (usableLen - 1));
+                            const pt = currentPuttPath[idx];
+                            uSamples.push(((pt.x - bx) * rightX + (pt.z - bz) * rightZ) * fpu * 12);
+                        }
+                        for (let i = 1; i < uSamples.length - 1; i++) {
+                            const bendIn = uSamples[i + 1] - 2 * uSamples[i] + uSamples[i - 1];
+                            if (bendIn > posBend) posBend = bendIn;
+                            if (bendIn < negBend) negBend = bendIn;
+                        }
+                    }
+                    const minSustain = Math.max(1.5, maxBreakIn * 0.15);
+                    const isDoubleBreak = (posBend > minSustain && Math.abs(negBend) > minSustain);
 
                     let breakStr = 'Straight';
                     if (maxBreakIn >= 1.2) {
                         if (isDoubleBreak) breakStr = `${maxBreakIn.toFixed(0)}" Double`;
-                        else if (rightIn > leftIn) breakStr = `${rightIn.toFixed(0)}" R-to-L`;
-                        else breakStr = `${leftIn.toFixed(0)}" L-to-R`;
+                        else if (aimOffsetIn >= 0) breakStr = `${maxBreakIn.toFixed(0)}" R-to-L`;
+                        else breakStr = `${maxBreakIn.toFixed(0)}" L-to-R`;
                     }
 
                     const thirds = [];
@@ -2354,7 +2473,7 @@
                     for (let t = 0; t < 3; t++) {
                         const f0 = t / 3, f1 = (t + 1) / 3;
                         const x0 = bx + dx * f0, z0 = bz + dz * f0, x1 = bx + dx * f1, z1 = bz + dz * f1;
-                        const dH = (getHeight(x1, z1) - getHeight(x0, z0)) * fpu * 12;
+                        const dH = (getRawHeight(x1, z1) - getRawHeight(x0, z0)) * fpu * 12;
                         const gradePct = (dH / Math.max((distFt / 3) * 12, 1)) * 100;
                         if (gradePct > 1.3) thirds.push('Uphill'); else if (gradePct < -1.3) thirds.push('Downhill'); else thirds.push('Level');
                         if (t === 2) {
@@ -2445,24 +2564,10 @@
                             fPos.setZ(i, Math.sin(t * 4.5 - fx * 3.8) * 0.08 * fx);
                         }
                         fPos.needsUpdate = true; flagGeo.computeVertexNormals();
-                    }
-                    if (flagGroup && targetPinPos) flagGroup.position.lerp(targetPinPos, 0.14);
-
-                    if (puttAnim.active && currentPuttPath.length > 1) {
-                        const totalSteps = currentPuttPath.length - 1;
-                        puttAnim.progress += dt * 36;
-                        if (puttAnim.progress >= totalSteps) {
-                            const last = currentPuttPath[totalSteps], ly = getHeight(last.x, last.z);
-                            ballMesh.position.set(last.x, ly + BALL_RADIUS * 0.35, last.z);
-                            if (ballShadowMesh) ballShadowMesh.position.set(last.x, ly + 0.025, last.z);
-                            puttAnim.active = false;
-                            puttAnim.resetTimer = setTimeout(() => { puttAnim.resetTimer = null; resetBallToStart(); }, 650);
-                        } else {
-                            const idx = Math.floor(puttAnim.progress), frac = puttAnim.progress - idx;
-                            const p0 = currentPuttPath[idx], p1 = currentPuttPath[idx + 1];
-                            const bx = p0.x + (p1.x - p0.x) * frac, bz = p0.z + (p1.z - p0.z) * frac, by = getHeight(bx, bz);
-                            ballMesh.position.set(bx, by + BALL_RADIUS, bz);
-                            if (ballShadowMesh) ballShadowMesh.position.set(bx, by + 0.025, bz);
+                        if (flagBackMesh && flagBackMesh.geometry) {
+                            flagBackMesh.geometry.attributes.position.copy(fPos);
+                            flagBackMesh.geometry.attributes.position.needsUpdate = true;
+                            flagBackMesh.geometry.computeVertexNormals();
                         }
                     }
 
