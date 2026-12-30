@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>3D Green Caddie (v5) — Universal Multi-Course Visualizer</title>
+    <title>Caddie Wampus v5.1 — 3D Green Visualizer &amp; Putt Planner</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Three.js r128 UMD -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
@@ -24,8 +24,13 @@
         }
         .font-club-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
 
-        #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
-        #canvas-container canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; cursor: grab; }
+        #canvas-container {
+            position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+        }
+        #canvas-container canvas {
+            display: block; width: 100%; height: 100%; outline: none;
+            touch-action: none; cursor: grab;
+        }
         #canvas-container canvas:active { cursor: grabbing; }
 
         #splash-screen {
@@ -35,7 +40,9 @@
             padding: 16px; overflow-y: auto;
             transition: opacity 0.3s ease, visibility 0.3s ease;
         }
-        #splash-screen.hidden-splash { opacity: 0; visibility: hidden; pointer-events: none; }
+        #splash-screen.hidden-splash {
+            opacity: 0; visibility: hidden; pointer-events: none;
+        }
 
         .top-bar, .action-bar { position: fixed; z-index: 1000; pointer-events: auto; }
         #controls-drawer, #putt-hud { position: fixed; z-index: 1001; pointer-events: auto; }
@@ -54,20 +61,28 @@
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
         }
         #controls-drawer {
-            top: 60px; left: 12px; width: 280px;
-            max-width: calc(100vw - 24px); max-height: calc(100vh - 150px); overflow-y: auto;
+            top: 60px; left: 12px; width: 268px; max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 150px); overflow-y: auto;
         }
-        #putt-hud { bottom: 96px; right: 16px; width: 244px; max-width: calc(100vw - 24px); }
-        .action-bar { bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 16px); }
-
+        #putt-hud {
+            bottom: 96px; right: 16px; width: 244px; max-width: calc(100vw - 24px);
+        }
+        .action-bar {
+            bottom: 16px; left: 50%; transform: translateX(-50%);
+            max-width: calc(100vw - 16px);
+        }
         #placement-toast, #webgl-fallback, #status-toast {
             position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
             z-index: 1010; pointer-events: none;
         }
+        #placement-toast {
+            top: auto;
+            bottom: 70px;
+        }
 
         #fullscreen-putt-modal, #scorecard-modal {
-            position: fixed; inset: 0; z-index: 2500; background: #07120c;
-            display: flex; flex-direction: column;
+            position: fixed; inset: 0; z-index: 2500;
+            background: #07120c; display: flex; flex-direction: column;
             opacity: 0; visibility: hidden; pointer-events: none;
             transition: opacity 0.2s ease, visibility 0.2s ease;
         }
@@ -78,15 +93,6 @@
         .drag-handle { cursor: grab; touch-action: none; }
         .drag-handle:active { cursor: grabbing; }
 
-        input[type="range"] {
-            -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
-            background: rgba(255, 255, 255, 0.18); border-radius: 999px; outline: none; cursor: pointer;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
-            border-radius: 50%; background: #34d399; border: 2px solid #ecfdf5;
-            cursor: pointer; box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
-        }
         .toggle-track { transition: background-color 0.2s ease; }
         .toggle-dot { transition: transform 0.2s ease; }
         .btn-active {
@@ -99,107 +105,107 @@
 </head>
 <body>
 
-    <!-- Hidden File Input for Loading any course_bundle.json -->
     <input id="bundle-file-input" type="file" accept=".json,application/json" class="hidden">
 
-    <!-- STARTUP SPLASH SCREEN -->
+    <!-- ===================================================================== -->
+    <!-- SPLASH SCREEN                                                         -->
+    <!-- ===================================================================== -->
     <div id="splash-screen">
         <div class="w-full max-w-xl rounded-2xl border border-[#c8b08a]/40 bg-[#0d261a]/95 shadow-2xl overflow-hidden">
             <div class="px-6 py-6 sm:px-8 sm:py-7 text-center space-y-4">
                 <div>
                     <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-2">
-                        Universal 3D Green Caddie &bull; v5 Bundle Engine
+                        Caddie Wampus &bull; v5.1
                     </div>
                     <h1 id="splash-course-name" class="font-club-serif text-3xl sm:text-4xl font-bold text-[#f3e5cc] tracking-wide">
                         3D Green Visualizer
                     </h1>
-                    <p id="splash-course-tagline" class="mt-1 text-sm sm:text-base text-emerald-300/90 font-medium">
-                        KML Outlines + USGS LiDAR Terrain
+                    <p id="splash-tagline" class="mt-1 text-sm sm:text-base text-emerald-300/90 font-medium">
+                        Load a course_bundle.json to get started
                     </p>
                 </div>
 
                 <!-- Multi-Course Selector Dropdown -->
-                <div id="course-select-wrap" class="hidden max-w-sm mx-auto text-left">
-                    <label for="splash-course-select" class="block text-[10px] font-semibold uppercase tracking-wider text-[#e5cfa8] mb-1">
+                <div id="splash-course-picker-wrap" class="hidden text-left max-w-sm mx-auto">
+                    <label for="splash-course-select" class="block text-[10px] font-bold uppercase tracking-wider text-emerald-300/80 mb-1">
                         Select Course
                     </label>
-                    <select id="splash-course-select" class="w-full px-3 py-2.5 rounded-xl text-sm font-semibold bg-black/40 border border-[#c8b08a]/45 text-white outline-none focus:border-emerald-400 cursor-pointer"></select>
+                    <select id="splash-course-select" class="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-[#c8b08a]/45 text-sm font-semibold text-white outline-none cursor-pointer">
+                    </select>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    <span id="splash-par-pill" class="hidden px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs sm:text-sm font-semibold text-[#f3e5cc]">Par --</span>
-                    <span id="splash-yards-pill" class="hidden px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs sm:text-sm font-semibold text-[#f3e5cc]">-- Yards</span>
-                    <span id="splash-bundle-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs sm:text-sm font-semibold text-amber-300">Checking course_bundle.json&hellip;</span>
+                <!-- Course Meta Pills -->
+                <div id="splash-meta-pills" class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <span id="splash-par-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs sm:text-sm font-semibold text-[#f3e5cc]">Par --</span>
+                    <span id="splash-yards-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs sm:text-sm font-semibold text-[#f3e5cc]">-- Yards</span>
+                    <span id="splash-holes-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-amber-400/40 text-xs sm:text-sm font-semibold text-amber-300">No Bundle Loaded</span>
                 </div>
 
+                <!-- Optional Address / Phone / URL -->
                 <div id="splash-contact-box" class="hidden rounded-xl bg-black/25 border border-white/10 px-4 py-3 space-y-1 text-xs sm:text-sm text-slate-200">
                     <p id="splash-address" class="text-slate-300"></p>
-                    <p id="splash-contact-links" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"></p>
+                    <p id="splash-links" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-0.5"></p>
                 </div>
 
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+                <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 pt-1">
                     <button id="btn-enter-app" type="button"
                         class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-950/60 border border-emerald-400/30 transition cursor-pointer">
                         Enter 3D Green Visualizer &rarr;
+                    </button>
+                    <button id="btn-open-scorecard" type="button"
+                        class="w-full sm:w-auto px-4 py-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        Scorecard
                     </button>
                     <button id="btn-splash-load-bundle" type="button"
                         class="w-full sm:w-auto px-4 py-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold text-xs sm:text-sm transition cursor-pointer">
                         Load course_bundle.json&hellip;
                     </button>
                 </div>
-
-                <p class="text-[11px] text-slate-400 pt-1">
-                    100% KML + LiDAR Driven &bull; No Analytic Fallback Code
-                </p>
             </div>
         </div>
     </div>
 
-    <!-- 3D WebGL Viewport Container -->
+    <!-- 3D WebGL Viewport -->
     <div id="canvas-container"></div>
 
-    <!-- WebGL Fallback Banner -->
+    <!-- Fallback / Status / Placement Toasts -->
     <div id="webgl-fallback" class="hidden">
         <div class="glass-panel px-4 py-2 rounded-xl text-xs font-medium text-amber-300 border border-amber-400/40 shadow-lg">
             3D WebGL viewport unavailable in this browser context.
         </div>
     </div>
-
-    <!-- Transient Status Toast -->
     <div id="status-toast" class="hidden">
         <div class="glass-panel px-4 py-1.5 rounded-full text-xs font-semibold text-sky-300 border border-sky-400/45 shadow-lg whitespace-nowrap">
             <span id="status-toast-text">Loaded</span>
         </div>
     </div>
+    <div id="placement-toast" class="hidden">
+        <div class="glass-panel px-4 py-1.5 rounded-full text-xs font-medium text-emerald-300 border border-emerald-400/40 shadow-lg whitespace-nowrap flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="placement-toast-text">Click or tap on the green to place the Pin</span>
+        </div>
+    </div>
 
-    <!-- 1. DOCKED FULL-WIDTH TOP HEADER BAR -->
+    <!-- 1. TOP BAR -->
     <header id="top-bar" class="top-bar ui-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2">
         <div class="flex items-center gap-1.5 sm:gap-2">
-            <button id="btn-show-splash" type="button" class="w-8 h-8 rounded-xl bg-white/10 border border-[#c8b08a]/35 hover:bg-white/20 text-[#f3e5cc] text-sm font-bold flex items-center justify-center transition cursor-pointer shrink-0" title="Course Info &amp; Switcher" aria-label="Course Info">
+            <button id="btn-show-splash" type="button" class="w-8 h-8 rounded-xl bg-white/10 border border-[#c8b08a]/35 hover:bg-white/20 text-[#f3e5cc] text-sm font-bold flex items-center justify-center transition cursor-pointer shrink-0" title="Course Info &amp; Splash Screen" aria-label="Course Info">
                 &#9432;
             </button>
-
             <button id="btn-toggle-controls" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 text-emerald-200 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <span>Controls</span>
                 <span id="controls-caret" class="text-[11px] leading-none">&#9662;</span>
             </button>
-
             <div class="flex items-center gap-1">
-                <button id="btn-prev-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Previous Hole" aria-label="Previous Hole">
-                    &#9664;
-                </button>
-                <select id="hole-select" aria-label="Select Hole" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 border border-white/15 hover:bg-white/15 text-white outline-none cursor-pointer"></select>
-                <button id="btn-next-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Next Hole" aria-label="Next Hole">
-                    &#9654;
-                </button>
+                <button id="btn-prev-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Previous Hole" aria-label="Previous Hole">&#9664;</button>
+                <select id="hole-select" aria-label="Select Hole" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 border border-white/15 hover:bg-white/15 text-white outline-none cursor-pointer">
+                    <option value="0">No Holes</option>
+                </select>
+                <button id="btn-next-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Next Hole" aria-label="Next Hole">&#9654;</button>
             </div>
-
             <span id="top-course-badge" class="hidden lg:inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sky-500/15 border border-sky-400/35 text-sky-200 whitespace-nowrap">
                 v5 Bundle
             </span>
-            <button id="btn-open-scorecard" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-amber-500/15 border border-amber-400/40 hover:bg-amber-500/25 text-amber-200 transition whitespace-nowrap cursor-pointer">
-                Scorecard
-            </button>
         </div>
 
         <div class="flex items-center gap-1.5">
@@ -210,65 +216,49 @@
                 <button type="button" data-pin="3" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">3</button>
                 <button type="button" data-pin="4" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">4</button>
             </div>
-            <button id="btn-reset-pin" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">
-                Reset Pin
-            </button>
+            <button id="btn-reset-pin" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Reset Pin</button>
         </div>
 
         <div class="flex items-center gap-1.5">
             <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">STIMP:</span>
-            <button id="btn-stimp-down" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer" aria-label="Decrease Stimp">&minus;</button>
+            <button id="btn-stimp-down" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">&minus;</button>
             <span id="top-stimp-val" class="text-xs font-semibold text-emerald-300 tabular-nums w-9 text-center">10.5</span>
-            <button id="btn-stimp-up" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer" aria-label="Increase Stimp">+</button>
+            <button id="btn-stimp-up" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">+</button>
         </div>
     </header>
-
-    <!-- Placement Mode Toast -->
-    <div id="placement-toast" class="hidden">
-        <div class="glass-panel px-4 py-1.5 rounded-full text-xs font-medium text-emerald-300 border border-emerald-400/40 shadow-lg whitespace-nowrap flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="placement-toast-text">Click or tap on the green to place the Pin</span>
-        </div>
-    </div>
 
     <!-- 2. COLLAPSIBLE CONTROLS DRAWER -->
     <aside id="controls-drawer" class="hidden ui-panel">
         <div class="glass-panel rounded-2xl overflow-hidden">
             <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10">
                 <div class="flex items-center gap-2 min-w-0">
-                    <div id="drawer-hole-badge" class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold text-xs shrink-0">1</div>
+                    <div id="drawer-hole-badge" class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold text-xs shrink-0">-</div>
                     <div class="min-w-0">
-                        <h2 id="drawer-hole-title" class="text-xs font-semibold text-white leading-tight truncate">Hole 1 Controls</h2>
-                        <p class="text-[10px] text-slate-400 leading-tight">Bundle, Scale &amp; Layers</p>
+                        <h2 id="drawer-hole-title" class="text-xs font-semibold text-white leading-tight truncate">Controls</h2>
+                        <p class="text-[10px] text-slate-400 leading-tight">Caddie Wampus v5.1</p>
                     </div>
                 </div>
                 <button id="btn-close-drawer" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center justify-center transition cursor-pointer shrink-0">&#9652;</button>
             </div>
 
             <div class="p-3.5 space-y-3.5">
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Course Bundle</span>
-                        <span id="bundle-status-badge" class="text-[10px] font-semibold text-amber-300">Not Loaded</span>
-                    </div>
-                    <button id="btn-drawer-load-bundle" type="button" class="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 transition cursor-pointer">
-                        Load course_bundle.json&hellip;
-                    </button>
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Course Bundle</span>
+                    <span id="bundle-status-badge" class="text-[10px] font-semibold text-amber-300">Not Loaded</span>
                 </div>
 
-                <!-- Visual-Only Slope Exaggeration -->
+                <!-- Visual-Only Slope Exaggeration (1x / 2x / 3x) -->
                 <div class="pt-2.5 border-t border-white/10">
-                    <div class="flex items-center justify-between mb-1">
+                    <div class="flex items-center justify-between mb-1.5">
                         <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Slope Exaggeration</span>
-                        <span id="scale-val" class="text-xs font-semibold text-emerald-300 tabular-nums">1.00x</span>
+                        <span id="scale-val" class="text-xs font-semibold text-emerald-300 tabular-nums">1x</span>
                     </div>
-                    <input id="slider-scale" type="range" min="0.25" max="2.50" step="0.05" value="1.00">
-                    <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-                        <span>0.25x</span>
-                        <span>1.00x (True LiDAR)</span>
-                        <span>2.50x</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-scale="1" class="slope-btn btn-active px-2 py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">1x</button>
+                        <button type="button" data-scale="2" class="slope-btn px-2 py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">2x</button>
+                        <button type="button" data-scale="3" class="slope-btn px-2 py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">3x</button>
                     </div>
-                    <p class="text-[10px] text-slate-500 mt-1">Visual only — does not affect putt physics.</p>
+                    <p class="text-[10px] text-slate-500 mt-1.5">Visual only &mdash; does not affect putt physics.</p>
                 </div>
 
                 <!-- Dimensions -->
@@ -283,7 +273,7 @@
                     </div>
                 </div>
 
-                <!-- Heatmap Toggle -->
+                <!-- Elevation Heatmap -->
                 <div class="pt-2 border-t border-white/10">
                     <label class="flex items-center justify-between cursor-pointer py-0.5">
                         <span class="text-xs font-medium text-slate-200">Elevation Heatmap</span>
@@ -312,68 +302,45 @@
                     <button id="btn-hud-fullscreen" type="button" class="w-6 h-6 rounded-md bg-[#7a0b3a]/85 hover:bg-[#99154c] border border-rose-300/35 text-white font-bold text-xs leading-none flex items-center justify-center transition cursor-pointer">&#10530;</button>
                 </div>
             </div>
-
             <div id="hud-mini" class="px-3 py-2 text-xs text-slate-200 flex items-center justify-between gap-2">
                 <span id="hud-mini-dist" class="font-semibold text-white tabular-nums">-- ft</span>
                 <span id="hud-mini-break" class="font-semibold text-yellow-300 tabular-nums truncate">--</span>
             </div>
-
             <div id="hud-body" class="hidden px-3.5 py-2.5 space-y-1.5 text-xs">
-                <div class="flex justify-between gap-2">
-                    <span class="text-slate-400">Distance</span>
-                    <span id="hud-dist" class="font-semibold text-white tabular-nums">-- ft</span>
-                </div>
-                <div class="flex justify-between gap-2">
-                    <span class="text-slate-400">Plays Like</span>
-                    <span id="hud-plays" class="font-semibold text-emerald-300 tabular-nums">-- ft</span>
-                </div>
-                <div class="flex justify-between gap-2">
-                    <span class="text-slate-400">Elevation</span>
-                    <span id="hud-elev" class="font-semibold text-white tabular-nums">--</span>
-                </div>
-                <div class="flex justify-between gap-2">
-                    <span class="text-slate-400">Break</span>
-                    <span id="hud-break" class="font-semibold text-yellow-300 tabular-nums text-right">--</span>
-                </div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Distance</span><span id="hud-dist" class="font-semibold text-white tabular-nums">-- ft</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Plays Like</span><span id="hud-plays" class="font-semibold text-emerald-300 tabular-nums">-- ft</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Elevation</span><span id="hud-elev" class="font-semibold text-white tabular-nums">--</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Break</span><span id="hud-break" class="font-semibold text-yellow-300 tabular-nums text-right">--</span></div>
             </div>
         </div>
     </section>
 
     <!-- 4. FULL-SCREEN CADDIE PUTT READOUT -->
     <div id="fullscreen-putt-modal" class="ui-panel">
-        <div class="px-3.5 py-3 bg-[#09120e] border-b border-white/10 shrink-0 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-3 h-3 rounded-full bg-[#ff6600] shadow-[0_0_8px_#ff6600] shrink-0"></span>
-                    <div class="min-w-0">
-                        <div id="fs-context-line" class="text-sm sm:text-base font-bold text-white tracking-tight truncate">
-                            Hole 1 &bull; Stimp 10.5 &bull; Pin Q1
-                        </div>
-                        <div id="fs-meta-line" class="text-[10px] sm:text-xs font-medium text-emerald-300/85 truncate">
-                            Course &bull; Dec 30, 2026 &bull; v5.1 (2026-12-30)
-                        </div>
+        <div class="px-3.5 py-3 bg-[#09120e] border-b border-white/10 shrink-0 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-[#ff6600] shadow-[0_0_8px_#ff6600] shrink-0"></span>
+                        <span id="fs-context-line" class="text-sm sm:text-base font-bold text-white tracking-tight truncate">Hole -- &bull; Stimp 10.5 &bull; Pin Q1</span>
+                    </div>
+                    <div id="fs-meta-stamp" class="text-[11px] sm:text-xs text-emerald-300/80 pl-5 truncate">
+                        Caddie Wampus &bull; v5.1 (2026-12-30)
                     </div>
                 </div>
-                <button id="btn-fs-share" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/45 hover:bg-emerald-500/30 text-xs font-semibold text-emerald-200 transition whitespace-nowrap cursor-pointer shrink-0">
+                <button id="btn-share-snapshot" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 text-xs font-semibold text-emerald-200 transition cursor-pointer shrink-0">
                     &#8599; Share
                 </button>
             </div>
             <div class="flex items-center gap-2">
-                <button id="btn-fs-mini" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 transition cursor-pointer">
-                    &minus; Mini
-                </button>
-                <button id="btn-fs-card" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 transition cursor-pointer">
-                    &#9713; Card
-                </button>
-                <button id="btn-fs-back" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white transition cursor-pointer">
-                    &#10005; Back to 3D
-                </button>
+                <button id="btn-fs-mini" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 transition cursor-pointer">&minus; Mini</button>
+                <button id="btn-fs-card" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 transition cursor-pointer">&#9713; Card</button>
+                <button id="btn-fs-back" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white transition cursor-pointer">&#10005; Back to 3D</button>
             </div>
         </div>
 
-        <!-- Side-by-Side Split Body -->
         <div class="flex-1 flex flex-row gap-2.5 sm:gap-4 p-2.5 sm:p-4 min-h-0 overflow-hidden">
-            <!-- LEFT 1/3: 2D Behind-The-Ball Canvas -->
+            <!-- Left: 2D Putt Line Visualizer -->
             <div class="w-[36%] sm:w-[34%] max-w-[340px] flex flex-col rounded-2xl border border-emerald-400/20 bg-[#0b2316] overflow-hidden min-h-0">
                 <div class="px-2.5 py-2 bg-black/25 border-b border-white/10 flex items-center justify-between gap-1.5 shrink-0">
                     <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-200 truncate">Putt Line</span>
@@ -390,101 +357,80 @@
                 </div>
             </div>
 
-            <!-- Right 2/3: Upper Row (4 Compact Stats + Hole Map) & Caddie's Read -->
+            <!-- Right: Upper (4 Stat Boxes + Hole Map) + Lower (Caddie's Read) -->
             <div class="flex-1 flex flex-col gap-2.5 sm:gap-3.5 min-w-0 min-h-0 overflow-y-auto pr-0.5">
-                <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 shrink-0 items-stretch">
-                    <div class="flex-1 grid grid-cols-2 gap-2 sm:gap-2.5 min-w-0">
-                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-2.5 sm:p-3">
-                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Distance</div>
-                            <div id="fs-dist" class="mt-0.5 text-lg sm:text-2xl font-extrabold text-white tabular-nums leading-tight">-- ft</div>
-                            <div id="fs-dist-sub" class="mt-0.5 text-[10px] sm:text-[11px] text-slate-400">Straight line</div>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3 shrink-0">
+                    <div class="md:col-span-8 grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3">
+                            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Distance</div>
+                            <div id="fs-dist" class="mt-0.5 text-xl sm:text-2xl font-extrabold text-white tabular-nums leading-tight">-- ft</div>
+                            <div class="mt-0.5 text-[10px] sm:text-xs text-slate-400">Straight line</div>
                         </div>
-
-                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-2.5 sm:p-3">
-                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Plays Like</div>
-                            <div id="fs-plays" class="mt-0.5 text-lg sm:text-2xl font-extrabold text-emerald-400 tabular-nums leading-tight">-- ft</div>
-                            <div id="fs-plays-sub" class="mt-0.5 text-[10px] sm:text-[11px] text-emerald-300/80">100% pace</div>
+                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3">
+                            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Plays Like</div>
+                            <div id="fs-plays" class="mt-0.5 text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums leading-tight">-- ft</div>
+                            <div id="fs-plays-sub" class="mt-0.5 text-[10px] sm:text-xs text-emerald-300/80">100% pace</div>
                         </div>
-
-                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-2.5 sm:p-3">
-                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Elevation</div>
-                            <div id="fs-elev" class="mt-0.5 text-lg sm:text-2xl font-extrabold text-sky-400 tabular-nums leading-tight">Flat</div>
-                            <div id="fs-elev-sub" class="mt-0.5 text-[10px] sm:text-[11px] text-slate-400">Level</div>
+                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3">
+                            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Elevation</div>
+                            <div id="fs-elev" class="mt-0.5 text-xl sm:text-2xl font-extrabold text-sky-400 tabular-nums leading-tight">Flat</div>
+                            <div id="fs-elev-sub" class="mt-0.5 text-[10px] sm:text-xs text-slate-400">Level</div>
                         </div>
-
-                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-2.5 sm:p-3">
-                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Break</div>
-                            <div id="fs-break" class="mt-0.5 text-lg sm:text-2xl font-extrabold text-amber-300 tabular-nums leading-tight">Straight</div>
-                            <div id="fs-break-sub" class="mt-0.5 text-[10px] sm:text-[11px] text-amber-200/80">0.0 cups</div>
+                        <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3">
+                            <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Break</div>
+                            <div id="fs-break" class="mt-0.5 text-xl sm:text-2xl font-extrabold text-amber-300 tabular-nums leading-tight">Straight</div>
+                            <div id="fs-break-sub" class="mt-0.5 text-[10px] sm:text-xs text-amber-200/80">0.0 cups</div>
                         </div>
                     </div>
 
-                    <!-- Mini Top-Down Hole Map (Upper Right next to 4 stats) -->
-                    <div class="w-full sm:w-[164px] md:w-[184px] h-[142px] sm:h-auto min-h-[132px] shrink-0 rounded-2xl border border-emerald-400/25 bg-[#092214] overflow-hidden flex flex-col">
-                        <div class="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 bg-black/30 border-b border-white/10 text-center">Hole Map</div>
-                        <div id="hole-mini-map-wrap" class="flex-1 relative min-h-0">
-                            <canvas id="hole-mini-map-canvas" class="w-full h-full block"></canvas>
+                    <!-- Mini Top-Down Hole Map (Upper Right) -->
+                    <div class="md:col-span-4 rounded-2xl bg-[#0b2316] border border-emerald-400/20 overflow-hidden flex flex-col min-h-[150px]">
+                        <div class="px-2.5 py-1.5 bg-black/25 border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-emerald-300 text-center">
+                            Hole Map
+                        </div>
+                        <div id="mini-hole-map-wrap" class="flex-1 relative min-h-[120px] bg-[#102d1d]">
+                            <canvas id="mini-hole-map-canvas" class="w-full h-full block"></canvas>
                         </div>
                     </div>
                 </div>
 
                 <!-- Caddie's Read -->
-                <div class="flex-1 rounded-2xl bg-gradient-to-b from-[#112217] to-[#0a160f] border border-emerald-400/20 p-3.5 sm:p-5 flex flex-col gap-2.5 min-h-[150px]">
-                    <div class="flex items-start justify-between gap-2 pb-2 border-b border-white/10 shrink-0">
+                <div class="flex-1 rounded-2xl bg-gradient-to-b from-[#112217] to-[#0a160f] border border-emerald-400/20 p-3.5 sm:p-5 flex flex-col min-h-[150px]">
+                    <div class="flex items-start justify-between gap-2 pb-2 mb-2.5 border-b border-white/10 shrink-0">
                         <span class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#e5cfa8]">Caddie&rsquo;s Read</span>
                         <span id="fs-caddie-aim-short" class="text-xs sm:text-sm font-bold text-amber-300 text-right">Center Cup</span>
                     </div>
-                    <p id="fs-caddie-text" class="flex-1 text-base sm:text-lg font-medium text-white leading-relaxed">
-                        Load a course_bundle.json file to read putts.
+                    <p id="fs-caddie-text" class="text-base sm:text-lg font-medium text-white leading-relaxed">
+                        Aim center cup. This is a normal speed putt.
                     </p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- SCORECARD VIEWER MODAL -->
+    <!-- 5. SCORECARD VIEWER MODAL -->
     <div id="scorecard-modal" class="ui-panel">
-        <div class="px-4 py-3 bg-[#09120e] border-b border-white/10 flex items-center justify-between shrink-0">
-            <span id="scorecard-modal-title" class="text-sm sm:text-base font-bold text-white">Course Scorecard</span>
-            <button id="btn-close-scorecard" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer">&#10005; Close</button>
+        <div class="px-4 py-3 bg-[#09120e] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+            <h2 id="scorecard-modal-title" class="text-sm sm:text-base font-bold text-[#f3e5cc]">Course Scorecard</h2>
+            <button id="btn-close-scorecard" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white transition cursor-pointer">&#10005; Close</button>
         </div>
-        <div id="scorecard-body" class="flex-1 overflow-y-auto p-4 space-y-4">
-            <div id="scorecard-empty" class="text-center text-sm text-slate-300 py-10 max-w-md mx-auto">
-                No scorecard image URLs are configured in this course&rsquo;s <code>meta.json</code> yet. Add <code>"scorecardFrontUrl"</code> and <code>"scorecardBackUrl"</code> and rebuild <code>course_bundle.json</code>.
-            </div>
-            <div id="scorecard-images" class="hidden space-y-4 max-w-5xl mx-auto">
-                <div id="sc-front-wrap" class="rounded-2xl overflow-hidden border border-white/15 bg-black/40">
-                    <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#e5cfa8] bg-black/40">Front</div>
-                    <img id="sc-front-img" alt="Front Scorecard" class="w-full h-auto block">
-                </div>
-                <div id="sc-back-wrap" class="rounded-2xl overflow-hidden border border-white/15 bg-black/40">
-                    <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#e5cfa8] bg-black/40">Back</div>
-                    <img id="sc-back-img" alt="Back Scorecard" class="w-full h-auto block">
-                </div>
-            </div>
+        <div id="scorecard-body" class="flex-1 overflow-y-auto p-4 space-y-4 flex flex-col items-center">
+            <p class="text-sm text-slate-300">No scorecard image links configured in course metadata.</p>
         </div>
     </div>
 
-    <!-- 5. ALWAYS-VISIBLE BOTTOM-CENTER ACTION PILL BAR -->
+    <!-- 6. BOTTOM ACTION BAR -->
     <nav id="action-bar" class="action-bar ui-panel">
         <div class="glass-panel rounded-full p-1.5 flex items-center gap-1 overflow-x-auto">
-            <button type="button" data-mode="orbit" class="mode-btn btn-active px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">
-                Orbit
-            </button>
-            <button type="button" data-mode="pin" class="mode-btn px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">
-                Place Pin
-            </button>
-            <button type="button" data-mode="ball" class="mode-btn px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">
-                Place Ball
-            </button>
+            <button type="button" data-mode="orbit" class="mode-btn btn-active px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Orbit</button>
+            <button type="button" data-mode="pin" class="mode-btn px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Place Pin</button>
+            <button type="button" data-mode="ball" class="mode-btn px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Place Ball</button>
             <div class="w-px h-5 bg-white/15 mx-0.5 shrink-0"></div>
             <button id="btn-animate-putt" type="button" class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 active:scale-[0.97] text-slate-950 transition whitespace-nowrap flex items-center gap-1 cursor-pointer">
                 <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
                 Animate Putt
             </button>
-            <button id="btn-behind-ball" type="button" class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">
-                Behind Ball
-            </button>
+            <button id="btn-behind-ball" type="button" class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Behind Ball</button>
         </div>
     </nav>
 
@@ -492,30 +438,70 @@
         (function () {
             'use strict';
 
-            // =========================================================================
-            // 1. MATH & POLYGON SDF UTILITIES (CHAIKIN SMOOTHED)
-            // =========================================================================
+            const APP_VERSION = 'v5.1 (2026-12-30)';
+            const BUNDLE_CACHE_KEY = 'course_caddie_v5_bundle';
+            const TEX_SIZE = 768;
+            const SDF_N = 256;
+            const SEG_X = 128;
+            const SEG_Z = 148;
+            const BALL_RADIUS = 0.13;
+
+            const state = {
+                holeIdx: 0,
+                dailyPin: 1,
+                stimp: 10.5,
+                slopeScale: 1, // Visual-only: 1, 2, or 3
+                showHeatmap: false,
+                mode: 'orbit',
+                hudMode: 'mini',
+                drawerOpen: false,
+                pinPos: { x: 0, z: 0 },
+                ballPos: { x: 0, z: 0 }
+            };
+
+            const courseStore = {
+                loaded: false,
+                courses: {},
+                courseIds: [],
+                activeCourseId: null,
+                meta: null,
+                holes: []
+            };
+
+            let slabBounds = {
+                minX: -11, maxX: 11, minZ: -13, maxZ: 13,
+                w: 22, d: 26, cx: 0, cz: 0,
+                fitMinX: -7.5, fitMaxX: 7.5, fitMinZ: -8.5, fitMaxZ: 8.5
+            };
+
             function smoothstep(edge0, edge1, x) {
                 const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
                 return t * t * (3 - 2 * t);
             }
-
             function noise2D(px, py) {
                 const n = Math.sin(px * 12.9898 + py * 78.233) * 43758.5453;
                 return n - Math.floor(n);
             }
+            function getTodayLabel() {
+                try {
+                    return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                } catch (_) {
+                    return '2026-12-30';
+                }
+            }
 
+            // =========================================================================
+            // 1. POLYGON SMOOTHING & SIGNED DISTANCE
+            // =========================================================================
             function smoothClosedPolygon(pts, iterations) {
                 if (!pts || pts.length < 3) return pts;
                 let cur = pts;
-                const iters = iterations || 3;
-                for (let it = 0; it < iters; it++) {
+                for (let it = 0; it < (iterations || 3); it++) {
                     if (cur.length >= 160) break;
                     const n = cur.length;
                     const next = new Array(n * 2);
                     for (let i = 0; i < n; i++) {
-                        const p0 = cur[i];
-                        const p1 = cur[(i + 1) % n];
+                        const p0 = cur[i], p1 = cur[(i + 1) % n];
                         next[i * 2] = [0.75 * p0[0] + 0.25 * p1[0], 0.75 * p0[1] + 0.25 * p1[1]];
                         next[i * 2 + 1] = [0.25 * p0[0] + 0.75 * p1[0], 0.25 * p0[1] + 0.75 * p1[1]];
                     }
@@ -526,22 +512,17 @@
 
             function buildPolyObj(rawPts) {
                 const cleaned = [];
-                for (let i = 0; i < (rawPts || []).length; i++) {
+                for (let i = 0; i < rawPts.length; i++) {
                     const p = rawPts[i];
                     if (!Array.isArray(p) || p.length < 2) continue;
                     const x = Number(p[0]), z = Number(p[1]);
                     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-                    if (cleaned.length > 0) {
-                        const prev = cleaned[cleaned.length - 1];
-                        if (Math.hypot(x - prev[0], z - prev[1]) < 1e-5) continue;
-                    }
+                    if (cleaned.length > 0 && Math.hypot(x - cleaned[cleaned.length - 1][0], z - cleaned[cleaned.length - 1][1]) < 1e-5) continue;
                     cleaned.push([x, z]);
                 }
-                if (cleaned.length > 3) {
-                    const f = cleaned[0], l = cleaned[cleaned.length - 1];
-                    if (Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-5) cleaned.pop();
+                if (cleaned.length > 3 && Math.hypot(cleaned[0][0] - cleaned[cleaned.length - 1][0], cleaned[0][1] - cleaned[cleaned.length - 1][1]) < 1e-5) {
+                    cleaned.pop();
                 }
-
                 const pts = smoothClosedPolygon(cleaned, 3);
                 const n = pts.length;
                 let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -563,7 +544,6 @@
                     const len2 = dx * dx + dz * dz;
                     invLen2[i] = len2 > 1e-12 ? (1.0 / len2) : 0.0;
                 }
-
                 const cx = Math.abs(area2) > 1e-6 ? cAreaX / (3.0 * area2) : (n > 0 ? sumX / n : 0);
                 const cz = Math.abs(area2) > 1e-6 ? cAreaZ / (3.0 * area2) : (n > 0 ? sumZ / n : 0);
                 return { pts, n, minX, maxX, minZ, maxZ, cx, cz, ax, az, bz, ex, ez, invLen2 };
@@ -572,11 +552,9 @@
             function evalPolySDF(x, z, poly, earlyMargin) {
                 if (!poly || poly.n < 3) return 99.0;
                 if (earlyMargin > 0) {
-                    let ox = 0.0, oz = 0.0;
-                    if (x < poly.minX) ox = poly.minX - x;
-                    else if (x > poly.maxX) ox = x - poly.maxX;
-                    if (z < poly.minZ) oz = poly.minZ - z;
-                    else if (z > poly.maxZ) oz = z - poly.maxZ;
+                    let ox = 0, oz = 0;
+                    if (x < poly.minX) ox = poly.minX - x; else if (x > poly.maxX) ox = x - poly.maxX;
+                    if (z < poly.minZ) oz = poly.minZ - z; else if (z > poly.maxZ) oz = z - poly.maxZ;
                     if (ox > earlyMargin || oz > earlyMargin) return Math.hypot(ox, oz);
                     if (ox > 0 || oz > 0) {
                         const bd = Math.hypot(ox, oz);
@@ -589,7 +567,7 @@
                     const x0 = ax[i], z0 = az[i], dx = ex[i], dz = ez[i];
                     const wx = x - x0, wz = z - z0;
                     let t = (wx * dx + wz * dz) * invLen2[i];
-                    if (t < 0.0) t = 0.0; else if (t > 1.0) t = 1.0;
+                    if (t < 0) t = 0; else if (t > 1) t = 1;
                     const px = wx - dx * t, pz = wz - dz * t;
                     const d2 = px * px + pz * pz;
                     if (d2 < minD2) minD2 = d2;
@@ -601,100 +579,131 @@
             }
 
             // =========================================================================
-            // 2. MULTI-COURSE BUNDLE STORE
+            // 2. MULTI-COURSE BUNDLE LOADER
             // =========================================================================
-            const BUNDLE_CACHE_KEY = 'green_caddie_v5_bundle';
-            const courseCatalog = {}; // courseId -> { meta, holes: [...] }
-            let activeCourseId = null;
-
-            const courseStore = {
-                loaded: false,
-                meta: {},
-                holes: []
-            };
-
-            function parseSingleCourse(courseMeta, holesMap) {
-                const keys = Object.keys(holesMap || {}).sort((a, b) => Number(a) - Number(b));
+            function normalizeCourseEntry(rawCourse, rawHolesObj) {
                 const holes = [];
-                keys.forEach(k => {
-                    const h = holesMap[k];
+                Object.keys(rawHolesObj || {}).forEach(k => {
+                    const h = rawHolesObj[k];
                     if (!h || !Array.isArray(h.gridWorld) || !Array.isArray(h.greenPoly)) return;
-                    const greenObj = buildPolyObj(h.greenPoly);
-                    const bunkerObjs = (h.bunkerPolys || []).filter(b => Array.isArray(b) && b.length >= 3).map(buildPolyObj);
+                    const num = parseInt(h.hole || k, 10);
+                    const gPoly = buildPolyObj(h.greenPoly);
+                    const bPolys = Array.isArray(h.bunkerPolys) ? h.bunkerPolys.filter(b => Array.isArray(b) && b.length >= 3).map(buildPolyObj) : [];
                     holes.push({
-                        number: Number(h.hole || k),
-                        name: h.name || `Hole ${h.hole || k}`,
+                        number: num,
+                        name: h.name || `Hole ${num}`,
                         feetPerUnit: Number(h.feetPerUnit) || 6.0,
-                        metrics: h.metrics || { depthYds: 30, widthYds: 20 },
+                        metrics: h.metrics || { depthYds: 0, widthYds: 0 },
                         slabBounds: h.slabBounds || { minX: -11, maxX: 11, minZ: -13, maxZ: 13, w: 22, d: 26, cx: 0, cz: 0 },
-                        nx: Number(h.nx) || 48,
-                        nz: Number(h.nz) || 56,
+                        nx: h.nx || 48,
+                        nz: h.nz || 56,
                         grid: new Float32Array(h.gridWorld),
-                        greenPoly: greenObj,
-                        bunkerPolys: bunkerObjs,
+                        greenPoly: gPoly,
+                        bunkerPolys: bPolys,
                         dividerLines: Array.isArray(h.dividerLines) ? h.dividerLines : [],
-                        quadrants: h.quadrants || {
-                            1: { x: greenObj.cx, z: greenObj.cz },
-                            2: { x: greenObj.cx, z: greenObj.cz },
-                            3: { x: greenObj.cx, z: greenObj.cz },
-                            4: { x: greenObj.cx, z: greenObj.cz }
-                        },
-                        defaultBallPos: h.defaultBallPos || { x: greenObj.cx, z: greenObj.cz }
+                        quadrants: h.quadrants || {},
+                        defaultBallPos: h.defaultBallPos || { x: gPoly.cx, z: gPoly.cz }
                     });
                 });
-                return { meta: courseMeta || { name: 'Course' }, holes };
+                holes.sort((a, b) => a.number - b.number);
+                return { meta: rawCourse || { name: 'Golf Course' }, holes };
             }
 
             function normalizeBundle(payload) {
-                if (!payload || typeof payload !== 'object') {
-                    throw new Error('Invalid JSON bundle.');
-                }
-                const nextCatalog = {};
+                if (!payload || typeof payload !== 'object') throw new Error('Invalid JSON bundle.');
+                const coursesMap = {};
                 if (payload.courses && typeof payload.courses === 'object') {
                     Object.keys(payload.courses).forEach(cid => {
-                        const cEntry = payload.courses[cid];
-                        if (cEntry && cEntry.holes) {
-                            const parsed = parseSingleCourse(cEntry.course, cEntry.holes);
-                            if (parsed.holes.length > 0) nextCatalog[cid] = parsed;
+                        const entry = payload.courses[cid];
+                        if (entry && entry.holes) {
+                            const norm = normalizeCourseEntry(entry.course, entry.holes);
+                            if (norm.holes.length > 0) coursesMap[cid] = norm;
                         }
                     });
                 } else if (payload.holes && typeof payload.holes === 'object') {
-                    const name = (payload.course && payload.course.name) || 'Course';
-                    const cid = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'course_1';
-                    const parsed = parseSingleCourse(payload.course, payload.holes);
-                    if (parsed.holes.length > 0) nextCatalog[cid] = parsed;
+                    const norm = normalizeCourseEntry(payload.course, payload.holes);
+                    if (norm.holes.length > 0) coursesMap['default'] = norm;
                 }
-                const ids = Object.keys(nextCatalog);
-                if (ids.length === 0) throw new Error('No valid holes found in course_bundle.json.');
-                return { catalog: nextCatalog, firstId: ids[0] };
+                const ids = Object.keys(coursesMap);
+                if (ids.length === 0) throw new Error('No playable holes found in course_bundle.json.');
+                return { courses: coursesMap, courseIds: ids };
             }
 
-            function activateCourse(courseId) {
-                const entry = courseCatalog[courseId];
-                if (!entry) return false;
-                activeCourseId = courseId;
+            function activateCourse(courseId, persistPayload) {
+                const entry = courseStore.courses[courseId];
+                if (!entry) return;
+                courseStore.activeCourseId = courseId;
                 courseStore.meta = entry.meta;
                 courseStore.holes = entry.holes;
-                courseStore.loaded = entry.holes.length > 0;
+                courseStore.loaded = true;
                 state.holeIdx = 0;
-                if (typeof syncCourseUI === 'function') syncCourseUI();
+                syncCourseUI();
                 if (threeReady) safeLoadHole(0);
-                return true;
+                if (persistPayload) {
+                    try { localStorage.setItem(BUNDLE_CACHE_KEY, JSON.stringify(persistPayload)); } catch (_) {}
+                }
             }
 
-            function ingestBundlePayload(payload, persist) {
-                const { catalog, firstId } = normalizeBundle(payload);
-                Object.keys(courseCatalog).forEach(k => delete courseCatalog[k]);
-                Object.assign(courseCatalog, catalog);
-                activateCourse(firstId);
-                if (persist) {
-                    try { localStorage.setItem(BUNDLE_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
+            function currentHole() {
+                return courseStore.holes[state.holeIdx] || null;
+            }
+
+            function getFeetPerUnit() {
+                const h = currentHole();
+                return h ? h.feetPerUnit : 6.0;
+            }
+
+            function getGreenSDF(hole, x, z, margin) {
+                return hole && hole.greenPoly ? evalPolySDF(x, z, hole.greenPoly, margin || 0) : 99.0;
+            }
+
+            function getBunkerSDF(hole, x, z) {
+                if (!hole || !hole.bunkerPolys) return 99.0;
+                let minD = 99.0;
+                for (let i = 0; i < hole.bunkerPolys.length; i++) {
+                    const d = evalPolySDF(x, z, hole.bunkerPolys[i], 2.0);
+                    if (d < minD) minD = d;
                 }
-                return Object.keys(courseCatalog).length;
+                return minD;
+            }
+
+            function getRawHeight(x, z) {
+                const h = currentHole();
+                if (!h) return 0;
+                const b = h.slabBounds;
+                const nx = h.nx, nz = h.nz;
+                const u = Math.max(0, Math.min(nx - 1, ((x - b.minX) / b.w) * (nx - 1)));
+                const v = Math.max(0, Math.min(nz - 1, ((z - b.minZ) / b.d) * (nz - 1)));
+                const c0 = Math.floor(u), c1 = Math.min(nx - 1, c0 + 1);
+                const r0 = Math.floor(v), r1 = Math.min(nz - 1, r0 + 1);
+                const fu = u - c0, fv = v - r0;
+                const g = h.grid;
+                const top = g[r0 * nx + c0] + (g[r0 * nx + c1] - g[r0 * nx + c0]) * fu;
+                const bot = g[r1 * nx + c0] + (g[r1 * nx + c1] - g[r1 * nx + c0]) * fu;
+                return top + (bot - top) * fv;
+            }
+
+            // Visual-only height (multiplied by state.slopeScale)
+            function getHeight(x, z) {
+                return getRawHeight(x, z) * state.slopeScale + 0.55;
+            }
+
+            function clampPointToGreen(x, z) {
+                const hole = currentHole();
+                if (!hole || !hole.greenPoly) return { x: 0, z: 0 };
+                const cx0 = hole.greenPoly.cx, cz0 = hole.greenPoly.cz;
+                let cx = x, cz = z;
+                if (getGreenSDF(hole, cx, cz, 0) <= 0.15) return { x: cx, z: cz };
+                for (let i = 0; i < 18; i++) {
+                    cx = cx0 + (cx - cx0) * 0.88;
+                    cz = cz0 + (cz - cz0) * 0.88;
+                    if (getGreenSDF(hole, cx, cz, 0) <= 0.05) break;
+                }
+                return { x: cx, z: cz };
             }
 
             // =========================================================================
-            // 3. ZERO-DEPENDENCY ORBIT CONTROLLER
+            // 3. ORBIT CONTROLLER
             // =========================================================================
             class SimpleOrbitController {
                 constructor(camera, domElement, onInteractStart) {
@@ -705,13 +714,10 @@
                     this.spherical = new THREE.Spherical();
                     this.sphericalTarget = new THREE.Spherical();
                     this.panOffset = new THREE.Vector3();
-                    this.minDistance = 7;
-                    this.maxDistance = 95;
-                    this.minPolarAngle = 0.08;
-                    this.maxPolarAngle = Math.PI * 0.485;
+                    this.minDistance = 7; this.maxDistance = 95;
+                    this.minPolarAngle = 0.08; this.maxPolarAngle = Math.PI * 0.485;
                     this.damping = 0.12;
-                    this.isDragging = false;
-                    this.dragMode = 'orbit';
+                    this.isDragging = false; this.dragMode = 'orbit';
                     this.prevX = 0; this.prevY = 0; this.pinchDist = 0;
                     this.syncFromCamera();
                     this._bindEvents();
@@ -741,7 +747,8 @@
                         if (!this.isDragging) return;
                         const dx = e.clientX - this.prevX, dy = e.clientY - this.prevY;
                         this.prevX = e.clientX; this.prevY = e.clientY;
-                        if (this.dragMode === 'orbit') this._rotate(dx, dy); else this._pan(dx, dy);
+                        if (this.dragMode === 'orbit') this._rotate(dx, dy);
+                        else this._pan(dx, dy);
                     });
                     window.addEventListener('mouseup', () => { this.isDragging = false; });
                     el.addEventListener('wheel', (e) => {
@@ -792,7 +799,8 @@
                     const panSpeed = this.spherical.radius * 0.0014;
                     const right = new THREE.Vector3(), forward = new THREE.Vector3();
                     this.camera.matrix.extractBasis(right, new THREE.Vector3(), forward);
-                    right.y = 0; right.normalize(); forward.y = 0; forward.normalize();
+                    right.y = 0; right.normalize();
+                    forward.y = 0; forward.normalize();
                     this.panOffset.addScaledVector(right, -dx * panSpeed);
                     this.panOffset.addScaledVector(forward, -dy * panSpeed);
                 }
@@ -811,81 +819,20 @@
             }
 
             // =========================================================================
-            // 4. APPLICATION STATE & HEIGHT SAMPLING
+            // 4. GLOBAL SCENE VARIABLES
             // =========================================================================
-            const APP_VERSION = 'v5.1';
-            const APP_BUILD_DATE = '2026-12-30';
-            const SEG_X = 128, SEG_Z = 148, TEX_SIZE = 768, SDF_N = 256, BALL_RADIUS = 0.13;
-
-            const state = {
-                holeIdx: 0,
-                dailyPin: 1,
-                stimp: 10.5,
-                slopeScale: 1.00, // VISUAL ONLY — decoupled from putt physics
-                showHeatmap: false,
-                mode: 'orbit',
-                hudMode: 'mini',
-                drawerOpen: false,
-                pinPos: { x: 0, z: 0 },
-                ballPos: { x: 0, z: 2 }
-            };
-
-            let slabBounds = { minX: -11, maxX: 11, minZ: -13, maxZ: 13, w: 22, d: 26, cx: 0, cz: 0, fitMinX: -7.5, fitMaxX: 7.5, fitMinZ: -8.5, fitMaxZ: 8.5 };
-
-            function currentHole() {
-                return courseStore.holes[state.holeIdx] || null;
-            }
-
-            function getFeetPerUnit() {
-                const h = currentHole();
-                return h ? h.feetPerUnit : 6.0;
-            }
-
-            function getGreenSDF(hole, x, z, earlyMargin) {
-                return hole ? evalPolySDF(x, z, hole.greenPoly, earlyMargin || 0) : 99.0;
-            }
-
-            function getBunkerSDF(hole, x, z) {
-                if (!hole) return 99.0;
-                let minD = 99.0;
-                for (let i = 0; i < hole.bunkerPolys.length; i++) {
-                    const d = evalPolySDF(x, z, hole.bunkerPolys[i], 2.0);
-                    if (d < minD) minD = d;
-                }
-                return minD;
-            }
-
-            function getRawHeight(x, z) {
-                const h = currentHole();
-                if (!h) return 0;
-                const b = h.slabBounds;
-                const nx = h.nx, nz = h.nz;
-                const u = Math.max(0, Math.min(nx - 1, ((x - b.minX) / b.w) * (nx - 1)));
-                const v = Math.max(0, Math.min(nz - 1, ((z - b.minZ) / b.d) * (nz - 1)));
-                const c0 = Math.floor(u), c1 = Math.min(nx - 1, c0 + 1);
-                const r0 = Math.floor(v), r1 = Math.min(nz - 1, r0 + 1);
-                const fu = u - c0, fv = v - r0;
-                const g = h.grid;
-                const top = g[r0 * nx + c0] + (g[r0 * nx + c1] - g[r0 * nx + c0]) * fu;
-                const bot = g[r1 * nx + c0] + (g[r1 * nx + c1] - g[r1 * nx + c0]) * fu;
-                return top + (bot - top) * fv;
-            }
-
-            // Visual terrain height (applies Slope Exaggeration slider)
-            function getHeight(x, z) {
-                return getRawHeight(x, z) * state.slopeScale + 0.55;
-            }
-
             let currentSlabBaseY = -3.4;
             let threeReady = false, hasLoadedFirstHole = false;
             let scene, camera, renderer, orbitCtrl, dirLightRef;
             let terrainGeo, terrainMesh, terrainTexture, texCtx, bottomMesh, gridHelper;
-            let terrainNormU, terrainNormV, gridData, sdfGreenCoarse, sdfBunkerCoarse, minH = 0, maxH = 1;
+            let terrainNormU, terrainNormV;
+            let gridData, sdfGreenCoarse, sdfBunkerCoarse, minH = 0, maxH = 1;
             let skirtMeshes = [];
-            let arrowGroup, puttGroup, flagGroup, flagGeo, flagBackGeo, flagBackMesh, flagCanvas, flagTex;
-            let ballMesh, ballShadowMesh, hoverRing, hoverRingMat, puttDotsGroup, aimLineGroup;
-            let dotGeo, dotMatA, dotMatB, targetPinPos = null;
-            let currentPuttPath = [], lastPuttAnalysis = null, camAnim = null, statusToastTimer = null;
+            let arrowGroup, puttGroup, flagGroup, flagGeo, flagBackGeo, flagMesh, flagBackMesh, flagCanvas, flagTex;
+            let ballMesh, ballShadowMesh, hoverRing, hoverRingMat;
+            let puttDotsGroup, aimLineGroup, dotGeo, dotMatA, dotMatB;
+            let targetPinPos = null, currentPuttPath = [], lastPuttAnalysis = null;
+            let camAnim = null, statusToastTimer = null;
             const puttAnim = { active: false, progress: 0, resetTimer: null };
 
             function showStatusToast(msg, isError) {
@@ -901,39 +848,8 @@
                 statusToastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
             }
 
-            function computeFitCameraPose(b) {
-                const fCx = (b.fitMinX + b.fitMaxX) * 0.5;
-                const fCz = (b.fitMinZ + b.fitMaxZ) * 0.5;
-                const fCy = getHeight(fCx, fCz);
-                const vw = Math.max(320, window.innerWidth), vh = Math.max(320, window.innerHeight);
-                const aspect = vw / vh;
-                const topBarEl = document.getElementById('top-bar');
-                const topPx = topBarEl ? Math.min(vh * 0.25, topBarEl.offsetHeight || 56) : 56;
-                const safeVertFrac = Math.max(0.45, 1.0 - (topPx + 86) / vh - 0.08);
-                const tanV = Math.tan(((camera ? camera.fov : 42) * 0.5 * Math.PI) / 180);
-                const effTanV = tanV * safeVertFrac, effTanH = tanV * aspect * 0.88;
-                const elevRad = ((aspect < 0.85 ? 42 : 33) * Math.PI) / 180;
-                const sinE = Math.sin(elevRad), cosE = Math.cos(elevRad);
-                const yLo = Math.max(fCy - 2.5, minH * state.slopeScale + 0.55);
-                const yHi = Math.min(fCy + 3.0, maxH * state.slopeScale + 0.55);
-
-                let dist = 20;
-                [b.fitMinX, b.fitMaxX].forEach(x => {
-                    [b.fitMinZ, b.fitMaxZ].forEach(z => {
-                        [yLo, yHi].forEach(y => {
-                            const cDot = (y - fCy) * sinE + (z - fCz) * cosE;
-                            const vOff = Math.abs((y - fCy) * cosE - (z - fCz) * sinE);
-                            const hOff = Math.abs(x - fCx);
-                            dist = Math.max(dist, hOff / effTanH + cDot, vOff / effTanV + cDot);
-                        });
-                    });
-                });
-                dist = Math.max(18, Math.min(135, dist));
-                return { pos: new THREE.Vector3(fCx, fCy + dist * sinE, fCz + dist * cosE), target: new THREE.Vector3(fCx, fCy, fCz), dist };
-            }
-
             // =========================================================================
-            // 5. CADDIE NARRATIVE, 2D BEHIND-THE-BALL & MINI HOLE MAP
+            // 5. CADDIE NARRATIVE, 2D PUTT LINE & MINI HOLE MAP
             // =========================================================================
             function formatCaddieBreakTarget(aimInches) {
                 const absIn = Math.abs(aimInches);
@@ -959,20 +875,23 @@
             function formatCaddieSpeedRead(distFt, playsLikeFt) {
                 const pctDiff = Math.round(((playsLikeFt - distFt) / Math.max(distFt, 0.5)) * 100);
                 if (pctDiff >= 3) {
-                    const deg = pctDiff >= 25 ? 'very slow' : pctDiff >= 16 ? 'slow' : pctDiff >= 8 ? 'medium slow' : 'slightly slow';
+                    let deg = 'slightly slow';
+                    if (pctDiff >= 25) deg = 'very slow'; else if (pctDiff >= 16) deg = 'slow'; else if (pctDiff >= 8) deg = 'medium slow';
                     return `This is a ${deg} putt, hit it ${pctDiff}% harder (feel like ${playsLikeFt.toFixed(1)} ft).`;
                 }
                 if (pctDiff <= -3) {
-                    const lightPct = Math.abs(pctDiff);
-                    const deg = lightPct >= 25 ? 'very fast' : lightPct >= 16 ? 'fast' : lightPct >= 8 ? 'medium fast' : 'slightly fast';
-                    return `This is a ${deg} putt, hit it ${lightPct}% lighter (feel like ${playsLikeFt.toFixed(1)} ft).`;
+                    const lp = Math.abs(pctDiff);
+                    let deg = 'slightly fast';
+                    if (lp >= 25) deg = 'very fast'; else if (lp >= 16) deg = 'fast'; else if (lp >= 8) deg = 'medium fast';
+                    return `This is a ${deg} putt, hit it ${lp}% lighter (feel like ${playsLikeFt.toFixed(1)} ft).`;
                 }
                 return `This is a normal speed putt — roll it with your standard ${distFt.toFixed(1)}-foot pace.`;
             }
 
             function buildCaddieNarrative(a) {
+                const parts = [];
                 const target = formatCaddieBreakTarget(a.aimOffsetIn);
-                const parts = [`Aim ${target.aimPhrase}.`];
+                parts.push(`Aim ${target.aimPhrase}.`);
                 const [t1, t2, t3] = a.thirds;
                 if (Math.abs(a.elevInches) < 1.2 && t1 === 'Level' && t2 === 'Level' && t3 === 'Level') {
                     parts.push('The grade is pretty flat all the way to the cup.');
@@ -989,9 +908,12 @@
                 }
                 if (a.isDoubleBreak) {
                     parts.push('Watch for a subtle double-breaker here — hold your start line and let it settle back toward the cup.');
+                } else if (a.initialKickDir && a.initialKickDir !== (a.aimOffsetIn >= 0 ? 'left' : 'right')) {
+                    parts.push(`Sitting on a side-hill lie, expect a quick kick ${a.initialKickDir} off the putter face before the break brings it back.`);
                 } else if (a.lateSnapDir) {
                     parts.push(`As the ball dies near the cup, the putt will snap ${a.lateSnapDir} right at the hole.`);
                 }
+
                 parts.push(formatCaddieSpeedRead(a.distFt, a.playsLikeFt));
                 return { target, fullText: parts.join(' ') };
             }
@@ -1004,13 +926,11 @@
                 const elBtnHudCollapse = document.getElementById('btn-hud-collapse');
                 const elFsModal = document.getElementById('fullscreen-putt-modal');
                 if (mode === 'mini') {
-                    elHud.classList.remove('hidden'); elHudBody.classList.add('hidden');
-                    elHudMini.classList.remove('hidden'); elBtnHudCollapse.innerHTML = '+';
-                    elFsModal.classList.remove('open');
+                    elHud.classList.remove('hidden'); elHudBody.classList.add('hidden'); elHudMini.classList.remove('hidden');
+                    elBtnHudCollapse.innerHTML = '+'; elFsModal.classList.remove('open');
                 } else if (mode === 'card') {
-                    elHud.classList.remove('hidden'); elHudBody.classList.remove('hidden');
-                    elHudMini.classList.add('hidden'); elBtnHudCollapse.innerHTML = '&minus;';
-                    elFsModal.classList.remove('open');
+                    elHud.classList.remove('hidden'); elHudBody.classList.remove('hidden'); elHudMini.classList.add('hidden');
+                    elBtnHudCollapse.innerHTML = '&minus;'; elFsModal.classList.remove('open');
                 } else if (mode === 'full') {
                     elHud.classList.add('hidden'); elFsModal.classList.add('open');
                     requestAnimationFrame(() => { draw2DPuttCanvas(); drawMiniHoleMap(); });
@@ -1049,57 +969,47 @@
                 const paceRatio = Math.max(0.18, Math.min(1.28, paceFt / distFt));
                 const paceRightFt = aimRightFt * paceRatio;
 
-                const localPts = currentPuttPath.map(pt => {
+                // Drop any snapped final cup point so quadratic blending smoothly pulls the arc right into the cup
+                let rawPts = currentPuttPath.slice();
+                if (rawPts.length >= 3) {
+                    const last = rawPts[rawPts.length - 1];
+                    const prev = rawPts[rawPts.length - 2];
+                    if (Math.hypot(last.x - prev.x, last.z - prev.z) * fpu > 0.35) {
+                        rawPts.pop();
+                    }
+                }
+                let localPts = rawPts.map(pt => {
                     const ox = pt.x - bx, oz = pt.z - bz;
                     return { u: (ox * rx + oz * rz) * fpu, v: (ox * ux + oz * uz) * fpu };
                 });
-
-                // Strip the pre-snapped cup point from solveAndRenderPutt(), then smoothly
-                // blend the real simulated endpoint into the cup center quadratically
-                if (localPts.length >= 3) {
-                    const last = localPts[localPts.length - 1];
-                    if (Math.hypot(last.u, last.v - distFt) < 0.05) {
-                        localPts.pop();
-                    }
-                }
                 if (localPts.length >= 2) {
-                    const lastIdx = localPts.length - 1;
-                    const lastU = localPts[lastIdx].u;
-                    const lastV = localPts[lastIdx].v;
-                    const errU = -lastU;
-                    const errV = distFt - lastV;
-                    if (Math.hypot(errU, errV) > 0.02) {
-                        for (let i = 0; i < localPts.length; i++) {
-                            const t = i / lastIdx;
-                            const ease = t * t;
-                            localPts[i].u += errU * ease;
-                            localPts[i].v += errV * ease;
-                        }
+                    const lastPt = localPts[localPts.length - 1];
+                    const errU = 0 - lastPt.u;
+                    const errV = distFt - lastPt.v;
+                    for (let i = 0; i < localPts.length; i++) {
+                        const t = i / (localPts.length - 1);
+                        const w = t * t;
+                        localPts[i].u += errU * w;
+                        localPts[i].v += errV * w;
                     }
-                    localPts[lastIdx].u = 0;
-                    localPts[lastIdx].v = distFt;
                 }
 
                 let maxAbsU = Math.max(1.8, Math.abs(aimRightFt), Math.abs(paceRightFt));
                 localPts.forEach(p => { if (Math.abs(p.u) > maxAbsU) maxAbsU = Math.abs(p.u); });
-
                 const maxDisplayFt = Math.max(distFt, paceFt * 1.04);
                 const bottomY = H - 32, topY = 38;
                 const spanY = Math.max(40, bottomY - topY);
                 const scaleX = (W * 0.5 - 24) / (maxAbsU * 1.25);
-
                 const toX = (uFt) => W * 0.5 + uFt * scaleX;
                 const toY = (vFt) => bottomY - (vFt / maxDisplayFt) * spanY;
 
                 const stepFt = maxDisplayFt > 35 ? 10 : (maxDisplayFt > 14 ? 5 : 2);
                 ctx.save();
                 ctx.font = '600 10px Inter, sans-serif';
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'bottom';
+                ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
                 for (let ft = stepFt; ft < maxDisplayFt * 0.98; ft += stepFt) {
                     const gy = toY(ft);
-                    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 1;
                     ctx.beginPath(); ctx.moveTo(6, gy); ctx.lineTo(W - 6, gy); ctx.stroke();
                     ctx.fillStyle = 'rgba(255,255,255,0.35)';
                     ctx.fillText(`${ft}ft`, 6, gy - 2);
@@ -1124,19 +1034,22 @@
                     });
                     ctx.stroke();
 
-                    let accPx = 0, prevX = toX(localPts[0].u), prevY = toY(localPts[0].v);
+                    let accPx = 0;
+                    let prevX = toX(localPts[0].u), prevY = toY(localPts[0].v);
                     ctx.fillStyle = '#050505';
                     for (let i = 1; i < localPts.length; i++) {
                         const nx = toX(localPts[i].u), ny = toY(localPts[i].v);
                         accPx += Math.hypot(nx - prevX, ny - prevY);
                         if (accPx >= 7.5) {
-                            accPx = 0; ctx.beginPath(); ctx.arc(nx, ny, 2.2, 0, Math.PI * 2); ctx.fill();
+                            accPx = 0;
+                            ctx.beginPath(); ctx.arc(nx, ny, 2.2, 0, Math.PI * 2); ctx.fill();
                         }
                         prevX = nx; prevY = ny;
                     }
                     ctx.restore();
                 }
 
+                // Cup + Red Flag
                 const cx = toX(0), cy = toY(distFt);
                 ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill();
                 ctx.beginPath(); ctx.arc(cx, cy, 7.0, 0, Math.PI * 2); ctx.fillStyle = '#091119'; ctx.fill();
@@ -1145,12 +1058,14 @@
                 ctx.fillStyle = '#ef4444';
                 ctx.beginPath(); ctx.moveTo(cx, cy - 16); ctx.lineTo(cx + 11, cy - 12.5); ctx.lineTo(cx, cy - 9); ctx.closePath(); ctx.fill();
 
+                // Gold Aim Diamond
                 const ax = toX(aimRightFt), ay = toY(distFt);
                 ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.PI / 4);
                 ctx.fillStyle = '#facc15'; ctx.fillRect(-4.5, -4.5, 9, 9);
                 ctx.strokeStyle = '#07120c'; ctx.lineWidth = 1.2; ctx.strokeRect(-4.5, -4.5, 9, 9);
                 ctx.restore();
 
+                // Emerald Pace Circle + Pill
                 const tx = toX(paceRightFt), ty = toY(paceFt);
                 ctx.beginPath(); ctx.arc(tx, ty, 9.5, 0, Math.PI * 2);
                 ctx.fillStyle = 'rgba(52, 211, 153, 0.25)'; ctx.fill();
@@ -1168,16 +1083,18 @@
                 ctx.fillStyle = '#a7f3d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(pillText, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
 
+                // Orange Ball
                 const bpx = toX(0), bpy = toY(0);
                 ctx.beginPath(); ctx.arc(bpx, bpy, 8.5, 0, Math.PI * 2);
-                ctx.fillStyle = '#ff6600'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.fillStyle = '#ff6600'; ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
             }
 
             function drawMiniHoleMap() {
-                const canvas = document.getElementById('hole-mini-map-canvas');
-                const wrap = document.getElementById('hole-mini-map-wrap');
+                const canvas = document.getElementById('mini-hole-map-canvas');
+                const wrap = document.getElementById('mini-hole-map-wrap');
                 const hole = currentHole();
-                if (!canvas || !wrap || !hole) return;
+                if (!canvas || !wrap || !hole || !hole.greenPoly) return;
                 const rect = wrap.getBoundingClientRect();
                 if (rect.width < 20 || rect.height < 20) return;
 
@@ -1188,90 +1105,185 @@
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
                 const W = rect.width, H = rect.height;
-                ctx.fillStyle = '#0c2817';
+                ctx.fillStyle = '#102d1d';
                 ctx.fillRect(0, 0, W, H);
 
                 let minX = hole.greenPoly.minX, maxX = hole.greenPoly.maxX;
                 let minZ = hole.greenPoly.minZ, maxZ = hole.greenPoly.maxZ;
-                hole.bunkerPolys.forEach(b => {
-                    if (b.minX < minX) minX = b.minX; if (b.maxX > maxX) maxX = b.maxX;
-                    if (b.minZ < minZ) minZ = b.minZ; if (b.maxZ > maxZ) maxZ = b.maxZ;
+                hole.bunkerPolys.forEach(bp => {
+                    if (bp.minX < minX) minX = bp.minX; if (bp.maxX > maxX) maxX = bp.maxX;
+                    if (bp.minZ < minZ) minZ = bp.minZ; if (bp.maxZ > maxZ) maxZ = bp.maxZ;
                 });
-
                 const pad = 1.6;
                 minX -= pad; maxX += pad; minZ -= pad; maxZ += pad;
-                const spanX = Math.max(1, maxX - minX), spanZ = Math.max(1, maxZ - minZ);
-                const scale = Math.min((W - 12) / spanX, (H - 12) / spanZ);
-                const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
-                const toX = (wx) => W * 0.5 + (wx - cx) * scale;
-                const toY = (wz) => H * 0.5 + (wz - cz) * scale;
+                const spanX = Math.max(1, maxX - minX);
+                const spanZ = Math.max(1, maxZ - minZ);
+                const scale = Math.min((W - 16) / spanX, (H - 16) / spanZ);
+                const offX = (W - spanX * scale) * 0.5;
+                const offZ = (H - spanZ * scale) * 0.5;
+                const toX = (wx) => offX + (wx - minX) * scale;
+                const toY = (wz) => offZ + (wz - minZ) * scale;
 
                 // Bunkers
-                hole.bunkerPolys.forEach(b => {
-                    if (!b.pts || b.pts.length < 3) return;
+                hole.bunkerPolys.forEach(bp => {
+                    if (!bp.pts || bp.pts.length < 3) return;
                     ctx.beginPath();
-                    b.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1])));
+                    bp.pts.forEach((p, idx) => { if (idx === 0) ctx.moveTo(toX(p[0]), toY(p[1])); else ctx.lineTo(toX(p[0]), toY(p[1])); });
                     ctx.closePath();
                     ctx.fillStyle = '#e5dac0';
                     ctx.fill();
-                    ctx.strokeStyle = 'rgba(200, 176, 138, 0.75)';
-                    ctx.lineWidth = 1;
-                    ctx.stroke();
                 });
 
-                // Green outline
-                if (hole.greenPoly && hole.greenPoly.pts && hole.greenPoly.pts.length >= 3) {
-                    ctx.beginPath();
-                    hole.greenPoly.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(toX(p[0]), toY(p[1])) : ctx.lineTo(toX(p[0]), toY(p[1])));
-                    ctx.closePath();
-                    ctx.fillStyle = '#4e8a42';
-                    ctx.fill();
-                    ctx.strokeStyle = '#bbf7d0';
-                    ctx.lineWidth = 1.4;
-                    ctx.stroke();
-                }
+                // Green polygon
+                ctx.beginPath();
+                hole.greenPoly.pts.forEach((p, idx) => { if (idx === 0) ctx.moveTo(toX(p[0]), toY(p[1])); else ctx.lineTo(toX(p[0]), toY(p[1])); });
+                ctx.closePath();
+                ctx.fillStyle = '#4f8f45';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
 
-                // Flagstick Icon (white cup rim + pole + red pennant)
+                // Flagstick + Red Pennant (no white putt line)
                 const fx = toX(state.pinPos.x), fy = toY(state.pinPos.z);
-                ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill();
-                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 12); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(fx, fy - 12); ctx.lineTo(fx + 8, fy - 9); ctx.lineTo(fx, fy - 6); ctx.closePath();
-                ctx.fillStyle = '#ef4444'; ctx.fill();
+                ctx.beginPath(); ctx.arc(fx, fy, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+                ctx.beginPath(); ctx.arc(fx, fy, 2.8, 0, Math.PI * 2); ctx.fillStyle = '#091119'; ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3;
+                ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 12); ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.moveTo(fx, fy - 12); ctx.lineTo(fx + 8, fy - 9); ctx.lineTo(fx, fy - 6); ctx.closePath(); ctx.fill();
 
-                // Ball (vivid orange dot)
+                // Orange Golf Ball
                 const bx = toX(state.ballPos.x), by = toY(state.ballPos.z);
-                ctx.beginPath(); ctx.arc(bx, by, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#ff6600'; ctx.fill();
-                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+                ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#ff6600'; ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+            }
+
+            // Share Snapshot PNG
+            function shareCaddieSnapshot() {
+                const hole = currentHole();
+                if (!hole || !lastPuttAnalysis) return;
+                const a = lastPuttAnalysis;
+                const caddie = buildCaddieNarrative(a);
+
+                const exp = document.createElement('canvas');
+                exp.width = 1000; exp.height = 600;
+                const ctx = exp.getContext('2d');
+                ctx.fillStyle = '#07120c';
+                ctx.fillRect(0, 0, 1000, 600);
+
+                // Header
+                ctx.fillStyle = '#0d1915';
+                ctx.fillRect(0, 0, 1000, 78);
+                ctx.fillStyle = '#ff6600';
+                ctx.beginPath(); ctx.arc(32, 30, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '700 24px Inter, sans-serif';
+                ctx.fillText(`${hole.name} • Stimp ${state.stimp.toFixed(1)} • Pin Q${state.dailyPin}`, 50, 38);
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = '500 14px Inter, sans-serif';
+                const cName = (courseStore.meta && courseStore.meta.name) ? courseStore.meta.name : 'Golf Course';
+                ctx.fillText(`${cName} • ${getTodayLabel()} • ${APP_VERSION}`, 50, 60);
+
+                // Left Putt Line Canvas
+                const puttCanvas = document.getElementById('putt-2d-canvas');
+                if (puttCanvas) ctx.drawImage(puttCanvas, 20, 98, 320, 480);
+
+                // Upper Right 4 Stats
+                const stats = [
+                    { label: 'DISTANCE', val: `${a.distFt.toFixed(1)} ft`, color: '#ffffff' },
+                    { label: 'PLAYS LIKE', val: `${a.playsLikeFt.toFixed(1)} ft`, color: '#34d399' },
+                    { label: 'ELEVATION', val: Math.abs(a.elevInches) < 1 ? 'Flat' : `${a.elevInches > 0 ? '+' : ''}${a.elevInches.toFixed(0)}"`, color: '#38bdf8' },
+                    { label: 'BREAK', val: a.breakStr, color: '#fcd34d' }
+                ];
+                stats.forEach((s, i) => {
+                    const col = i % 2, row = Math.floor(i / 2);
+                    const sx = 365 + col * 195, sy = 98 + row * 100;
+                    ctx.fillStyle = '#0d1915';
+                    ctx.fillRect(sx, sy, 180, 88);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '700 12px Inter, sans-serif';
+                    ctx.fillText(s.label, sx + 14, sy + 28);
+                    ctx.fillStyle = s.color;
+                    ctx.font = '800 26px Inter, sans-serif';
+                    ctx.fillText(s.val, sx + 14, sy + 64);
+                });
+
+                // Upper Right Hole Map
+                const mapCanvas = document.getElementById('mini-hole-map-canvas');
+                if (mapCanvas) ctx.drawImage(mapCanvas, 760, 98, 220, 188);
+
+                // Lower Right Caddie's Read
+                ctx.fillStyle = '#0d1d14';
+                ctx.fillRect(365, 310, 615, 268);
+                ctx.fillStyle = '#e5cfa8';
+                ctx.font = '700 14px Inter, sans-serif';
+                ctx.fillText("CADDIE'S READ", 390, 344);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '500 20px Inter, sans-serif';
+                const words = caddie.fullText.split(' ');
+                let line = '', y = 385;
+                for (let i = 0; i < words.length; i++) {
+                    const test = line + words[i] + ' ';
+                    if (ctx.measureText(test).width > 565 && i > 0) {
+                        ctx.fillText(line.trim(), 390, y);
+                        line = words[i] + ' '; y += 30;
+                    } else line = test;
+                }
+                if (line) ctx.fillText(line.trim(), 390, y);
+
+                exp.toBlob((blob) => {
+                    if (!blob) return;
+                    const fileName = `caddie_wampus_hole_${hole.number}.png`;
+                    const file = new File([blob], fileName, { type: 'image/png' });
+                    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                        navigator.share({ files: [file], title: `${cName} — ${hole.name}` }).catch(() => {});
+                    } else {
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url; link.download = fileName;
+                        document.body.appendChild(link); link.click();
+                        document.body.removeChild(link);
+                        setTimeout(() => URL.revokeObjectURL(url), 1500);
+                        showStatusToast('Snapshot downloaded!', false);
+                    }
+                }, 'image/png');
             }
 
             // =========================================================================
-            // 6. UI SYNC & EVENT BINDINGS (ALWAYS ACTIVE)
+            // 6. UI SYNC & EVENT BINDINGS
             // =========================================================================
             let syncCourseUI = function () {};
 
             document.addEventListener('DOMContentLoaded', function () {
-                document.querySelectorAll('.ui-panel').forEach(panel => {
-                    ['mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(evtName => {
-                        panel.addEventListener(evtName, (e) => e.stopPropagation(), { passive: true });
+                document.querySelectorAll('.ui-panel').forEach(p => {
+                    ['mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(ev => {
+                        p.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
                     });
                 });
 
                 const elSplash = document.getElementById('splash-screen');
                 const elSplashCourseName = document.getElementById('splash-course-name');
-                const elSplashTagline = document.getElementById('splash-course-tagline');
-                const elCourseSelectWrap = document.getElementById('course-select-wrap');
+                const elSplashTagline = document.getElementById('splash-tagline');
+                const elSplashPickerWrap = document.getElementById('splash-course-picker-wrap');
                 const elSplashCourseSelect = document.getElementById('splash-course-select');
                 const elSplashParPill = document.getElementById('splash-par-pill');
                 const elSplashYardsPill = document.getElementById('splash-yards-pill');
-                const elSplashBundlePill = document.getElementById('splash-bundle-pill');
+                const elSplashHolesPill = document.getElementById('splash-holes-pill');
                 const elSplashContactBox = document.getElementById('splash-contact-box');
                 const elSplashAddress = document.getElementById('splash-address');
-                const elSplashContactLinks = document.getElementById('splash-contact-links');
-                const elBundleFileInput = document.getElementById('bundle-file-input');
+                const elSplashLinks = document.getElementById('splash-links');
 
                 const elBtnEnterApp = document.getElementById('btn-enter-app');
+                const elBtnOpenScorecard = document.getElementById('btn-open-scorecard');
+                const elBtnCloseScorecard = document.getElementById('btn-close-scorecard');
+                const elScorecardModal = document.getElementById('scorecard-modal');
+                const elScorecardTitle = document.getElementById('scorecard-modal-title');
+                const elScorecardBody = document.getElementById('scorecard-body');
                 const elBtnSplashLoadBundle = document.getElementById('btn-splash-load-bundle');
+                const elBundleFileInput = document.getElementById('bundle-file-input');
+
                 const elBtnShowSplash = document.getElementById('btn-show-splash');
                 const elBtnToggleControls = document.getElementById('btn-toggle-controls');
                 const elControlsCaret = document.getElementById('controls-caret');
@@ -1282,7 +1294,6 @@
                 const elBtnNextHole = document.getElementById('btn-next-hole');
                 const elTopCourseBadge = document.getElementById('top-course-badge');
                 const elBundleStatusBadge = document.getElementById('bundle-status-badge');
-                const elBtnDrawerLoadBundle = document.getElementById('btn-drawer-load-bundle');
                 const elDrawerHoleBadge = document.getElementById('drawer-hole-badge');
                 const elDrawerHoleTitle = document.getElementById('drawer-hole-title');
 
@@ -1291,7 +1302,7 @@
                 const elBtnStimpDown = document.getElementById('btn-stimp-down');
                 const elBtnStimpUp = document.getElementById('btn-stimp-up');
                 const elTopStimpVal = document.getElementById('top-stimp-val');
-                const elSliderScale = document.getElementById('slider-scale');
+                const elSlopeBtns = document.querySelectorAll('.slope-btn');
                 const elScaleVal = document.getElementById('scale-val');
                 const elDepthVal = document.getElementById('depth-val');
                 const elWidthVal = document.getElementById('width-val');
@@ -1309,58 +1320,52 @@
                 const elBtnFsMini = document.getElementById('btn-fs-mini');
                 const elBtnFsCard = document.getElementById('btn-fs-card');
                 const elBtnFsBack = document.getElementById('btn-fs-back');
-                const elBtnFsShare = document.getElementById('btn-fs-share');
-
-                const elBtnOpenScorecard = document.getElementById('btn-open-scorecard');
-                const elScorecardModal = document.getElementById('scorecard-modal');
-                const elBtnCloseScorecard = document.getElementById('btn-close-scorecard');
+                const elBtnShareSnapshot = document.getElementById('btn-share-snapshot');
 
                 syncCourseUI = function () {
-                    const ids = Object.keys(courseCatalog);
-                    elCourseSelectWrap.classList.toggle('hidden', ids.length === 0);
-                    elSplashCourseSelect.innerHTML = '';
-                    ids.forEach(cid => {
-                        const c = courseCatalog[cid];
-                        const opt = document.createElement('option');
-                        opt.value = cid;
-                        opt.textContent = `${c.meta.name || cid} (${c.holes.length} holes)`;
-                        if (cid === activeCourseId) opt.selected = true;
-                        elSplashCourseSelect.appendChild(opt);
-                    });
-
-                    if (courseStore.loaded) {
+                    if (courseStore.loaded && courseStore.meta) {
                         const m = courseStore.meta;
                         elSplashCourseName.textContent = m.name || 'Golf Course';
-                        elSplashTagline.textContent = m.tagline || 'KML Outlines + USGS LiDAR Terrain';
-                        elTopCourseBadge.textContent = `${m.name || 'Course'} (${courseStore.holes.length})`;
-                        elBundleStatusBadge.textContent = `${courseStore.holes.length} Holes`;
-                        elBundleStatusBadge.className = 'text-[10px] font-semibold text-sky-300';
-                        elSplashBundlePill.textContent = `${courseStore.holes.length} Greens Ready`;
-                        elSplashBundlePill.className = 'px-3.5 py-1 rounded-full bg-sky-950/90 border border-sky-400/45 text-xs sm:text-sm font-semibold text-sky-300';
+                        elSplashTagline.textContent = m.tagline || '3D Green Visualizer & Putt Planner';
+                        elSplashParPill.textContent = m.par ? `Par ${m.par}` : 'Par --';
+                        elSplashYardsPill.textContent = m.yards ? `${Number(m.yards).toLocaleString()} Yards` : '-- Yards';
+                        elSplashHolesPill.textContent = `${courseStore.holes.length} Greens Ready`;
+                        elSplashHolesPill.className = 'px-3.5 py-1 rounded-full bg-sky-950/90 border border-sky-400/45 text-xs sm:text-sm font-semibold text-sky-300';
 
-                        elSplashParPill.classList.toggle('hidden', !m.par);
-                        if (m.par) elSplashParPill.textContent = `Par ${m.par}`;
-                        elSplashYardsPill.classList.toggle('hidden', !m.yards);
-                        if (m.yards) elSplashYardsPill.textContent = `${Number(m.yards).toLocaleString()} Yards`;
+                        if (courseStore.courseIds.length > 0) {
+                            elSplashCourseSelect.innerHTML = '';
+                            courseStore.courseIds.forEach(cid => {
+                                const opt = document.createElement('option');
+                                opt.value = cid;
+                                opt.textContent = courseStore.courses[cid].meta.name || cid;
+                                if (cid === courseStore.activeCourseId) opt.selected = true;
+                                elSplashCourseSelect.appendChild(opt);
+                            });
+                            elSplashPickerWrap.classList.toggle('hidden', courseStore.courseIds.length < 2);
+                        }
 
-                        const hasContact = Boolean(m.address || m.phone || m.url);
+                        const hasContact = m.address || m.phone || m.url;
                         elSplashContactBox.classList.toggle('hidden', !hasContact);
                         elSplashAddress.textContent = m.address || '';
-                        elSplashContactLinks.innerHTML = '';
+                        elSplashLinks.innerHTML = '';
                         if (m.phone) {
                             const a = document.createElement('a');
-                            a.href = `tel:${String(m.phone).replace(/[^0-9+]/g, '')}`;
+                            a.href = `tel:${m.phone.replace(/[^\d+]/g, '')}`;
                             a.textContent = m.phone;
                             a.className = 'text-emerald-300 hover:text-emerald-200 underline underline-offset-2 font-medium';
-                            elSplashContactLinks.appendChild(a);
+                            elSplashLinks.appendChild(a);
                         }
                         if (m.url) {
                             const a = document.createElement('a');
                             a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-                            a.textContent = m.url;
-                            a.className = 'text-[#e5cfa8] hover:text-white underline underline-offset-2 font-medium break-all';
-                            elSplashContactLinks.appendChild(a);
+                            a.textContent = m.url.replace(/^https?:\/\//, '');
+                            a.className = 'text-[#e5cfa8] hover:text-white underline underline-offset-2 font-medium';
+                            elSplashLinks.appendChild(a);
                         }
+
+                        elTopCourseBadge.textContent = m.name || 'v5 Bundle';
+                        elBundleStatusBadge.textContent = `${courseStore.holes.length} Holes Loaded`;
+                        elBundleStatusBadge.className = 'text-[10px] font-semibold text-sky-300';
 
                         elHoleSelect.innerHTML = '';
                         courseStore.holes.forEach((h, i) => {
@@ -1371,35 +1376,49 @@
                         });
                         elHoleSelect.value = String(state.holeIdx);
                     } else {
-                        elSplashBundlePill.textContent = 'No Bundle Loaded';
-                        elSplashBundlePill.className = 'px-3.5 py-1 rounded-full bg-amber-950/80 border border-amber-400/40 text-xs sm:text-sm font-semibold text-amber-300';
+                        elSplashCourseName.textContent = '3D Green Visualizer';
+                        elSplashTagline.textContent = 'Load a course_bundle.json to get started';
+                        elSplashHolesPill.textContent = 'No Bundle Loaded';
+                        elSplashHolesPill.className = 'px-3.5 py-1 rounded-full bg-emerald-950/90 border border-amber-400/40 text-xs sm:text-sm font-semibold text-amber-300';
                         elBundleStatusBadge.textContent = 'Not Loaded';
                         elBundleStatusBadge.className = 'text-[10px] font-semibold text-amber-300';
                     }
                 };
 
-                elSplashCourseSelect.addEventListener('change', (e) => {
-                    activateCourse(e.target.value);
-                });
+                function syncHoleUI() {
+                    const h = currentHole();
+                    if (!h) return;
+                    elDrawerHoleBadge.textContent = String(h.number);
+                    elDrawerHoleTitle.textContent = `${h.name} Controls`;
+                    elDepthVal.textContent = `${Number(h.metrics.depthYds || 0).toFixed(1)} yds`;
+                    elWidthVal.textContent = `${Number(h.metrics.widthYds || 0).toFixed(1)} yds`;
+                    elHoleSelect.value = String(state.holeIdx);
+                }
 
-                // Always keep Load Bundle button active
+                // Always keep Load Bundle button active on splash screen
                 elBtnSplashLoadBundle.addEventListener('click', () => elBundleFileInput.click());
-                elBtnDrawerLoadBundle.addEventListener('click', () => elBundleFileInput.click());
                 elBundleFileInput.addEventListener('change', (e) => {
                     const file = e.target.files && e.target.files[0];
                     if (!file) return;
                     const reader = new FileReader();
-                    reader.onload = function () {
+                    reader.onload = () => {
                         try {
-                            const parsed = JSON.parse(String(reader.result));
-                            const count = ingestBundlePayload(parsed, true);
-                            showStatusToast(`Loaded ${count} course(s)!`, false);
+                            const payload = JSON.parse(String(reader.result));
+                            const norm = normalizeBundle(payload);
+                            courseStore.courses = norm.courses;
+                            courseStore.courseIds = norm.courseIds;
+                            activateCourse(norm.courseIds[0], payload);
+                            showStatusToast(`Loaded ${norm.courseIds.length} course(s)!`, false);
                         } catch (err) {
-                            showStatusToast(`Bundle Error: ${err.message}`, true);
+                            showStatusToast(`Bundle error: ${err.message}`, true);
                         }
                     };
                     reader.readAsText(file);
                     e.target.value = '';
+                });
+
+                elSplashCourseSelect.addEventListener('change', (e) => {
+                    activateCourse(e.target.value, null);
                 });
 
                 elBtnEnterApp.addEventListener('click', () => elSplash.classList.add('hidden-splash'));
@@ -1408,143 +1427,98 @@
                 // Scorecard Modal
                 elBtnOpenScorecard.addEventListener('click', () => {
                     const m = courseStore.meta || {};
-                    const front = m.scorecardFrontUrl || m.scorecardFront || '';
-                    const back = m.scorecardBackUrl || m.scorecardBack || '';
-                    const hasAny = Boolean(front || back);
-                    document.getElementById('scorecard-modal-title').textContent = `${m.name || 'Course'} — Scorecard`;
-                    document.getElementById('scorecard-empty').classList.toggle('hidden', hasAny);
-                    document.getElementById('scorecard-images').classList.toggle('hidden', !hasAny);
-                    document.getElementById('sc-front-wrap').classList.toggle('hidden', !front);
-                    document.getElementById('sc-back-wrap').classList.toggle('hidden', !back);
-                    if (front) document.getElementById('sc-front-img').src = front;
-                    if (back) document.getElementById('sc-back-img').src = back;
+                    elScorecardTitle.textContent = `${m.name || 'Course'} — Scorecard`;
+                    elScorecardBody.innerHTML = '';
+                    const frontSrc = m.scorecardFrontUrl || m.scorecardFront;
+                    const backSrc = m.scorecardBackUrl || m.scorecardBack;
+                    if (!frontSrc && !backSrc) {
+                        const p = document.createElement('p');
+                        p.className = 'text-sm text-slate-300 mt-8';
+                        p.textContent = 'No scorecard images configured for this course (add scorecardFrontUrl / scorecardBackUrl to meta.json).';
+                        elScorecardBody.appendChild(p);
+                    } else {
+                        [frontSrc, backSrc].forEach((src, i) => {
+                            if (!src) return;
+                            const img = document.createElement('img');
+                            img.src = src;
+                            img.alt = i === 0 ? 'Scorecard Front' : 'Scorecard Back';
+                            img.className = 'max-w-full rounded-xl border border-white/15 shadow-xl';
+                            elScorecardBody.appendChild(img);
+                        });
+                    }
                     elScorecardModal.classList.add('open');
                 });
                 elBtnCloseScorecard.addEventListener('click', () => elScorecardModal.classList.remove('open'));
 
-                // Share Snapshot from Full-Screen Readout
-                elBtnFsShare.addEventListener('click', () => {
-                    const c2d = document.getElementById('putt-2d-canvas');
-                    const cMap = document.getElementById('hole-mini-map-canvas');
-                    const out = document.createElement('canvas');
-                    out.width = 920; out.height = 590;
-                    const ctx = out.getContext('2d');
-                    ctx.fillStyle = '#07120c'; ctx.fillRect(0, 0, out.width, out.height);
-
-                    // Header: Context + Course Name + Date + App Version
-                    ctx.fillStyle = '#ff6600';
-                    ctx.beginPath(); ctx.arc(32, 34, 7, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 23px Inter, sans-serif';
-                    ctx.fillText(document.getElementById('fs-context-line').textContent || 'Putt Read', 48, 42);
-                    ctx.fillStyle = '#6ee7b7'; ctx.font = '600 13px Inter, sans-serif';
-                    ctx.fillText(document.getElementById('fs-meta-line').textContent || `${APP_VERSION} (${APP_BUILD_DATE})`, 48, 63);
-
-                    if (c2d) ctx.drawImage(c2d, 24, 82, 290, 476);
-                    if (cMap) ctx.drawImage(cMap, 696, 82, 200, 200);
-
-                    ctx.fillStyle = '#94a3b8'; ctx.font = '600 12px Inter, sans-serif';
-                    ctx.fillText('DISTANCE', 340, 108); ctx.fillText('PLAYS LIKE', 515, 108);
-                    ctx.fillText('ELEVATION', 340, 198); ctx.fillText('BREAK', 515, 198);
-                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 27px Inter, sans-serif';
-                    ctx.fillText(document.getElementById('fs-dist').textContent, 340, 140);
-                    ctx.fillStyle = '#34d399';
-                    ctx.fillText(document.getElementById('fs-plays').textContent, 515, 140);
-                    ctx.fillStyle = '#38bdf8';
-                    ctx.fillText(document.getElementById('fs-elev').textContent, 340, 230);
-                    ctx.fillStyle = '#fcd34d';
-                    ctx.fillText(document.getElementById('fs-break').textContent, 515, 230);
-
-                    ctx.fillStyle = '#e5cfa8'; ctx.font = 'bold 14px Inter, sans-serif';
-                    ctx.fillText("CADDIE'S READ", 340, 326);
-                    ctx.fillStyle = '#ffffff'; ctx.font = '500 18px Inter, sans-serif';
-                    const words = (document.getElementById('fs-caddie-text').textContent || '').split(' ');
-                    let line = '', y = 360;
-                    words.forEach(w => {
-                        const test = line ? `${line} ${w}` : w;
-                        if (ctx.measureText(test).width > 540) { ctx.fillText(line, 340, y); line = w; y += 26; }
-                        else line = test;
-                    });
-                    if (line) ctx.fillText(line, 340, y);
-
-                    out.toBlob((blob) => {
-                        if (!blob) return;
-                        const file = new File([blob], 'caddie_read.png', { type: 'image/png' });
-                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                            navigator.share({ files: [file], title: 'Caddie Putt Read' }).catch(() => {});
-                        } else {
-                            const url = URL.createObjectURL(blob);
-                            const a = document.createElement('a');
-                            a.href = url; a.download = 'caddie_read.png'; a.click();
-                            setTimeout(() => URL.revokeObjectURL(url), 1500);
-                            showStatusToast('Saved caddie_read.png', false);
-                        }
-                    }, 'image/png');
+                // Controls Drawer Toggle
+                elBtnToggleControls.addEventListener('click', () => {
+                    state.drawerOpen = !state.drawerOpen;
+                    elControlsDrawer.classList.toggle('hidden', !state.drawerOpen);
+                    elControlsCaret.innerHTML = state.drawerOpen ? '&#9652;' : '&#9662;';
+                });
+                elBtnCloseDrawer.addEventListener('click', () => {
+                    state.drawerOpen = false;
+                    elControlsDrawer.classList.add('hidden');
+                    elControlsCaret.innerHTML = '&#9662;';
                 });
 
-                function setDrawerOpen(open) {
-                    state.drawerOpen = open;
-                    elControlsDrawer.classList.toggle('hidden', !open);
-                    elControlsCaret.innerHTML = open ? '&#9652;' : '&#9662;';
-                }
-                elBtnToggleControls.addEventListener('click', () => setDrawerOpen(!state.drawerOpen));
-                elBtnCloseDrawer.addEventListener('click', () => setDrawerOpen(false));
-
+                // Hole Navigation
                 function selectHoleByIndex(rawIdx) {
-                    if (!courseStore.loaded) return;
-                    const total = courseStore.holes.length;
-                    const idx = ((rawIdx % total) + total) % total;
-                    state.holeIdx = idx;
-                    elHoleSelect.value = String(idx);
-                    if (threeReady) safeLoadHole(idx);
+                    if (!courseStore.holes.length) return;
+                    state.holeIdx = ((rawIdx % courseStore.holes.length) + courseStore.holes.length) % courseStore.holes.length;
+                    syncHoleUI();
+                    if (threeReady) safeLoadHole(state.holeIdx);
                 }
                 elHoleSelect.addEventListener('change', (e) => selectHoleByIndex(parseInt(e.target.value, 10) || 0));
                 elBtnPrevHole.addEventListener('click', () => selectHoleByIndex(state.holeIdx - 1));
                 elBtnNextHole.addEventListener('click', () => selectHoleByIndex(state.holeIdx + 1));
 
+                // Pin Rotation 1-4 & Reset
                 elPinBtns.forEach(btn => {
                     btn.addEventListener('click', () => {
                         const q = parseInt(btn.dataset.pin, 10);
-                        if (q >= 1 && q <= 4 && currentHole()) {
-                            state.dailyPin = q;
-                            elPinBtns.forEach(b => b.classList.remove('btn-active'));
-                            btn.classList.add('btn-active');
-                            const qPos = currentHole().quadrants[String(q)];
-                            if (qPos) {
-                                state.pinPos = clampPointToGreen(qPos.x, qPos.z);
-                                if (threeReady) { updatePinPosition(false); solveAndRenderPutt(); }
-                            }
+                        state.dailyPin = q;
+                        elPinBtns.forEach(b => b.classList.remove('btn-active'));
+                        btn.classList.add('btn-active');
+                        const h = currentHole();
+                        if (h && h.quadrants && h.quadrants[q]) {
+                            state.pinPos = clampPointToGreen(h.quadrants[q].x, h.quadrants[q].z);
+                            if (threeReady) { updatePinPosition(false); solveAndRenderPutt(); }
                         }
                     });
                 });
-
                 elBtnResetPin.addEventListener('click', () => {
                     const h = currentHole();
-                    if (!h) return;
-                    const qPos = h.quadrants[String(state.dailyPin)];
-                    if (qPos) {
-                        state.pinPos = clampPointToGreen(qPos.x, qPos.z);
+                    if (h && h.quadrants && h.quadrants[state.dailyPin]) {
+                        state.pinPos = clampPointToGreen(h.quadrants[state.dailyPin].x, h.quadrants[state.dailyPin].z);
                         if (threeReady) { updatePinPosition(false); solveAndRenderPutt(); }
                     }
                 });
 
+                // Stimp Stepper
                 function updateStimp(delta) {
                     state.stimp = Math.max(8.0, Math.min(13.0, Math.round((state.stimp + delta) * 2) / 2));
                     elTopStimpVal.textContent = state.stimp.toFixed(1);
-                    if (threeReady && currentHole()) solveAndRenderPutt();
+                    if (threeReady) solveAndRenderPutt();
                 }
                 elBtnStimpDown.addEventListener('click', () => updateStimp(-0.5));
                 elBtnStimpUp.addEventListener('click', () => updateStimp(0.5));
 
-                // Visual-only Slope Exaggeration (does NOT re-run solveAndRenderPutt physics)
-                elSliderScale.addEventListener('input', (e) => {
-                    state.slopeScale = parseFloat(e.target.value);
-                    elScaleVal.textContent = `${state.slopeScale.toFixed(2)}x`;
-                    if (threeReady && currentHole()) {
-                        updateTerrainGeometry();
-                        buildSlopeArrows();
-                        updatePinPosition(true);
-                        resetBallToStart();
-                    }
+                // Visual-only Slope Exaggeration buttons (1x, 2x, 3x — does NOT re-run putt physics)
+                elSlopeBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const scale = parseFloat(btn.dataset.scale) || 1;
+                        state.slopeScale = scale;
+                        elScaleVal.textContent = `${scale}x`;
+                        elSlopeBtns.forEach(b => b.classList.remove('btn-active'));
+                        btn.classList.add('btn-active');
+                        if (threeReady && currentHole()) {
+                            updateTerrainGeometry();
+                            buildSlopeArrows();
+                            updatePinPosition(true);
+                            resetBallToStart();
+                        }
+                    });
                 });
 
                 elToggleHeatmap.addEventListener('change', (e) => {
@@ -1552,6 +1526,7 @@
                     if (threeReady && currentHole()) updateTerrainTexture();
                 });
 
+                // Placement Modes
                 elModeBtns.forEach(btn => {
                     btn.addEventListener('click', () => {
                         elModeBtns.forEach(b => b.classList.remove('btn-active'));
@@ -1586,7 +1561,9 @@
                 elBtnFsMini.addEventListener('click', () => setHudMode('mini'));
                 elBtnFsCard.addEventListener('click', () => setHudMode('card'));
                 elBtnFsBack.addEventListener('click', () => setHudMode('mini'));
+                elBtnShareSnapshot.addEventListener('click', () => shareCaddieSnapshot());
 
+                // Draggable HUD
                 let isDraggingHud = false;
                 const hudOffset = { x: 0, y: 0 };
                 elHudHandle.addEventListener('pointerdown', (e) => {
@@ -1601,46 +1578,16 @@
                 elHudHandle.addEventListener('pointermove', (e) => {
                     if (!isDraggingHud) return;
                     e.stopPropagation();
-                    const nx = Math.max(8, Math.min(window.innerWidth - elHud.offsetWidth - 8, e.clientX - hudOffset.x));
-                    const ny = Math.max(56, Math.min(window.innerHeight - elHud.offsetHeight - 8, e.clientY - hudOffset.y));
-                    elHud.style.left = `${nx}px`; elHud.style.top = `${ny}px`;
+                    const maxX = Math.max(8, window.innerWidth - elHud.offsetWidth - 8);
+                    const maxY = Math.max(56, window.innerHeight - elHud.offsetHeight - 8);
+                    elHud.style.left = `${Math.max(8, Math.min(maxX, e.clientX - hudOffset.x))}px`;
+                    elHud.style.top = `${Math.max(56, Math.min(maxY, e.clientY - hudOffset.y))}px`;
                 });
-                function endHudDrag(e) {
-                    if (!isDraggingHud) return;
-                    isDraggingHud = false;
-                    try { elHudHandle.releasePointerCapture(e.pointerId); } catch (_) {}
-                }
-                elHudHandle.addEventListener('pointerup', endHudDrag);
-                elHudHandle.addEventListener('pointercancel', endHudDrag);
+                function endDrag(e) { if (!isDraggingHud) return; isDraggingHud = false; try { elHudHandle.releasePointerCapture(e.pointerId); } catch (_) {} }
+                elHudHandle.addEventListener('pointerup', endDrag);
+                elHudHandle.addEventListener('pointercancel', endDrag);
 
-                // Auto-load ./course_bundle.json first (cache: 'no-store'), falling back to localStorage
-                function tryAutoLoadBundle() {
-                    const loadFromCache = () => {
-                        try {
-                            const raw = localStorage.getItem(BUNDLE_CACHE_KEY);
-                            if (raw) {
-                                ingestBundlePayload(JSON.parse(raw), false);
-                                return true;
-                            }
-                        } catch (_) {}
-                        return false;
-                    };
-
-                    if (typeof fetch === 'function') {
-                        fetch('./course_bundle.json', { cache: 'no-store' })
-                            .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-                            .then(data => {
-                                const count = ingestBundlePayload(data, true);
-                                showStatusToast(`Loaded ${count} course(s) from course_bundle.json`, false);
-                            })
-                            .catch(() => {
-                                if (!loadFromCache()) syncCourseUI();
-                            });
-                    } else if (!loadFromCache()) {
-                        syncCourseUI();
-                    }
-                }
-
+                // Initialize Three.js & Auto-Load ./course_bundle.json
                 try {
                     initThreeScene();
                     startAnimationLoop();
@@ -1648,25 +1595,35 @@
                     console.error('3D init error:', err);
                     document.getElementById('webgl-fallback').classList.remove('hidden');
                 }
-                tryAutoLoadBundle();
+
+                // Always fetch ./course_bundle.json first with cache: 'no-store'
+                fetch('./course_bundle.json', { cache: 'no-store' })
+                    .then(r => { if (!r.ok) throw new Error('Not found'); return r.json(); })
+                    .then(payload => {
+                        const norm = normalizeBundle(payload);
+                        courseStore.courses = norm.courses;
+                        courseStore.courseIds = norm.courseIds;
+                        activateCourse(norm.courseIds[0], payload);
+                    })
+                    .catch(() => {
+                        try {
+                            const cached = localStorage.getItem(BUNDLE_CACHE_KEY);
+                            if (cached) {
+                                const norm = normalizeBundle(JSON.parse(cached));
+                                courseStore.courses = norm.courses;
+                                courseStore.courseIds = norm.courseIds;
+                                activateCourse(norm.courseIds[0], null);
+                            } else {
+                                syncCourseUI();
+                            }
+                        } catch (_) {
+                            syncCourseUI();
+                        }
+                    });
             });
 
-            function clampPointToGreen(x, z) {
-                const h = currentHole();
-                if (!h) return { x, z };
-                if (getGreenSDF(h, x, z, 0) <= 0.15) return { x, z };
-                const cx0 = h.greenPoly.cx, cz0 = h.greenPoly.cz;
-                let cx = x, cz = z;
-                for (let i = 0; i < 18; i++) {
-                    cx = cx0 + (cx - cx0) * 0.88;
-                    cz = cz0 + (cz - cz0) * 0.88;
-                    if (getGreenSDF(h, cx, cz, 0) <= 0.05) break;
-                }
-                return { x: cx, z: cz };
-            }
-
             // =========================================================================
-            // 7. THREE.JS SCENE SETUP
+            // 7. THREE.JS SCENE & RENDERING
             // =========================================================================
             function initThreeScene() {
                 if (typeof THREE === 'undefined') throw new Error('Three.js not loaded');
@@ -1675,31 +1632,26 @@
                 scene.fog = new THREE.FogExp2(0x090f17, 0.0038);
 
                 camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 340);
-                camera.position.set(0, 14, 26);
+                camera.position.set(0, 14, 24);
 
                 renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                 renderer.shadowMap.enabled = true;
                 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-                renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                renderer.toneMappingExposure = 1.08;
                 container.appendChild(renderer.domElement);
 
                 orbitCtrl = new SimpleOrbitController(camera, renderer.domElement, () => { camAnim = null; });
-                orbitCtrl.setPose(new THREE.Vector3(0, 14, 26), new THREE.Vector3(0, 0.3, 0.2));
+                orbitCtrl.setPose(new THREE.Vector3(0, 14, 24), new THREE.Vector3(0, 0.3, 0));
 
-                scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65));
-                const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
-                dirLight.position.set(16, 28, 14); dirLight.castShadow = true;
-                dirLight.shadow.mapSize.width = 2048; dirLight.shadow.mapSize.height = 2048;
-                dirLight.shadow.bias = -0.0005;
-                scene.add(dirLight); scene.add(dirLight.target);
-                dirLightRef = dirLight;
-
-                const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.38);
-                rimLight.position.set(-18, 12, -16);
-                scene.add(rimLight);
+                scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72));
+                dirLightRef = new THREE.DirectionalLight(0xfffbeb, 1.15);
+                dirLightRef.position.set(16, 28, 14);
+                dirLightRef.castShadow = true;
+                dirLightRef.shadow.mapSize.width = 2048;
+                dirLightRef.shadow.mapSize.height = 2048;
+                scene.add(dirLightRef);
+                scene.add(dirLightRef.target);
 
                 gridHelper = new THREE.GridHelper(54, 27, 0x1e3a5f, 0x111c2b);
                 gridHelper.position.y = currentSlabBaseY - 1.2;
@@ -1724,15 +1676,18 @@
                     terrainNormU[i] = tPosInit.getX(i) + 0.5;
                     terrainNormV[i] = tPosInit.getZ(i) + 0.5;
                 }
-                terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ map: terrainTexture, roughness: 0.88, metalness: 0.02 }));
+                terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ map: terrainTexture, roughness: 0.88 }));
                 terrainMesh.receiveShadow = true; terrainMesh.castShadow = true;
                 scene.add(terrainMesh);
 
-                const skirtGroup = new THREE.Group(); scene.add(skirtGroup);
+                const skirtGroup = new THREE.Group();
+                scene.add(skirtGroup);
                 const STRATA_ROWS = 12;
                 function createSkirtWall(side, segs, flipWinding) {
                     const geo = new THREE.BufferGeometry();
                     const cols = segs + 1, rows = STRATA_ROWS + 1;
+                    const positions = new Float32Array(cols * rows * 3);
+                    const colors = new Float32Array(cols * rows * 3);
                     const indices = [];
                     for (let r = 0; r < STRATA_ROWS; r++) {
                         for (let c = 0; c < segs; c++) {
@@ -1740,19 +1695,22 @@
                             if (flipWinding) indices.push(a, b, d, b, e, d); else indices.push(a, d, b, b, d, e);
                         }
                     }
-                    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cols * rows * 3), 3));
-                    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cols * rows * 3), 3));
+                    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
                     geo.setIndex(indices);
-                    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.04 }));
-                    mesh.receiveShadow = true; skirtGroup.add(mesh);
+                    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+                    skirtGroup.add(mesh);
                     skirtMeshes.push({ mesh, geo, side, segs, rows: STRATA_ROWS });
                 }
-                createSkirtWall('front', SEG_X, false); createSkirtWall('back', SEG_X, true);
-                createSkirtWall('left', SEG_Z, false); createSkirtWall('right', SEG_Z, true);
+                createSkirtWall('front', SEG_X, false);
+                createSkirtWall('back', SEG_X, true);
+                createSkirtWall('left', SEG_Z, false);
+                createSkirtWall('right', SEG_Z, true);
 
-                const bottomGeo = new THREE.PlaneGeometry(1, 1); bottomGeo.rotateX(Math.PI / 2);
+                const bottomGeo = new THREE.PlaneGeometry(1, 1);
+                bottomGeo.rotateX(Math.PI / 2);
                 bottomMesh = new THREE.Mesh(bottomGeo, new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.98 }));
-                bottomMesh.position.y = currentSlabBaseY; scene.add(bottomMesh);
+                scene.add(bottomMesh);
 
                 arrowGroup = new THREE.Group(); scene.add(arrowGroup);
                 puttGroup = new THREE.Group(); scene.add(puttGroup);
@@ -1764,26 +1722,26 @@
                 const rimGeo = new THREE.RingGeometry(0.16, 0.21, 24); rimGeo.rotateX(-Math.PI / 2);
                 const rimMesh = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide }));
                 rimMesh.position.y = 0.032; flagGroup.add(rimMesh);
-                const poleMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 3.4, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.1 }));
+                const poleMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 3.4, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
                 poleMesh.position.y = 1.7; poleMesh.castShadow = true; flagGroup.add(poleMesh);
 
-                // Double-sided flag pennant so hole number reads correctly from both front & back
                 flagCanvas = document.createElement('canvas'); flagCanvas.width = 256; flagCanvas.height = 160;
                 flagTex = new THREE.CanvasTexture(flagCanvas);
                 const flagMat = new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.55, side: THREE.FrontSide });
                 flagGeo = new THREE.PlaneGeometry(1.15, 0.72, 10, 4); flagGeo.translate(0.575, 0, 0);
-                const flagMesh = new THREE.Mesh(flagGeo, flagMat);
-                flagMesh.position.set(0, 3.02, 0); flagMesh.castShadow = true; flagGroup.add(flagMesh);
+                flagMesh = new THREE.Mesh(flagGeo, flagMat); flagMesh.position.set(0, 3.02, 0); flagGroup.add(flagMesh);
 
+                // Back-side flag mesh so the hole number reads properly from behind the hole
                 flagBackGeo = new THREE.PlaneGeometry(1.15, 0.72, 10, 4);
                 flagBackGeo.rotateY(Math.PI);
-                flagBackGeo.translate(0.575, 0, -0.008);
+                flagBackGeo.translate(0.575, 0, -0.01);
                 flagBackMesh = new THREE.Mesh(flagBackGeo, flagMat);
-                flagBackMesh.position.set(0, 3.02, 0); flagBackMesh.castShadow = true; flagGroup.add(flagBackMesh);
+                flagBackMesh.position.set(0, 3.02, 0);
+                flagGroup.add(flagBackMesh);
 
                 ballMesh = new THREE.Mesh(
                     new THREE.SphereGeometry(BALL_RADIUS, 20, 20),
-                    new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff4500, emissiveIntensity: 0.30, roughness: 0.22, metalness: 0.08 })
+                    new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff4500, emissiveIntensity: 0.3, roughness: 0.22 })
                 );
                 ballMesh.castShadow = true; puttGroup.add(ballMesh);
 
@@ -1793,7 +1751,8 @@
 
                 const hoverRingGeo = new THREE.RingGeometry(0.24, 0.36, 32); hoverRingGeo.rotateX(-Math.PI / 2);
                 hoverRingMat = new THREE.MeshBasicMaterial({ color: 0xff6600, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
-                hoverRing = new THREE.Mesh(hoverRingGeo, hoverRingMat); hoverRing.visible = false; puttGroup.add(hoverRing);
+                hoverRing = new THREE.Mesh(hoverRingGeo, hoverRingMat); hoverRing.visible = false;
+                puttGroup.add(hoverRing);
 
                 puttDotsGroup = new THREE.Group(); puttGroup.add(puttDotsGroup);
                 aimLineGroup = new THREE.Group(); puttGroup.add(aimLineGroup);
@@ -1801,12 +1760,13 @@
                 dotMatA = new THREE.MeshBasicMaterial({ color: 0x0a0a0a });
                 dotMatB = new THREE.MeshBasicMaterial({ color: 0x000000 });
 
+                // Raycasting for Pin / Ball placement
                 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
                 let pointerDownOnCanvas = false; const downPos = { x: 0, y: 0 };
-                function raycastTerrain(cx, cy) {
+                function raycastTerrain(clientX, clientY) {
                     const rect = renderer.domElement.getBoundingClientRect();
-                    pointer.x = ((cx - rect.left) / rect.width) * 2 - 1;
-                    pointer.y = -((cy - rect.top) / rect.height) * 2 + 1;
+                    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
                     raycaster.setFromCamera(pointer, camera);
                     const hits = raycaster.intersectObject(terrainMesh);
                     return hits.length > 0 ? hits[0].point : null;
@@ -1821,7 +1781,6 @@
                         hoverRing.visible = true;
                     } else hoverRing.visible = false;
                 });
-                renderer.domElement.addEventListener('pointerleave', () => { hoverRing.visible = false; });
                 renderer.domElement.addEventListener('pointerdown', (e) => {
                     if (e.target !== renderer.domElement) return;
                     pointerDownOnCanvas = true; downPos.x = e.clientX; downPos.y = e.clientY;
@@ -1848,66 +1807,34 @@
                 threeReady = true;
             }
 
-            // =========================================================================
-            // 8. HOLE LOADING, TEXTURE, GEOMETRY & SLOPE ARROWS
-            // =========================================================================
-            function recomputeHoleGridData() {
-                const hole = currentHole();
-                if (!hole) return;
-                const sb = hole.slabBounds;
-                let fMinX = hole.greenPoly.minX, fMaxX = hole.greenPoly.maxX;
-                let fMinZ = hole.greenPoly.minZ, fMaxZ = hole.greenPoly.maxZ;
-                hole.bunkerPolys.forEach(bp => {
-                    if (bp.minX < fMinX) fMinX = bp.minX; if (bp.maxX > fMaxX) fMaxX = bp.maxX;
-                    if (bp.minZ < fMinZ) fMinZ = bp.minZ; if (bp.maxZ > fMaxZ) fMaxZ = bp.maxZ;
-                });
-                slabBounds = {
-                    ...sb,
-                    fitMinX: Math.max(sb.minX, fMinX - 1.5), fitMaxX: Math.min(sb.maxX, fMaxX + 1.5),
-                    fitMinZ: Math.max(sb.minZ, fMinZ - 1.5), fitMaxZ: Math.min(sb.maxZ, fMaxZ + 1.5)
+            function computeFitCameraPose(b) {
+                const fCx = (b.fitMinX + b.fitMaxX) * 0.5, fCz = (b.fitMinZ + b.fitMaxZ) * 0.5;
+                const fCy = getHeight(fCx, fCz);
+                const vw = Math.max(320, window.innerWidth), vh = Math.max(320, window.innerHeight);
+                const aspect = vw / vh;
+                const span = Math.max(b.fitMaxX - b.fitMinX, b.fitMaxZ - b.fitMinZ);
+                const dist = Math.max(18, Math.min(115, span * (aspect < 0.85 ? 1.85 : 1.45)));
+                const elevRad = ((aspect < 0.85 ? 44 : 35) * Math.PI) / 180;
+                return {
+                    pos: new THREE.Vector3(fCx, fCy + dist * Math.sin(elevRad), fCz + dist * Math.cos(elevRad)),
+                    target: new THREE.Vector3(fCx, fCy, fCz),
+                    dist
                 };
-
-                let sIdx = 0;
-                for (let ry = 0; ry < SDF_N; ry++) {
-                    const z = sb.minZ + (ry / (SDF_N - 1)) * sb.d;
-                    for (let rx = 0; rx < SDF_N; rx++) {
-                        const x = sb.minX + (rx / (SDF_N - 1)) * sb.w;
-                        sdfGreenCoarse[sIdx] = getGreenSDF(hole, x, z, 1.4);
-                        sdfBunkerCoarse[sIdx] = getBunkerSDF(hole, x, z);
-                        sIdx++;
-                    }
-                }
-
-                minH = Infinity; maxH = -Infinity;
-                let gIdx = 0;
-                const invTex = 1.0 / (TEX_SIZE - 1), maxSdfIdx = SDF_N - 1;
-                for (let py = 0; py < TEX_SIZE; py++) {
-                    const vf = py * invTex, z = sb.minZ + vf * sb.d;
-                    const sv = vf * maxSdfIdx, r0 = Math.floor(sv), r1 = Math.min(maxSdfIdx, r0 + 1), fv = sv - r0;
-                    const row0 = r0 * SDF_N, row1 = r1 * SDF_N;
-                    for (let px = 0; px < TEX_SIZE; px++) {
-                        const uf = px * invTex, x = sb.minX + uf * sb.w;
-                        const h = getRawHeight(x, z);
-                        const su = uf * maxSdfIdx, c0 = Math.floor(su), c1 = Math.min(maxSdfIdx, c0 + 1), fu = su - c0;
-                        const g00 = sdfGreenCoarse[row0 + c0], g10 = sdfGreenCoarse[row0 + c1];
-                        const g01 = sdfGreenCoarse[row1 + c0], g11 = sdfGreenCoarse[row1 + c1];
-                        const dg = (g00 + (g10 - g00) * fu) + ((g01 + (g11 - g01) * fu) - (g00 + (g10 - g00) * fu)) * fv;
-                        const b00 = sdfBunkerCoarse[row0 + c0], b10 = sdfBunkerCoarse[row0 + c1];
-                        const b01 = sdfBunkerCoarse[row1 + c0], b11 = sdfBunkerCoarse[row1 + c1];
-                        const db = (b00 + (b10 - b00) * fu) + ((b01 + (b11 - b01) * fu) - (b00 + (b10 - b00) * fu)) * fv;
-                        gridData[gIdx++] = h; gridData[gIdx++] = dg; gridData[gIdx++] = db;
-                        if (h < minH) minH = h; if (h > maxH) maxH = h;
-                    }
-                }
             }
 
             function safeLoadHole(idx) {
                 const hole = courseStore.holes[idx];
                 if (!hole) return;
-                document.getElementById('drawer-hole-badge').textContent = String(hole.number);
-                document.getElementById('drawer-hole-title').textContent = `${hole.name} Controls`;
-                document.getElementById('depth-val').textContent = `${Number(hole.metrics.depthYds || 0).toFixed(1)} yds`;
-                document.getElementById('width-val').textContent = `${Number(hole.metrics.widthYds || 0).toFixed(1)} yds`;
+                slabBounds = Object.assign({}, hole.slabBounds, {
+                    fitMinX: hole.greenPoly.minX - 2, fitMaxX: hole.greenPoly.maxX + 2,
+                    fitMinZ: hole.greenPoly.minZ - 2, fitMaxZ: hole.greenPoly.maxZ + 2
+                });
+                hole.bunkerPolys.forEach(bp => {
+                    slabBounds.fitMinX = Math.min(slabBounds.fitMinX, bp.minX - 1.5);
+                    slabBounds.fitMaxX = Math.max(slabBounds.fitMaxX, bp.maxX + 1.5);
+                    slabBounds.fitMinZ = Math.min(slabBounds.fitMinZ, bp.minZ - 1.5);
+                    slabBounds.fitMaxZ = Math.max(slabBounds.fitMaxZ, bp.maxZ + 1.5);
+                });
 
                 const fCtx = flagCanvas.getContext('2d');
                 fCtx.fillStyle = '#dc2626'; fCtx.fillRect(0, 0, 256, 160);
@@ -1916,10 +1843,41 @@
                 fCtx.fillText(String(hole.number), 124, 84);
                 flagTex.needsUpdate = true;
 
-                recomputeHoleGridData();
-                const qPos = hole.quadrants[String(state.dailyPin)] || hole.quadrants['1'];
-                state.pinPos = clampPointToGreen(qPos.x, qPos.z);
-                const bp = hole.defaultBallPos || { x: hole.greenPoly.cx, z: hole.greenPoly.cz };
+                // Evaluate coarse SDFs
+                let sIdx = 0;
+                for (let ry = 0; ry < SDF_N; ry++) {
+                    const z = slabBounds.minZ + (ry / (SDF_N - 1)) * slabBounds.d;
+                    for (let rx = 0; rx < SDF_N; rx++) {
+                        const x = slabBounds.minX + (rx / (SDF_N - 1)) * slabBounds.w;
+                        sdfGreenCoarse[sIdx] = getGreenSDF(hole, x, z, 1.4);
+                        sdfBunkerCoarse[sIdx] = getBunkerSDF(hole, x, z);
+                        sIdx++;
+                    }
+                }
+                minH = Infinity; maxH = -Infinity;
+                let gIdx = 0;
+                const invTex = 1.0 / (TEX_SIZE - 1), maxS = SDF_N - 1;
+                for (let py = 0; py < TEX_SIZE; py++) {
+                    const vf = py * invTex, z = slabBounds.minZ + vf * slabBounds.d;
+                    const sv = vf * maxS, r0 = Math.floor(sv), r1 = Math.min(maxS, r0 + 1), fv = sv - r0;
+                    for (let px = 0; px < TEX_SIZE; px++) {
+                        const uf = px * invTex, x = slabBounds.minX + uf * slabBounds.w;
+                        const h = getRawHeight(x, z);
+                        const su = uf * maxS, c0 = Math.floor(su), c1 = Math.min(maxS, c0 + 1), fu = su - c0;
+                        const gTop = sdfGreenCoarse[r0 * SDF_N + c0] + (sdfGreenCoarse[r0 * SDF_N + c1] - sdfGreenCoarse[r0 * SDF_N + c0]) * fu;
+                        const gBot = sdfGreenCoarse[r1 * SDF_N + c0] + (sdfGreenCoarse[r1 * SDF_N + c1] - sdfGreenCoarse[r1 * SDF_N + c0]) * fu;
+                        const bTop = sdfBunkerCoarse[r0 * SDF_N + c0] + (sdfBunkerCoarse[r0 * SDF_N + c1] - sdfBunkerCoarse[r0 * SDF_N + c0]) * fu;
+                        const bBot = sdfBunkerCoarse[r1 * SDF_N + c0] + (sdfBunkerCoarse[r1 * SDF_N + c1] - sdfBunkerCoarse[r1 * SDF_N + c0]) * fu;
+                        gridData[gIdx++] = h;
+                        gridData[gIdx++] = gTop + (gBot - gTop) * fv;
+                        gridData[gIdx++] = bTop + (bBot - bTop) * fv;
+                        if (h < minH) minH = h; if (h > maxH) maxH = h;
+                    }
+                }
+
+                const qp = hole.quadrants[state.dailyPin] || hole.quadrants[1] || { x: hole.greenPoly.cx, z: hole.greenPoly.cz };
+                state.pinPos = clampPointToGreen(qp.x, qp.z);
+                const bp = hole.defaultBallPos || { x: hole.greenPoly.cx, z: hole.greenPoly.maxZ - 2 };
                 state.ballPos = clampPointToGreen(bp.x, bp.z);
 
                 updateTerrainTexture();
@@ -1930,11 +1888,8 @@
 
                 const fit = computeFitCameraPose(slabBounds);
                 orbitCtrl.maxDistance = Math.max(95, fit.dist * 1.6);
-                if (!hasLoadedFirstHole) {
-                    orbitCtrl.setPose(fit.pos, fit.target); camAnim = null; hasLoadedFirstHole = true;
-                } else {
-                    camAnim = { startPos: camera.position.clone(), endPos: fit.pos, startTarget: orbitCtrl.target.clone(), endTarget: fit.target, progress: 0 };
-                }
+                if (!hasLoadedFirstHole) { orbitCtrl.setPose(fit.pos, fit.target); hasLoadedFirstHole = true; }
+                else camAnim = { startPos: camera.position.clone(), endPos: fit.pos, startTarget: orbitCtrl.target.clone(), endTarget: fit.target, progress: 0 };
             }
 
             function heatmapColor(t) {
@@ -1949,7 +1904,8 @@
                 const hole = currentHole();
                 if (!hole) return;
                 const b = slabBounds, imgData = texCtx.createImageData(TEX_SIZE, TEX_SIZE), data = imgData.data;
-                const fpu = getFeetPerUnit(), contourInterval = 0.5 / fpu, majorInterval = 2.0 / fpu;
+                const fpu = getFeetPerUnit();
+                const contourInterval = 0.5 / fpu, majorInterval = 2.0 / fpu;
                 const aaUnit = (Math.max(b.w, b.d) / TEX_SIZE) * 1.25;
                 let gIdx = 0;
 
@@ -1958,59 +1914,61 @@
                         const h = gridData[gIdx++], dg = gridData[gIdx++], db = gridData[gIdx++];
                         const grain = (noise2D(px, py) - 0.5) * 11;
                         let r = 54 + grain * 0.85, g = 94 + grain, bCol = 36 + grain * 0.55;
-
                         if (dg < 0.75 + aaUnit) {
-                            const k = 1.0 - smoothstep(0.75 - aaUnit, 0.75 + aaUnit, dg);
-                            r = r * (1 - k) + (74 + grain * 0.45) * k;
-                            g = g * (1 - k) + (122 + grain * 0.55) * k;
-                            bCol = bCol * (1 - k) + (46 + grain * 0.35) * k;
+                            const kc = 1.0 - smoothstep(0.75 - aaUnit, 0.75 + aaUnit, dg);
+                            r = r * (1 - kc) + (74 + grain * 0.45) * kc;
+                            g = g * (1 - kc) + (122 + grain * 0.55) * kc;
+                            bCol = bCol * (1 - kc) + (46 + grain * 0.35) * kc;
                         }
                         if (dg < aaUnit) {
-                            const k = 1.0 - smoothstep(-aaUnit, aaUnit, dg);
-                            r = r * (1 - k) + (88 + grain * 0.30) * k;
-                            g = g * (1 - k) + (144 + grain * 0.35) * k;
-                            bCol = bCol * (1 - k) + (58 + grain * 0.25) * k;
+                            const kg = 1.0 - smoothstep(-aaUnit, aaUnit, dg);
+                            r = r * (1 - kg) + (88 + grain * 0.3) * kg;
+                            g = g * (1 - kg) + (144 + grain * 0.35) * kg;
+                            bCol = bCol * (1 - kg) + (58 + grain * 0.25) * kg;
                         }
                         if (db < aaUnit) {
-                            const k = 1.0 - smoothstep(-aaUnit, aaUnit, db);
-                            const ds = smoothstep(0.0, -1.2, db) * 18;
-                            r = r * (1 - k) + (232 - ds + grain * 0.4) * k;
-                            g = g * (1 - k) + (224 - ds + grain * 0.4) * k;
-                            bCol = bCol * (1 - k) + (204 - ds + grain * 0.4) * k;
+                            const ks = 1.0 - smoothstep(-aaUnit, aaUnit, db);
+                            const ds = smoothstep(0, -1.2, db) * 18;
+                            r = r * (1 - ks) + (232 - ds + grain * 0.4) * ks;
+                            g = g * (1 - ks) + (224 - ds + grain * 0.4) * ks;
+                            bCol = bCol * (1 - ks) + (204 - ds + grain * 0.4) * ks;
                         }
                         if (state.showHeatmap) {
-                            const [hr, hg, hb] = heatmapColor((h - minH) / (maxH - minH || 1));
-                            const blend = db < 0 ? 0.45 : 0.72;
-                            r = r * (1 - blend) + hr * blend; g = g * (1 - blend) + hg * blend; bCol = bCol * (1 - blend) + hb * blend;
+                            const t = (h - minH) / (maxH - minH || 1);
+                            const [hr, hg, hb] = heatmapColor(t);
+                            const bl = db < 0 ? 0.45 : 0.72;
+                            r = r * (1 - bl) + hr * bl; g = g * (1 - bl) + hg * bl; bCol = bCol * (1 - bl) + hb * bl;
                         }
                         if (px > 0 && py > 0 && px < TEX_SIZE - 1 && py < TEX_SIZE - 1) {
-                            const hR = gridData[(py * TEX_SIZE + (px + 1)) * 3], hL = gridData[(py * TEX_SIZE + (px - 1)) * 3];
+                            const hR = gridData[(py * TEX_SIZE + px + 1) * 3], hL = gridData[(py * TEX_SIZE + px - 1) * 3];
                             const hD = gridData[((py + 1) * TEX_SIZE + px) * 3], hU = gridData[((py - 1) * TEX_SIZE + px) * 3];
                             const grad = Math.hypot(hR - hL, hD - hU) * 0.5 + 0.0001;
                             const distMin = (Math.abs(((h / contourInterval) % 1 + 1.5) % 1 - 0.5) * contourInterval) / grad;
                             const distMaj = (Math.abs(((h / majorInterval) % 1 + 1.5) % 1 - 0.5) * majorInterval) / grad;
                             if (distMaj < 0.95) {
-                                const a = (1.0 - distMaj / 0.95) * (dg < 0 ? 0.86 : 0.48);
-                                r = r * (1 - a) + 255 * a; g = g * (1 - a) + 255 * a; bCol = bCol * (1 - a) + 255 * a;
+                                const al = (1.0 - distMaj / 0.95) * (dg < 0 ? 0.86 : 0.48);
+                                r = r * (1 - al) + 255 * al; g = g * (1 - al) + 255 * al; bCol = bCol * (1 - al) + 255 * al;
                             } else if (distMin < 0.72) {
-                                const a = (1.0 - distMin / 0.72) * (dg < 0 ? 0.58 : 0.28);
-                                r = r * (1 - a) + 250 * a; g = g * (1 - a) + 253 * a; bCol = bCol * (1 - a) + 248 * a;
+                                const al = (1.0 - distMin / 0.72) * (dg < 0 ? 0.58 : 0.28);
+                                r = r * (1 - al) + 250 * al; g = g * (1 - al) + 253 * al; bCol = bCol * (1 - al) + 248 * al;
                             }
                         }
                         const pIdx = (py * TEX_SIZE + px) * 4;
-                        data[pIdx] = Math.max(0, Math.min(255, r)); data[pIdx + 1] = Math.max(0, Math.min(255, g));
-                        data[pIdx + 2] = Math.max(0, Math.min(255, bCol)); data[pIdx + 3] = 255;
+                        data[pIdx] = Math.max(0, Math.min(255, r));
+                        data[pIdx + 1] = Math.max(0, Math.min(255, g));
+                        data[pIdx + 2] = Math.max(0, Math.min(255, bCol));
+                        data[pIdx + 3] = 255;
                     }
                 }
                 texCtx.putImageData(imgData, 0, 0);
 
+                // Divider lines & quadrant numbers
                 const toPx = (wx) => ((wx - b.minX) / b.w) * TEX_SIZE;
                 const toPy = (wz) => ((wz - b.minZ) / b.d) * TEX_SIZE;
                 texCtx.save();
-                texCtx.strokeStyle = 'rgba(255,255,255,0.62)'; texCtx.lineWidth = 2.5; texCtx.lineCap = 'round';
+                texCtx.strokeStyle = 'rgba(255,255,255,0.58)'; texCtx.lineWidth = 2.5; texCtx.lineCap = 'round';
                 hole.dividerLines.forEach(([x1, z1, x2, z2]) => {
-                    let drawing = false;
-                    texCtx.beginPath();
+                    let drawing = false; texCtx.beginPath();
                     for (let i = 0; i <= 64; i++) {
                         const t = i / 64, wx = x1 + (x2 - x1) * t, wz = z1 + (z2 - z1) * t;
                         if (getGreenSDF(hole, wx, wz, 0) <= 0.02) {
@@ -2021,12 +1979,12 @@
                     texCtx.stroke();
                 });
                 texCtx.font = '700 34px Inter, sans-serif'; texCtx.textAlign = 'center'; texCtx.textBaseline = 'middle';
-                ['1', '2', '3', '4'].forEach(qk => {
-                    const qp = hole.quadrants[qk];
-                    if (!qp) return;
-                    const lx = toPx(qp.x), ly = toPy(qp.z);
-                    texCtx.lineWidth = 5; texCtx.strokeStyle = 'rgba(15,23,42,0.58)'; texCtx.strokeText(qk, lx, ly);
-                    texCtx.fillStyle = 'rgba(255,255,255,0.94)'; texCtx.fillText(qk, lx, ly);
+                [1, 2, 3, 4].forEach(q => {
+                    const qp = hole.quadrants[q]; if (!qp) return;
+                    texCtx.lineWidth = 5; texCtx.strokeStyle = 'rgba(15,23,42,0.55)';
+                    texCtx.strokeText(String(q), toPx(qp.x), toPy(qp.z));
+                    texCtx.fillStyle = 'rgba(255,255,255,0.92)';
+                    texCtx.fillText(String(q), toPx(qp.x), toPy(qp.z));
                 });
                 texCtx.restore();
                 terrainTexture.needsUpdate = true;
@@ -2041,54 +1999,51 @@
                     pos.setXYZ(i, x, y, z);
                     if (y < lowestY) lowestY = y;
                 }
-                pos.needsUpdate = true; terrainGeo.computeVertexNormals(); terrainGeo.computeBoundingBox(); terrainGeo.computeBoundingSphere();
+                pos.needsUpdate = true;
+                terrainGeo.computeVertexNormals();
+                terrainGeo.computeBoundingBox();
+                terrainGeo.computeBoundingSphere();
 
                 currentSlabBaseY = Math.min(-3.4, lowestY - 1.35);
-                if (bottomMesh) { bottomMesh.scale.set(b.w, 1, b.d); bottomMesh.position.set(b.cx, currentSlabBaseY, b.cz); }
-                if (gridHelper) { gridHelper.scale.setScalar(Math.max(1, Math.max(b.w, b.d) / 26)); gridHelper.position.set(b.cx, currentSlabBaseY - 1.2, b.cz); }
-                if (dirLightRef) {
-                    const sRad = Math.max(18, Math.hypot(b.w, b.d) * 0.62);
-                    dirLightRef.position.set(b.cx + 16, 30, b.cz + 14);
-                    dirLightRef.target.position.set(b.cx, 0, b.cz); dirLightRef.target.updateMatrixWorld();
-                    dirLightRef.shadow.camera.left = -sRad; dirLightRef.shadow.camera.right = sRad;
-                    dirLightRef.shadow.camera.top = sRad; dirLightRef.shadow.camera.bottom = -sRad;
-                    dirLightRef.shadow.camera.far = Math.max(70, sRad * 4); dirLightRef.shadow.camera.updateProjectionMatrix();
-                }
+                bottomMesh.scale.set(b.w, 1, b.d);
+                bottomMesh.position.set(b.cx, currentSlabBaseY, b.cz);
+                gridHelper.position.set(b.cx, currentSlabBaseY - 1.2, b.cz);
 
                 const col = new THREE.Color();
                 skirtMeshes.forEach(w => {
-                    const pArr = w.geo.attributes.position.array, cArr = w.geo.attributes.color.array, cols = w.segs + 1;
-                    const isXAxis = (w.side === 'front' || w.side === 'back');
+                    const pArr = w.geo.attributes.position.array, cArr = w.geo.attributes.color.array;
+                    const cols = w.segs + 1, isXAxis = (w.side === 'front' || w.side === 'back');
                     const startCoord = isXAxis ? b.minX : b.minZ, length = isXAxis ? b.w : b.d;
-                    const fixedCoord = w.side === 'front' ? b.maxZ : w.side === 'back' ? b.minZ : w.side === 'left' ? b.minX : b.maxX;
+                    const fixedCoord = (w.side === 'front') ? b.maxZ : (w.side === 'back') ? b.minZ : (w.side === 'left') ? b.minX : b.maxX;
                     for (let c = 0; c < cols; c++) {
                         const along = startCoord + (c / w.segs) * length;
                         const x = isXAxis ? along : fixedCoord, z = isXAxis ? fixedCoord : along;
-                        const topY = getHeight(x, z), wave = 0.08 * Math.sin(along * 0.9) + 0.04 * Math.cos(along * 2.3);
+                        const topY = getHeight(x, z);
                         for (let r = 0; r <= w.rows; r++) {
-                            const frac = r / w.rows, y = topY * (1 - frac) + currentSlabBaseY * frac, idx = (r * cols + c) * 3;
+                            const frac = r / w.rows, y = topY * (1 - frac) + currentSlabBaseY * frac;
+                            const idx = (r * cols + c) * 3;
                             pArr[idx] = x; pArr[idx + 1] = y; pArr[idx + 2] = z;
-                            const depth = frac + wave, j = (noise2D(c, r) - 0.5) * 0.05;
-                            if (depth < 0.10) col.setRGB(0.24 + j, 0.20 + j, 0.14 + j);
-                            else if (depth < 0.28) col.setRGB(0.36 + j, 0.34 + j, 0.30 + j);
-                            else if (depth < 0.62) col.setRGB(0.38 + j, 0.25 + j, 0.16 + j);
-                            else col.setRGB(0.27 + j, 0.29 + j, 0.32 + j);
+                            if (frac < 0.12) col.setRGB(0.24, 0.20, 0.14);
+                            else if (frac < 0.32) col.setRGB(0.36, 0.34, 0.30);
+                            else col.setRGB(0.27, 0.29, 0.32);
                             cArr[idx] = col.r; cArr[idx + 1] = col.g; cArr[idx + 2] = col.b;
                         }
                     }
-                    w.geo.attributes.position.needsUpdate = true; w.geo.attributes.color.needsUpdate = true; w.geo.computeVertexNormals();
+                    w.geo.attributes.position.needsUpdate = true;
+                    w.geo.attributes.color.needsUpdate = true;
+                    w.geo.computeVertexNormals();
                 });
             }
 
             function buildSlopeArrows() {
                 while (arrowGroup.children.length > 0) {
                     const c = arrowGroup.children[0];
-                    if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose();
+                    if (c.geometry) c.geometry.dispose();
+                    if (c.material) c.material.dispose();
                     arrowGroup.remove(c);
                 }
-                const hole = currentHole();
-                if (!hole) return;
-                const shapePts = [[-0.50, -0.10], [0.10, -0.10], [0.10, -0.28], [0.50, 0.0], [0.10, 0.28], [0.10, 0.10], [-0.50, 0.10]];
+                const hole = currentHole(); if (!hole) return;
+                const shapePts = [[-0.5, -0.1], [0.1, -0.1], [0.1, -0.28], [0.5, 0], [0.1, 0.28], [0.1, 0.1], [-0.5, 0.1]];
                 const triIndices = [0, 1, 5, 0, 5, 6, 2, 3, 4];
                 for (let wz = hole.greenPoly.minZ + 1.2; wz <= hole.greenPoly.maxZ - 1.2; wz += 3.0) {
                     for (let wx = hole.greenPoly.minX + 1.2; wx <= hole.greenPoly.maxX - 1.2; wx += 2.8) {
@@ -2097,19 +2052,19 @@
                         const gx = (getRawHeight(wx + eps, wz) - getRawHeight(wx - eps, wz)) / (2 * eps);
                         const gz = (getRawHeight(wx, wz + eps) - getRawHeight(wx, wz - eps)) / (2 * eps);
                         const mag = Math.hypot(gx, gz);
-                        if (mag <= 0.012) continue;
-                        const len = Math.min(1.85, 1.15 + mag * 8.0), angle = Math.atan2(-gz / mag, -gx / mag);
-                        const cosA = Math.cos(angle), sinA = Math.sin(angle), positions = [];
-                        shapePts.forEach(([u, v]) => {
-                            const su = u * len, sv = v * len * 0.85;
-                            const px = wx + su * cosA - sv * sinA, pz = wz + su * sinA + sv * cosA;
-                            positions.push(px, getHeight(px, pz) + 0.08, pz);
-                        });
-                        const geo = new THREE.BufferGeometry();
-                        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-                        geo.setIndex(triIndices); geo.computeVertexNormals();
-                        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd9f99d, emissive: 0x365314, emissiveIntensity: 0.35, roughness: 0.4, side: THREE.DoubleSide }));
-                        mesh.castShadow = true; arrowGroup.add(mesh);
+                        if (mag > 0.012) {
+                            const angle = Math.atan2(-gz / mag, -gx / mag), len = Math.min(1.85, 1.15 + mag * 8.0);
+                            const cosA = Math.cos(angle), sinA = Math.sin(angle), positions = [];
+                            shapePts.forEach(([u, v]) => {
+                                const su = u * len, sv = v * len * 0.85;
+                                const px = wx + su * cosA - sv * sinA, pz = wz + su * sinA + sv * cosA;
+                                positions.push(px, getHeight(px, pz) + 0.08, pz);
+                            });
+                            const geo = new THREE.BufferGeometry();
+                            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                            geo.setIndex(triIndices); geo.computeVertexNormals();
+                            arrowGroup.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd9f99d, emissive: 0x365314, emissiveIntensity: 0.35, side: THREE.DoubleSide })));
+                        }
                     }
                 }
             }
@@ -2121,33 +2076,31 @@
             }
 
             function resetBallToStart() {
-                const bx = state.ballPos.x, bz = state.ballPos.z, by = getHeight(bx, bz);
-                if (ballMesh) ballMesh.position.set(bx, by + BALL_RADIUS, bz);
-                if (ballShadowMesh) ballShadowMesh.position.set(bx, by + 0.025, bz);
+                const by = getHeight(state.ballPos.x, state.ballPos.z);
+                if (ballMesh) ballMesh.position.set(state.ballPos.x, by + BALL_RADIUS, state.ballPos.z);
+                if (ballShadowMesh) ballShadowMesh.position.set(state.ballPos.x, by + 0.025, state.ballPos.z);
             }
 
             // =========================================================================
-            // 9. PUTT PHYSICS SOLVER (TRUE UNSCALED getRawHeight — DECOUPLED)
+            // 8. PUTT PHYSICS SOLVER (TRUE UNSCALED ELEVATION — DECOUPLED FROM SLIDER)
             // =========================================================================
             function getGradient(x, z) {
                 const eps = 0.12;
-                const dhdx = (getRawHeight(x + eps, z) - getRawHeight(x - eps, z)) / (2 * eps);
-                const dhdz = (getRawHeight(x, z + eps) - getRawHeight(x, z - eps)) / (2 * eps);
-                return { gx: Number.isFinite(dhdx) ? dhdx : 0, gz: Number.isFinite(dhdz) ? dhdz : 0 };
+                return {
+                    gx: (getRawHeight(x + eps, z) - getRawHeight(x - eps, z)) / (2 * eps),
+                    gz: (getRawHeight(x, z + eps) - getRawHeight(x, z - eps)) / (2 * eps)
+                };
             }
 
             function simulatePutt(startX, startZ, vx0, vz0, stimp) {
-                if (!Number.isFinite(vx0) || !Number.isFinite(vz0)) return { path: [{ x: startX, z: startZ }], closestIdx: 0, closestDistSq: Infinity };
-                const fpu = getFeetPerUnit(), g = 12.88;
+                const fpu = getFeetPerUnit();
                 const stimpUnits = Math.max(1.5, stimp / fpu);
                 const frictionDecel = (2.4 * 2.4) / (2.0 * stimpUnits);
-                const slopeFactor = (5.0 / 7.0) * g * 0.72;
+                const slopeFactor = (5.0 / 7.0) * 12.88 * 0.72;
                 const dt = 0.03, maxSteps = 260;
                 let x = startX, z = startZ, vx = vx0, vz = vz0;
                 const path = [{ x, z }];
                 let closestDistSq = Infinity, closestIdx = 0;
-                const pinX = state.pinPos.x, pinZ = state.pinPos.z;
-
                 for (let step = 1; step <= maxSteps; step++) {
                     const { gx, gz } = getGradient(x, z);
                     const speed = Math.hypot(vx, vz);
@@ -2158,10 +2111,10 @@
                     if (!Number.isFinite(x) || !Number.isFinite(z)) break;
                     if (x < slabBounds.minX + 0.2 || x > slabBounds.maxX - 0.2 || z < slabBounds.minZ + 0.2 || z > slabBounds.maxZ - 0.2) break;
                     path.push({ x, z });
-                    const dSq = (x - pinX) * (x - pinX) + (z - pinZ) * (z - pinZ);
+                    const dSq = (x - state.pinPos.x) ** 2 + (z - state.pinPos.z) ** 2;
                     if (dSq < closestDistSq) { closestDistSq = dSq; closestIdx = path.length - 1; }
                     if (dSq < 0.03 && speed < 3.5) {
-                        path[path.length - 1].x = pinX; path[path.length - 1].z = pinZ;
+                        path[path.length - 1] = { x: state.pinPos.x, z: state.pinPos.z };
                         closestDistSq = 0; closestIdx = path.length - 1; break;
                     }
                 }
@@ -2170,54 +2123,46 @@
 
             function solveAndRenderPutt() {
                 try {
-                    const hole = currentHole();
-                    if (!hole) return;
-                    const bx = state.ballPos.x, bz = state.ballPos.z, px = state.pinPos.x, pz = state.pinPos.z;
-                    const dx = px - bx, dz = pz - bz, straightDist = Math.hypot(dx, dz);
+                    const bx = state.ballPos.x, bz = state.ballPos.z;
+                    const px = state.pinPos.x, pz = state.pinPos.z;
+                    const dx = px - bx, dz = pz - bz;
+                    const straightDist = Math.hypot(dx, dz);
 
                     if (puttAnim.resetTimer) { clearTimeout(puttAnim.resetTimer); puttAnim.resetTimer = null; }
                     puttAnim.active = false; resetBallToStart();
-
                     while (puttDotsGroup.children.length > 0) puttDotsGroup.remove(puttDotsGroup.children[0]);
                     while (aimLineGroup.children.length > 0) {
                         const c = aimLineGroup.children[0];
-                        if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose();
+                        if (c.geometry) c.geometry.dispose();
+                        if (c.material) c.material.dispose();
                         aimLineGroup.remove(c);
                     }
-
-                    if (straightDist < 0.25) {
-                        currentPuttPath = [{ x: bx, z: bz }, { x: px, z: pz }];
-                        lastPuttAnalysis = { distFt: 0.5, playsLikeFt: 0.5, elevInches: 0, breakStr: 'Straight', maxBreakIn: 0, aimOffsetIn: 0, isDoubleBreak: false, thirds: ['Level', 'Level', 'Level'], lateSnapDir: null };
-                        updateAllReadouts(lastPuttAnalysis);
-                        return;
-                    }
+                    if (straightDist < 0.25) return;
 
                     const fpu = getFeetPerUnit();
                     const stimpUnits = Math.max(1.5, state.stimp / fpu);
                     const frictionDecel = (2.4 * 2.4) / (2.0 * stimpUnits);
                     const elevDiffUnits = getRawHeight(px, pz) - getRawHeight(bx, bz);
-
-                    const vTarget = 0.65;
-                    const energySpeed = Math.sqrt(Math.max(0.45, 2 * frictionDecel * straightDist + vTarget * vTarget + 5.5 * elevDiffUnits));
+                    const energySpeed = Math.sqrt(Math.max(0.45, 2 * frictionDecel * straightDist + 0.65 * 0.65 + 5.5 * elevDiffUnits));
                     let vx = (dx / straightDist) * energySpeed, vz = (dz / straightDist) * energySpeed;
-                    let bestSim = simulatePutt(bx, bz, vx, vz, state.stimp), bestVx = vx, bestVz = vz;
+                    let bestSim = simulatePutt(bx, bz, vx, vz, state.stimp);
+                    let bestVx = vx, bestVz = vz;
 
                     for (let iter = 0; iter < 12; iter++) {
                         const pt = bestSim.path[bestSim.closestIdx] || { x: bx, z: bz };
                         const errX = px - pt.x, errZ = pz - pt.z;
                         if (Math.hypot(errX, errZ) < 0.06) break;
                         const dv = 0.05;
-                        const simX = simulatePutt(bx, bz, vx + dv, vz, state.stimp), simZ = simulatePutt(bx, bz, vx, vz + dv, state.stimp);
+                        const simX = simulatePutt(bx, bz, vx + dv, vz, state.stimp);
+                        const simZ = simulatePutt(bx, bz, vx, vz + dv, state.stimp);
                         const pX = simX.path[simX.closestIdx] || pt, pZ = simZ.path[simZ.closestIdx] || pt;
                         const j11 = (pX.x - pt.x) / dv, j21 = (pX.z - pt.z) / dv, j12 = (pZ.x - pt.x) / dv, j22 = (pZ.z - pt.z) / dv;
                         const det = j11 * j22 - j12 * j21;
-                        if (Math.abs(det) > 1e-4 && Number.isFinite(det)) {
+                        if (Math.abs(det) > 1e-4) {
                             const dvx = (j22 * errX - j12 * errZ) / det, dvz = (-j21 * errX + j11 * errZ) / det;
                             const stepScale = Math.min(0.65, 1.2 / (Math.hypot(dvx, dvz) + 0.01));
                             vx += dvx * stepScale; vz += dvz * stepScale;
                         } else { vx += errX * 0.25; vz += errZ * 0.25; }
-                        const vNorm = Math.hypot(vx, vz);
-                        if (!Number.isFinite(vNorm) || vNorm > 16) { vx = bestVx; vz = bestVz; break; }
                         const nextSim = simulatePutt(bx, bz, vx, vz, state.stimp);
                         if (nextSim.closestDistSq <= bestSim.closestDistSq + 0.04) { bestSim = nextSim; bestVx = vx; bestVz = vz; }
                     }
@@ -2225,26 +2170,29 @@
                     currentPuttPath = bestSim.path.slice(0, bestSim.closestIdx + 1);
                     if (currentPuttPath.length > 0) currentPuttPath[currentPuttPath.length - 1] = { x: px, z: pz };
 
-                    let accumDist = 0;
+                    let acc = 0;
                     for (let i = 1; i < currentPuttPath.length; i++) {
-                        const p0 = currentPuttPath[i - 1], p1 = currentPuttPath[i];
-                        accumDist += Math.hypot(p1.x - p0.x, p1.z - p0.z);
-                        if (accumDist >= 0.34) {
-                            accumDist = 0;
+                        acc += Math.hypot(currentPuttPath[i].x - currentPuttPath[i - 1].x, currentPuttPath[i].z - currentPuttPath[i - 1].z);
+                        if (acc >= 0.34) {
+                            acc = 0;
                             const dot = new THREE.Mesh(dotGeo, i % 2 === 0 ? dotMatA : dotMatB);
-                            dot.position.set(p1.x, getHeight(p1.x, p1.z) + 0.11, p1.z);
+                            dot.position.set(currentPuttPath[i].x, getHeight(currentPuttPath[i].x, currentPuttPath[i].z) + 0.11, currentPuttPath[i].z);
                             puttDotsGroup.add(dot);
                         }
                     }
 
                     const vMag = Math.hypot(bestVx, bestVz) || 1;
-                    const aimLen = Math.min(straightDist * 0.85, 7.5), aimPts = [];
+                    const aimLen = Math.min(straightDist * 0.85, 7.5);
+                    const aimPts = [];
                     for (let i = 0; i <= 18; i++) {
-                        const t = (i / 18) * aimLen, ax = bx + (bestVx / vMag) * t, az = bz + (bestVz / vMag) * t;
+                        const t = (i / 18) * aimLen;
+                        const ax = bx + (bestVx / vMag) * t, az = bz + (bestVz / vMag) * t;
                         aimPts.push(new THREE.Vector3(ax, getHeight(ax, az) + 0.075, az));
                     }
-                    const aimGeo = new THREE.BufferGeometry().setFromPoints(aimPts);
-                    const aimLine = new THREE.Line(aimGeo, new THREE.LineDashedMaterial({ color: 0xd1d5db, dashSize: 0.28, gapSize: 0.22, transparent: true, opacity: 0.55 }));
+                    const aimLine = new THREE.Line(
+                        new THREE.BufferGeometry().setFromPoints(aimPts),
+                        new THREE.LineDashedMaterial({ color: 0xd1d5db, dashSize: 0.28, gapSize: 0.22, transparent: true, opacity: 0.55 })
+                    );
                     aimLine.computeLineDistances(); aimLineGroup.add(aimLine);
 
                     const distFt = straightDist * fpu;
@@ -2252,74 +2200,82 @@
                     const playsLikeFt = Math.max(0.5, distFt + (elevInches / 1.5) * (state.stimp / 10.5));
                     const ux = dx / straightDist, uz = dz / straightDist, rightX = -uz, rightZ = ux;
                     const vFwd = (bestVx * ux + bestVz * uz) / vMag, vRight = (bestVx * rightX + bestVz * rightZ) / vMag;
-                    const aimOffsetIn = Math.max(-180, Math.min(180, straightDist * (vRight / Math.max(0.25, vFwd)) * fpu * 12));
+                    let aimOffsetIn = Math.max(-180, Math.min(180, straightDist * (vRight / Math.max(0.25, vFwd)) * fpu * 12));
 
-                    let maxLeft = 0, maxRight = 0;
-                    for (let i = 0; i < currentPuttPath.length; i++) {
-                        const rx = currentPuttPath[i].x - bx, rz = currentPuttPath[i].z - bz;
-                        const perp = rx * rightX + rz * rightZ;
-                        if (perp > maxRight) maxRight = perp;
-                        if (perp < maxLeft) maxLeft = perp;
-                    }
-                    const rightIn = maxRight * fpu * 12, leftIn = Math.abs(maxLeft) * fpu * 12;
+                    let maxL = 0, maxR = 0;
+                    currentPuttPath.forEach(pt => {
+                        const perp = (pt.x - bx) * rightX + (pt.z - bz) * rightZ;
+                        if (perp > maxR) maxR = perp; if (perp < maxL) maxL = perp;
+                    });
+                    const rightIn = maxR * fpu * 12, leftIn = Math.abs(maxL) * fpu * 12;
                     const maxBreakIn = Math.max(rightIn, leftIn);
 
-                    // True S-curve double-break detection (arc-length resampled, excluding snapped endpoint)
-                    let isDoubleBreak = false;
-                    if (currentPuttPath.length >= 8 && maxBreakIn >= 3.0) {
-                        const rawEnd = currentPuttPath.length - 2;
-                        const arcPts = [{ u: 0, s: 0 }];
-                        let sAcc = 0;
-                        for (let i = 1; i <= rawEnd; i++) {
-                            const ds = Math.hypot(currentPuttPath[i].x - currentPuttPath[i - 1].x, currentPuttPath[i].z - currentPuttPath[i - 1].z);
-                            sAcc += ds;
-                            const rx = currentPuttPath[i].x - bx, rz = currentPuttPath[i].z - bz;
-                            arcPts.push({ u: (rx * rightX + rz * rightZ) * fpu * 12, s: sAcc });
-                        }
-                        if (sAcc > 0.5) {
-                            const N = 10, sampleU = [];
-                            let j = 0;
-                            for (let k = 0; k <= N; k++) {
-                                const targetS = (k / N) * sAcc;
-                                while (j < arcPts.length - 2 && arcPts[j + 1].s < targetS) j++;
-                                const seg = Math.max(1e-6, arcPts[j + 1].s - arcPts[j].s);
-                                const frac = (targetS - arcPts[j].s) / seg;
-                                sampleU.push(arcPts[j].u + (arcPts[j + 1].u - arcPts[j].u) * frac);
-                            }
-                            let maxPosBend = 0, maxNegBend = 0;
-                            for (let k = 1; k < N; k++) {
-                                const bend = sampleU[k + 1] - 2 * sampleU[k] + sampleU[k - 1];
-                                if (bend > maxPosBend) maxPosBend = bend;
-                                if (bend < maxNegBend) maxNegBend = bend;
-                            }
-                            const minBend = Math.max(1.5, maxBreakIn * 0.15);
-                            isDoubleBreak = (maxPosBend > minBend && Math.abs(maxNegBend) > minBend);
+                    // Ensure aim offset always points to the high side of the curve when a clear bow exists
+                    if (maxBreakIn >= 1.5) {
+                        const curveSide = rightIn >= leftIn ? 1 : -1;
+                        if (Math.sign(aimOffsetIn) !== curveSide || Math.abs(aimOffsetIn) < maxBreakIn * 0.25) {
+                            aimOffsetIn = curveSide * Math.max(Math.abs(aimOffsetIn), maxBreakIn);
                         }
                     }
 
-                    // Match break card direction strictly to aimOffsetIn so it always agrees with Caddie's Read
+                    // True S-curve double-break check on arc-length resampled interior points
+                    let isDoubleBreak = false;
+                    if (currentPuttPath.length > 6 && maxBreakIn >= 4.0) {
+                        const res = [];
+                        for (let k = 0; k < 10; k++) {
+                            const idx = Math.min(currentPuttPath.length - 2, Math.floor((k / 9) * (currentPuttPath.length - 2)));
+                            const pt = currentPuttPath[idx];
+                            res.push(((pt.x - bx) * rightX + (pt.z - bz) * rightZ) * fpu * 12);
+                        }
+                        let posB = 0, negB = 0;
+                        for (let k = 1; k < res.length - 1; k++) {
+                            const bend = res[k + 1] - 2 * res[k] + res[k - 1];
+                            if (bend > posB) posB = bend;
+                            if (bend < negB) negB = bend;
+                        }
+                        const thr = Math.max(1.5, maxBreakIn * 0.15);
+                        if (posB > thr && Math.abs(negB) > thr) isDoubleBreak = true;
+                    }
+
+                    // BREAK card direction always matches the dominant curve side & Caddie's Read
                     let breakStr = 'Straight';
                     if (maxBreakIn >= 1.2) {
                         if (isDoubleBreak) breakStr = `${maxBreakIn.toFixed(0)}" Double`;
-                        else if (aimOffsetIn >= 0) breakStr = `${maxBreakIn.toFixed(0)}" R-to-L`;
+                        else if (rightIn >= leftIn) breakStr = `${maxBreakIn.toFixed(0)}" R-to-L`;
                         else breakStr = `${maxBreakIn.toFixed(0)}" L-to-R`;
                     }
 
-                    const thirds = []; let lateSnapDir = null;
+                    const thirds = [];
+                    let lateSnapDir = null;
                     for (let t = 0; t < 3; t++) {
                         const f0 = t / 3, f1 = (t + 1) / 3;
-                        const x0 = bx + dx * f0, z0 = bz + dz * f0, x1 = bx + dx * f1, z1 = bz + dz * f1;
+                        const x0 = bx + dx * f0, z0 = bz + dz * f0;
+                        const x1 = bx + dx * f1, z1 = bz + dz * f1;
                         const dH = (getRawHeight(x1, z1) - getRawHeight(x0, z0)) * fpu * 12;
-                        const gradePct = (dH / Math.max((distFt / 3) * 12, 1)) * 100;
-                        thirds.push(gradePct > 1.3 ? 'Uphill' : gradePct < -1.3 ? 'Downhill' : 'Level');
+                        const segIn = (distFt / 3) * 12;
+                        const gradePct = (dH / Math.max(segIn, 1)) * 100;
+                        if (gradePct > 1.3) thirds.push('Uphill');
+                        else if (gradePct < -1.3) thirds.push('Downhill');
+                        else thirds.push('Level');
+
                         if (t === 2) {
-                            const gr = getGradient((x0 + x1) * 0.5, (z0 + z1) * 0.5);
-                            const latSlope = -(gr.gx * rightX + gr.gz * rightZ);
+                            const g = getGradient((x0 + x1) * 0.5, (z0 + z1) * 0.5);
+                            const latSlope = -(g.gx * rightX + g.gz * rightZ);
                             if (Math.abs(latSlope) > 0.08) lateSnapDir = latSlope > 0 ? 'right' : 'left';
                         }
                     }
 
-                    lastPuttAnalysis = { distFt, playsLikeFt, elevInches, breakStr, maxBreakIn, aimOffsetIn, isDoubleBreak, thirds, lateSnapDir };
+                    // Detect an immediate side-hill kick off the putter face at the ball's lie
+                    let initialKickDir = null;
+                    const gStart = getGradient(bx, bz);
+                    const startLatAccel = -(gStart.gx * rightX + gStart.gz * rightZ);
+                    if (Math.abs(startLatAccel) > 0.045) {
+                        initialKickDir = startLatAccel > 0 ? 'right' : 'left';
+                    }
+
+                    lastPuttAnalysis = {
+                        distFt, playsLikeFt, elevInches, breakStr, maxBreakIn, aimOffsetIn, isDoubleBreak, thirds, lateSnapDir, initialKickDir
+                    };
                     updateAllReadouts(lastPuttAnalysis);
                 } catch (err) {
                     console.error('Putt solver error:', err);
@@ -2333,31 +2289,19 @@
                 document.getElementById('hud-mini-dist').textContent = `${a.distFt.toFixed(1)} ft`;
                 document.getElementById('hud-mini-break').textContent = a.breakStr;
                 document.getElementById('hud-break').textContent = a.breakStr;
-                const elevEl = document.getElementById('hud-elev');
-                if (Math.abs(a.elevInches) < 1.0) { elevEl.textContent = 'Flat'; elevEl.className = 'font-semibold text-slate-200 tabular-nums'; }
-                else if (a.elevInches > 0) { elevEl.textContent = `+${a.elevInches.toFixed(0)}" Uphill`; elevEl.className = 'font-semibold text-rose-300 tabular-nums'; }
-                else { elevEl.textContent = `${a.elevInches.toFixed(0)}" Downhill`; elevEl.className = 'font-semibold text-sky-300 tabular-nums'; }
+                const he = document.getElementById('hud-elev');
+                he.textContent = Math.abs(a.elevInches) < 1 ? 'Flat' : `${a.elevInches > 0 ? '+' : ''}${a.elevInches.toFixed(0)}" ${a.elevInches > 0 ? 'Uphill' : 'Downhill'}`;
 
                 const h = currentHole();
-                const courseName = (courseStore.meta && courseStore.meta.name) || 'Course';
-                const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const cName = (courseStore.meta && courseStore.meta.name) ? courseStore.meta.name : 'Golf Course';
                 document.getElementById('fs-context-line').textContent = `${h ? h.name : 'Hole'} • Stimp ${state.stimp.toFixed(1)} • Pin Q${state.dailyPin}`;
-                const fsMetaEl = document.getElementById('fs-meta-line');
-                if (fsMetaEl) fsMetaEl.textContent = `${courseName} • ${dateStr} • ${APP_VERSION} (${APP_BUILD_DATE})`;
+                document.getElementById('fs-meta-stamp').textContent = `${cName} • ${getTodayLabel()} • ${APP_VERSION}`;
                 document.getElementById('fs-dist').textContent = `${a.distFt.toFixed(1)} ft`;
-                const pacePct = Math.round((a.playsLikeFt / Math.max(a.distFt, 0.5)) * 100);
                 document.getElementById('fs-plays').textContent = `${a.playsLikeFt.toFixed(1)} ft`;
-                document.getElementById('fs-plays-sub').textContent = `${pacePct}% pace`;
-
-                const fsElev = document.getElementById('fs-elev'), fsElevSub = document.getElementById('fs-elev-sub');
-                if (Math.abs(a.elevInches) < 1.0) {
-                    fsElev.textContent = 'Flat'; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-slate-200 tabular-nums leading-tight'; fsElevSub.textContent = 'Level';
-                } else if (a.elevInches > 0) {
-                    fsElev.textContent = `+${a.elevInches.toFixed(0)}"`; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-rose-400 tabular-nums leading-tight'; fsElevSub.textContent = 'Uphill';
-                } else {
-                    fsElev.textContent = `${a.elevInches.toFixed(0)}"`; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-sky-400 tabular-nums leading-tight'; fsElevSub.textContent = 'Downhill';
-                }
-
+                document.getElementById('fs-plays-sub').textContent = `${Math.round((a.playsLikeFt / Math.max(a.distFt, 0.5)) * 100)}% pace`;
+                const fe = document.getElementById('fs-elev'), fes = document.getElementById('fs-elev-sub');
+                if (Math.abs(a.elevInches) < 1) { fe.textContent = 'Flat'; fes.textContent = 'Level'; }
+                else { fe.textContent = `${a.elevInches > 0 ? '+' : ''}${a.elevInches.toFixed(0)}"`; fes.textContent = a.elevInches > 0 ? 'Uphill' : 'Downhill'; }
                 document.getElementById('fs-break').textContent = a.breakStr;
                 document.getElementById('fs-break-sub').textContent = `${(a.maxBreakIn / 4.25).toFixed(1)} cups`;
                 document.getElementById('fs-2d-aim-badge').textContent = caddie.target.badgeLabel;
@@ -2369,11 +2313,13 @@
 
             function moveCameraBehindBall() {
                 const bx = state.ballPos.x, bz = state.ballPos.z, px = state.pinPos.x, pz = state.pinPos.z;
-                let dx = px - bx, dz = pz - bz; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+                const dx = px - bx, dz = pz - bz, len = Math.hypot(dx, dz) || 1;
                 const by = getHeight(bx, bz), py = getHeight(px, pz);
                 camAnim = {
-                    startPos: camera.position.clone(), endPos: new THREE.Vector3(bx - dx * 6.2, by + 2.4, bz - dz * 6.2),
-                    startTarget: orbitCtrl.target.clone(), endTarget: new THREE.Vector3((bx + px) * 0.5, (by + py) * 0.5 + 0.15, (bz + pz) * 0.5),
+                    startPos: camera.position.clone(),
+                    endPos: new THREE.Vector3(bx - (dx / len) * 6.2, by + 2.4, bz - (dz / len) * 6.2),
+                    startTarget: orbitCtrl.target.clone(),
+                    endTarget: new THREE.Vector3((bx + px) * 0.5, (by + py) * 0.5 + 0.15, (bz + pz) * 0.5),
                     progress: 0
                 };
             }
@@ -2384,24 +2330,21 @@
                     requestAnimationFrame(animate);
                     const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsedTime();
                     if (flagGeo) {
-                        const fPos = flagGeo.attributes.position;
-                        const bPos = flagBackGeo ? flagBackGeo.attributes.position : null;
+                        const fPos = flagGeo.attributes.position, bPos = flagBackGeo.attributes.position;
                         for (let i = 0; i < fPos.count; i++) {
-                            const fx = fPos.getX(i), waveZ = Math.sin(t * 4.5 - fx * 3.8) * 0.08 * fx;
-                            fPos.setZ(i, waveZ);
-                            if (bPos) bPos.setZ(i, waveZ - 0.008);
+                            const fx = fPos.getX(i), wave = Math.sin(t * 4.5 - fx * 3.8) * 0.08 * fx;
+                            fPos.setZ(i, wave); bPos.setZ(i, wave - 0.01);
                         }
-                        fPos.needsUpdate = true; flagGeo.computeVertexNormals();
-                        if (bPos) { bPos.needsUpdate = true; flagBackGeo.computeVertexNormals(); }
+                        fPos.needsUpdate = true; bPos.needsUpdate = true;
+                        flagGeo.computeVertexNormals(); flagBackGeo.computeVertexNormals();
                     }
                     if (flagGroup && targetPinPos) flagGroup.position.lerp(targetPinPos, 0.14);
                     if (puttAnim.active && currentPuttPath.length > 1) {
-                        const totalSteps = currentPuttPath.length - 1;
                         puttAnim.progress += dt * 36;
-                        if (puttAnim.progress >= totalSteps) {
-                            const last = currentPuttPath[totalSteps], ly = getHeight(last.x, last.z);
+                        if (puttAnim.progress >= currentPuttPath.length - 1) {
+                            const last = currentPuttPath[currentPuttPath.length - 1], ly = getHeight(last.x, last.z);
                             ballMesh.position.set(last.x, ly + BALL_RADIUS * 0.35, last.z);
-                            if (ballShadowMesh) ballShadowMesh.position.set(last.x, ly + 0.025, last.z);
+                            ballShadowMesh.position.set(last.x, ly + 0.025, last.z);
                             puttAnim.active = false;
                             puttAnim.resetTimer = setTimeout(() => { puttAnim.resetTimer = null; resetBallToStart(); }, 650);
                         } else {
@@ -2409,7 +2352,7 @@
                             const p0 = currentPuttPath[idx], p1 = currentPuttPath[idx + 1];
                             const bx = p0.x + (p1.x - p0.x) * frac, bz = p0.z + (p1.z - p0.z) * frac, by = getHeight(bx, bz);
                             ballMesh.position.set(bx, by + BALL_RADIUS, bz);
-                            if (ballShadowMesh) ballShadowMesh.position.set(bx, by + 0.025, bz);
+                            ballShadowMesh.position.set(bx, by + 0.025, bz);
                         }
                     }
                     if (camAnim) {
@@ -2420,10 +2363,8 @@
                             new THREE.Vector3().lerpVectors(camAnim.startTarget, camAnim.endTarget, ease)
                         );
                         if (camAnim.progress >= 1) camAnim = null;
-                    } else if (orbitCtrl) {
-                        orbitCtrl.update();
-                    }
-                    if (renderer && scene && camera) renderer.render(scene, camera);
+                    } else orbitCtrl.update();
+                    renderer.render(scene, camera);
                 }
                 animate();
             }
