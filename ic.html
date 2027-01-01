@@ -1442,7 +1442,7 @@
                 ctx.save();
                 ctx.font = '600 10px Inter, sans-serif';
                 ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-                for (let ft = stepFt; ft < distFt * 0.96; ft += stepFt) {
+                for (let ft = stepFt; ft <= distFt * 1.02; ft += stepFt) {
                     const gy = toY(ft);
                     ctx.strokeStyle = 'rgba(255,255,255,0.09)';
                     ctx.lineWidth = 1;
@@ -2504,9 +2504,17 @@
 
                 document.getElementById('fs-break').textContent = a.breakStr;
                 const cupsVal = a.maxBreakIn / 4.25;
-                document.getElementById('fs-break-sub').textContent = a.maxBreakIn < 1.2
-                    ? 'Straight'
-                    : (cupsVal <= 3.0 ? `${cupsVal.toFixed(1)} cups` : `${(a.maxBreakIn / 12).toFixed(1)} ft`);
+                let breakSubText = 'Straight';
+                if (a.maxBreakIn >= 1.2) {
+                    if (cupsVal <= 3.0) {
+                        const roundedCups = Math.max(0.5, Math.round(cupsVal * 2) / 2);
+                        const cupsLabel = Number.isInteger(roundedCups) ? String(roundedCups) : roundedCups.toFixed(1);
+                        breakSubText = `${cupsLabel} ${roundedCups === 1 ? 'cup' : 'cups'}`;
+                    } else {
+                        breakSubText = `${(a.maxBreakIn / 12).toFixed(1)} ft`;
+                    }
+                }
+                document.getElementById('fs-break-sub').textContent = breakSubText;
                 document.getElementById('fs-2d-aim-badge').textContent = caddie.target.badgeLabel;
                 document.getElementById('fs-caddie-aim-short').textContent = caddie.target.shortLabel;
                 document.getElementById('fs-caddie-text').textContent = caddie.fullText;
