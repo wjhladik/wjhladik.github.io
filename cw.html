@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Caddie Wampus v6.0 — Universal 3D Green Visualizer</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 UMD -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- QR Code Generator for Splash Screen -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 50% 35%, #162231 0%, #0a1018 58%, #04070b 100%);
+            color: #e2e8f0; user-select: none;
+        }
+        .font-club-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+        /* 1. Dedicated WebGL Canvas Layer */
+        #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+        #canvas-container canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; cursor: grab; }
+        #canvas-container canvas:active { cursor: grabbing; }
+
+        /* 2. Startup Splash Screen */
+        #splash-screen {
+            position: fixed; inset: 0; z-index: 3000;
+            background: radial-gradient(circle at 50% 20%, #153826 0%, #0b2217 48%, #06130c 100%);
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px; overflow-y: auto;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        #splash-screen.hidden-splash { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        /* 3. UI Overlays */
+        .top-bar, .action-bar { position: fixed; z-index: 1000; pointer-events: auto; }
+        #controls-drawer, #putt-hud { position: fixed; z-index: 1001; pointer-events: auto; }
+
+        .top-bar {
+            top: 0; left: 0; right: 0; min-height: 52px;
+            background: rgba(10, 16, 24, 0.88);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+        }
+        .glass-panel {
+            background: rgba(13, 20, 30, 0.86);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+        }
+        #controls-drawer {
+            top: 60px; left: 12px; width: 288px; max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 150px); overflow-y: auto;
+        }
+        #putt-hud { bottom: 96px; right: 16px; width: 244px; max-width: calc(100vw - 24px); }
+        .action-bar { bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 16px); }
+
+        #webgl-fallback, #status-toast {
+            position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+            z-index: 3600; pointer-events: none;
+        }
+        #placement-toast {
+            position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+            z-index: 1010; pointer-events: none;
+        }
+
+        /* 4. Full-Screen Modals */
+        #fullscreen-putt-modal, #scorecard-modal {
+            position: fixed; inset: 0; z-index: 2500;
+            background: #07120c; display: flex; flex-direction: column;
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+        /* Keep scorecard modal above the splash screen (z-index: 3000) */
+        #scorecard-modal { z-index: 3500; }
+        #fullscreen-putt-modal.open, #scorecard-modal.open {
+            opacity: 1; visibility: visible; pointer-events: auto;
+        }
+        #scorecard-stage { touch-action: none; cursor: grab; }
+        #scorecard-stage:active { cursor: grabbing; }
+
+        .drag-handle { cursor: grab; touch-action: none; }
+        .drag-handle:active { cursor: grabbing; }
+
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+            background: rgba(255, 255, 255, 0.18); border-radius: 999px; outline: none; cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
+            border-radius: 50%; background: #34d399; border: 2px solid #ecfdf5;
+            cursor: pointer; box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        .toggle-track { transition: background-color 0.2s ease; }
+        .toggle-dot { transition: transform 0.2s ease; }
+        .btn-active {
+            background: rgba(52, 211, 153, 0.25) !important;
+            border-color: rgba(52, 211, 153, 0.75) !important;
+            color: #6ee7b7 !important;
+        }
+        select option { background-color: #0f172a; color: #e2e8f0; }
+    </style>
+</head>
+<body>
+
+    <!-- Hidden File Input for Course Bundle JSON -->
+    <input id="bundle-file-input" type="file" accept=".json,application/json" class="hidden">
+
+    <!-- ===================================================================== -->
+    <!-- 1. STARTUP SPLASH SCREEN                                              -->
+    <!-- ===================================================================== -->
+    <div id="splash-screen">
+        <div class="w-full max-w-xl rounded-2xl border border-[#c8b08a]/40 bg-[#0d261a]/95 shadow-2xl overflow-hidden">
+            <div class="bg-[#081a12] px-6 py-4 flex items-center justify-between border-b-2 border-[#c8b08a]/60">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Caddie Wampus &bull; Universal LiDAR Engine</p>
+                    <h1 id="splash-course-name" class="font-club-serif text-2xl sm:text-3xl font-bold text-[#f3e5cc] tracking-wide">
+                        Loading Course Bundle&hellip;
+                    </h1>
+                </div>
+                <span id="splash-version-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-300 shrink-0 whitespace-nowrap">v6.0 &bull; Jan 1, 2027</span>
+            </div>
+
+            <div class="px-6 py-6 sm:px-8 space-y-4 text-center">
+                <!-- Multi-Course Selector Dropdown -->
+                <div class="text-left space-y-1">
+                    <label for="splash-course-select" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Select Course</label>
+                    <select id="splash-course-select" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[#c8b08a]/40 text-sm font-semibold text-[#f3e5cc] outline-none cursor-pointer">
+                        <option value="">No course_bundle.json loaded</option>
+                    </select>
+                </div>
+
+                <!-- Course Stats Pills -->
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span id="splash-par-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs font-semibold text-[#f3e5cc]">Par --</span>
+                    <span id="splash-yards-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs font-semibold text-[#f3e5cc]">-- Yards</span>
+                    <button id="btn-open-scorecard" type="button"
+                        class="hidden px-3.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold text-xs transition cursor-pointer">
+                        Scorecard
+                    </button>
+                </div>
+
+                <!-- Course Details Card -->
+                <div class="rounded-xl bg-black/25 border border-white/10 px-4 py-3 space-y-1 text-xs sm:text-sm text-slate-200">
+                    <p id="splash-tagline" class="font-club-serif italic text-base sm:text-lg text-[#e5cfa8]">Load your course_bundle.json generated by build_course_from_kml.py</p>
+                    <p id="splash-address" class="text-slate-300"></p>
+                    <p id="splash-contact" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-0.5 text-xs"></p>
+                </div>
+
+                <!-- Primary Action Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+                    <button id="btn-enter-app" type="button"
+                        class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-950/60 border border-emerald-400/30 transition cursor-pointer">
+                        Enter 3D Green Visualizer &rarr;
+                    </button>
+                    <button id="btn-splash-load-bundle" type="button"
+                        class="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold text-sm transition cursor-pointer">
+                        Load Bundle&hellip;
+                    </button>
+                </div>
+
+                <!-- Quick-Launch QR Code Card -->
+                <div class="rounded-xl bg-black/25 border border-white/10 px-4 py-3 flex items-center justify-center gap-4 text-left">
+                    <div id="splash-qr-box" class="w-[84px] h-[84px] rounded-lg bg-white p-1.5 shrink-0 flex items-center justify-center shadow-md"></div>
+                    <div class="min-w-0 space-y-0.5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Launch on Mobile</p>
+                        <p class="text-xs text-slate-300 leading-snug">Scan to open Caddie Wampus on your phone:</p>
+                        <a href="https://wjhladik.github.io/cw.html" target="_blank" rel="noopener noreferrer" class="block text-xs font-semibold text-[#e5cfa8] underline truncate">https://wjhladik.github.io/cw.html</a>
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-slate-400 pt-1">
+                    Works offline with <code class="text-emerald-300">course_bundle.json</code> &bull; Pinch-to-zoom scorecards &amp; browser Back button
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D WebGL Viewport Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Non-Blocking WebGL Fallback Banner -->
+    <div id="webgl-fallback" class="hidden">
+        <div class="glass-panel px-4 py-2 rounded-xl text-xs font-medium text-amber-300 border border-amber-400/40 shadow-lg">
+            3D WebGL viewport unavailable in this browser context.
+        </div>
+    </div>
+
+    <!-- Transient Status Toast -->
+    <div id="status-toast" class="hidden">
+        <div class="glass-panel px-4 py-1.5 rounded-full text-xs font-semibold text-sky-300 border border-sky-400/45 shadow-lg whitespace-nowrap">
+            <span id="status-toast-text">Ready</span>
+        </div>
+    </div>
+
+    <!-- 2. TOP HEADER BAR -->
+    <header id="top-bar" class="top-bar ui-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <button id="btn-show-splash" type="button" class="w-8 h-8 rounded-xl bg-white/10 border border-[#c8b08a]/35 hover:bg-white/20 text-[#f3e5cc] text-sm font-bold flex items-center justify-center transition cursor-pointer shrink-0" title="Course Info &amp; Switcher" aria-label="Course Info">&#9432;</button>
+            <div class="hidden md:flex flex-col leading-tight max-w-[200px] pr-1">
+                <span id="top-course-name" class="text-xs font-bold text-[#f3e5cc] truncate">No Course Loaded</span>
+                <span id="top-version-badge" class="text-[10px] font-semibold text-emerald-300/80">v6.0 &bull; Jan 1, 2027</span>
+            </div>
+            <button id="btn-toggle-controls" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 text-emerald-200 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <span>Controls</span>
+                <span id="controls-caret" class="text-[11px] leading-none">&#9662;</span>
+            </button>
+
+            <div class="flex items-center gap-1">
+                <button id="btn-prev-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Previous Hole">&#9664;</button>
+                <select id="hole-select" aria-label="Select Hole" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 border border-white/15 text-white outline-none cursor-pointer">
+                    <option value="0">Hole 1</option>
+                </select>
+                <button id="btn-next-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Next Hole">&#9654;</button>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 hidden sm:inline">Pin:</span>
+            <div class="flex items-center gap-1">
+                <button type="button" data-pin="1" class="pin-rot-btn btn-active w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">1</button>
+                <button type="button" data-pin="2" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">2</button>
+                <button type="button" data-pin="3" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">3</button>
+                <button type="button" data-pin="4" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">4</button>
+            </div>
+            <button id="btn-reset-pin" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer" title="Pick a new USGA-legal random pin location in the active quadrant">Reset Pin</button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">STIMP:</span>
+            <button id="btn-stimp-down" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">&minus;</button>
+            <span id="top-stimp-val" class="text-xs font-semibold text-emerald-300 tabular-nums w-9 text-center">10.5</span>
+            <button id="btn-stimp-up" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">+</button>
+            <button id="btn-top-share" type="button" class="px-2.5 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-slate-100 text-[11px] font-semibold flex items-center justify-center transition cursor-pointer whitespace-nowrap" title="Share App">Share</button>
+        </div>
+    </header>
+
+    <!-- Placement Toast -->
+    <div id="placement-toast" class="hidden">
+        <div class="glass-panel px-4 py-1.5 rounded-full text-xs font-medium text-emerald-300 border border-emerald-400/40 shadow-lg whitespace-nowrap flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="placement-toast-text">Click or tap on the green to place the Pin</span>
+        </div>
+    </div>
+
+    <!-- 3. COLLAPSIBLE CONTROLS DRAWER -->
+    <aside id="controls-drawer" class="hidden ui-panel">
+        <div class="glass-panel rounded-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div id="drawer-hole-badge" class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold text-xs shrink-0">1</div>
+                    <div class="min-w-0">
+                        <h2 id="drawer-hole-title" class="text-xs font-semibold text-white truncate">Hole 1 Controls</h2>
+                        <p class="text-[10px] text-slate-400">Scale, Dimensions &amp; Heatmap</p>
+                    </div>
+                </div>
+                <button id="btn-close-drawer" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center justify-center cursor-pointer">&#9652;</button>
+            </div>
+            <div class="p-3.5 space-y-3.5">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Slope Exaggeration</span>
+                        <span id="scale-val" class="text-xs font-semibold text-emerald-300 tabular-nums">1x (True)</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-scale="1" class="slope-scale-btn btn-active py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">1x</button>
+                        <button type="button" data-scale="2" class="slope-scale-btn py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">2x</button>
+                        <button type="button" data-scale="3" class="slope-scale-btn py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">3x</button>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-400">Green Depth</span><span id="depth-val" class="font-semibold text-emerald-300 tabular-nums">-- yds</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Green Width</span><span id="width-val" class="font-semibold text-emerald-300 tabular-nums">-- yds</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Green Relief</span><span id="relief-val" class="font-semibold text-sky-300 tabular-nums">-- ft</span></div>
+                </div>
+                <div class="pt-2 border-t border-white/10">
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-xs font-medium text-slate-200">Elevation Heatmap</span>
+                        <div class="relative">
+                            <input id="toggle-heatmap" type="checkbox" class="sr-only peer">
+                            <div class="w-9 h-5 bg-white/15 rounded-full peer-checked:bg-emerald-500 toggle-track"></div>
+                            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-4 toggle-dot"></div>
+                        </div>
+                    </label>
+                </div>
+                <button id="btn-drawer-scorecard" type="button" class="hidden w-full px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition cursor-pointer">Open Scorecard</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 4. DRAGGABLE TRI-MODAL PUTT READOUT HUD -->
+    <section id="putt-hud" class="ui-panel">
+        <div class="glass-panel rounded-2xl overflow-hidden">
+            <div id="hud-drag-handle" class="drag-handle flex items-center justify-between px-3 py-2 border-b border-white/10 bg-white/[0.03]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-slate-400 text-xs select-none" title="Drag to move">&#8942;&#8942;</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0 shadow-[0_0_6px_#ff6600]"></span>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300 truncate">Putt Readout</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0 ml-2">
+                    <button id="btn-hud-collapse" type="button" class="w-6 h-6 rounded-md bg-white/10 hover:bg-white/20 text-white font-bold text-sm flex items-center justify-center cursor-pointer" title="Minimize / Expand Card">+</button>
+                    <button id="btn-hud-fullscreen" type="button" class="w-6 h-6 rounded-md bg-[#7a0b3a]/85 hover:bg-[#99154c] border border-rose-300/35 text-white font-bold text-xs flex items-center justify-center cursor-pointer" title="Full-Screen Caddie Readout">&#10530;</button>
+                </div>
+            </div>
+            <div id="hud-mini" class="px-3 py-2 text-xs flex items-center justify-between gap-2">
+                <span id="hud-mini-dist" class="font-semibold text-white tabular-nums">-- ft</span>
+                <span id="hud-mini-break" class="font-semibold text-yellow-300 tabular-nums truncate">--</span>
+            </div>
+            <div id="hud-body" class="hidden px-3.5 py-2.5 space-y-1.5 text-xs">
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Distance</span><span id="hud-dist" class="font-semibold text-white tabular-nums">-- ft</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Plays Like</span><span id="hud-plays" class="font-semibold text-emerald-300 tabular-nums">-- ft</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Elevation</span><span id="hud-elev" class="font-semibold text-white tabular-nums">--</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">Break</span><span id="hud-break" class="font-semibold text-yellow-300 tabular-nums text-right">--</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. MODE 3: FULL-SCREEN CADDIE PUTT READOUT -->
+    <div id="fullscreen-putt-modal" class="ui-panel">
+        <div class="px-3.5 py-3 bg-[#09120e] border-b border-white/10 shrink-0 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full bg-[#ff6600] shadow-[0_0_8px_#ff6600] shrink-0"></span>
+                <span id="fs-context-line" class="text-sm sm:text-base font-bold text-white truncate">Hole 1 &bull; Stimp 10.5 &bull; Pin Q1</span>
+                <span id="fs-version-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-semibold text-emerald-300 shrink-0">v6.0 &bull; Jan 1, 2027</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-fs-share" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 cursor-pointer">Share</button>
+                <button id="btn-fs-mini" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 cursor-pointer">&minus; Mini</button>
+                <button id="btn-fs-card" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 cursor-pointer">&#9713; Card</button>
+                <button id="btn-fs-back" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white cursor-pointer">&#10005; Back to 3D</button>
+            </div>
+        </div>
+        <div class="flex-1 flex flex-row gap-2.5 sm:gap-4 p-2.5 sm:p-4 min-h-0 overflow-hidden">
+            <div class="w-[36%] sm:w-[34%] max-w-[340px] flex flex-col rounded-2xl border border-emerald-400/20 bg-[#0b2316] overflow-hidden min-h-0">
+                <div class="px-2.5 py-2 bg-black/25 border-b border-white/10 flex items-center justify-between gap-1.5 shrink-0">
+                    <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-200 truncate">Putt Line</span>
+                    <span id="fs-2d-aim-badge" class="text-[10px] sm:text-xs font-bold text-amber-300 truncate shrink-0">Center</span>
+                </div>
+                <!-- Horizontal 10% Pace Temperature Bar (Green = Softer, Red = Harder) -->
+                <div class="px-2.5 py-1.5 bg-[#081b11] border-b border-white/10 shrink-0 space-y-1">
+                    <div class="flex items-center justify-between text-[10px] font-bold">
+                        <span class="text-emerald-400/80">Softer</span>
+                        <span id="fs-pace-temp-label" class="text-emerald-300 tabular-nums">Normal Pace</span>
+                        <span class="text-rose-400/80">Harder</span>
+                    </div>
+                    <div class="relative h-2.5 rounded-full bg-black/50 border border-white/10 overflow-hidden">
+                        <!-- 10% tick marks from -50% to +50% -->
+                        <div class="absolute inset-0 pointer-events-none flex justify-between px-[8.33%]">
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/45"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                        </div>
+                        <div id="fs-pace-temp-fill" class="absolute top-0 bottom-0 transition-all duration-200 rounded-full" style="left: 50%; width: 0%;"></div>
+                        <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-white/75 pointer-events-none"></div>
+                    </div>
+                </div>
+                <div id="putt-2d-wrapper" class="flex-1 relative min-h-0 overflow-hidden bg-[#113320]">
+                    <canvas id="putt-2d-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+                </div>
+                <div class="px-2 py-2 bg-black/35 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[10px] sm:text-[11px] text-slate-300 shrink-0">
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#ff6600] inline-block"></span>Ball</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 border-t-2 border-dashed border-amber-400 inline-block"></span>Aim</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-3 border-t-2 border-dotted border-white inline-block"></span>Break</span>
+                </div>
+            </div>
+            <div class="flex-1 flex flex-col gap-2.5 sm:gap-3.5 min-w-0 min-h-0 overflow-y-auto pr-0.5">
+                <div class="grid grid-cols-2 gap-2.5 sm:gap-3 shrink-0">
+                    <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3 sm:p-4">
+                        <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Distance</div>
+                        <div id="fs-dist" class="mt-1 text-xl sm:text-3xl font-extrabold text-white tabular-nums leading-tight">-- ft</div>
+                        <div id="fs-dist-sub" class="mt-0.5 text-[11px] sm:text-xs text-slate-400">Straight line</div>
+                    </div>
+                    <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3 sm:p-4">
+                        <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Plays Like</div>
+                        <div id="fs-plays" class="mt-1 text-xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums leading-tight">-- ft</div>
+                        <div id="fs-plays-sub" class="mt-0.5 text-[11px] sm:text-xs text-emerald-300/80">Normal pace</div>
+                    </div>
+                    <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3 sm:p-4">
+                        <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Elevation</div>
+                        <div id="fs-elev" class="mt-1 text-xl sm:text-3xl font-extrabold text-sky-400 tabular-nums leading-tight">Flat</div>
+                        <div id="fs-elev-sub" class="mt-0.5 text-[11px] sm:text-xs text-slate-400">Level</div>
+                    </div>
+                    <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3 sm:p-4">
+                        <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Break</div>
+                        <div id="fs-break" class="mt-1 text-xl sm:text-3xl font-extrabold text-amber-300 tabular-nums leading-tight">Straight</div>
+                        <div id="fs-break-sub" class="mt-0.5 text-[11px] sm:text-xs text-amber-200/80">Straight</div>
+                    </div>
+                </div>
+                <div class="flex-1 rounded-2xl bg-gradient-to-b from-[#112217] to-[#0a160f] border border-emerald-400/20 p-3.5 sm:p-5 flex flex-col min-h-[180px]">
+                    <div class="flex items-start justify-between gap-2 pb-2.5 mb-3 border-b border-white/10 shrink-0">
+                        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#e5cfa8]">Caddie&rsquo;s Read</span>
+                        <span id="fs-caddie-aim-short" class="text-xs sm:text-sm font-bold text-amber-300 text-right">Center Cup</span>
+                    </div>
+                    <p id="fs-caddie-text" class="text-base sm:text-xl font-medium text-white leading-relaxed">
+                        Aim center cup. This is a normal speed putt.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. PINCH-TO-ZOOM & PAN SCORECARD VIEWER MODAL -->
+    <div id="scorecard-modal" class="ui-panel">
+        <div class="px-3 sm:px-4 py-2.5 bg-[#09120e] border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0 relative z-20">
+            <h2 id="scorecard-modal-title" class="text-sm sm:text-base font-bold text-[#f3e5cc] truncate">Course Scorecard</h2>
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <div id="scorecard-side-tabs" class="hidden flex items-center gap-1 mr-1">
+                    <button id="btn-sc-front" type="button" class="btn-active px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/10 border border-white/15 text-slate-200 transition cursor-pointer">Front</button>
+                    <button id="btn-sc-back" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/10 border border-white/15 text-slate-200 transition cursor-pointer">Back</button>
+                </div>
+                <div id="scorecard-zoom-controls" class="flex items-center gap-1">
+                    <button id="btn-sc-zoom-out" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer" title="Zoom Out">&minus;</button>
+                    <button id="btn-sc-zoom-reset" type="button" class="px-2 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-emerald-300 font-semibold text-xs tabular-nums transition cursor-pointer" title="Reset Zoom">100%</button>
+                    <button id="btn-sc-zoom-in" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer" title="Zoom In">+</button>
+                </div>
+                <button id="btn-close-scorecard" type="button" class="px-3 py-1.5 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white transition cursor-pointer">&#10005; Close</button>
+            </div>
+        </div>
+        <div id="scorecard-stage" class="flex-1 relative overflow-hidden bg-[#060f0a] flex items-center justify-center min-h-0">
+            <img id="scorecard-img" src="" alt="Course Scorecard" draggable="false" class="hidden max-w-full max-h-full object-contain select-none will-change-transform">
+            <div id="scorecard-empty" class="hidden max-w-md text-center space-y-2 p-6">
+                <p class="text-sm font-semibold text-amber-300">No scorecard images configured for this course.</p>
+                <p class="text-xs text-slate-400">Add <code class="text-emerald-300">"scorecardFrontUrl"</code> and <code class="text-emerald-300">"scorecardBackUrl"</code> to your course's <code>meta.json</code> and update <code>course_bundle.json</code>.</p>
+            </div>
+            <div id="scorecard-hint" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/60 border border-white/15 text-[11px] text-slate-300 whitespace-nowrap z-10">
+                Pinch, scroll, or double-tap to zoom &bull; Drag to pan
+            </div>
+            <button id="btn-close-scorecard-fab" type="button" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 px-5 py-2.5 rounded-full bg-[#7a0b3a] border border-rose-300/50 hover:bg-[#99154c] text-sm font-bold text-white shadow-xl transition cursor-pointer">
+                &#8592; Back to App
+            </button>
+        </div>
+    </div>
+
+    <!-- 7. BOTTOM ACTION BAR -->
+    <nav id="action-bar" class="action-bar ui-panel">
+        <div class="glass-panel rounded-full p-1.5 flex items-center gap-1 overflow-x-auto">
+            <button type="button" data-mode="orbit" class="mode-btn btn-active px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Orbit</button>
+            <button type="button" data-mode="pin" class="mode-btn px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Place Pin</button>
+            <button type="button" data-mode="ball" class="mode-btn px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Place Ball</button>
+            <div class="w-px h-5 bg-white/15 mx-0.5 shrink-0"></div>
+            <button id="btn-animate-putt" type="button" class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 active:scale-[0.97] text-slate-950 transition whitespace-nowrap flex items-center gap-1 cursor-pointer">
+                <svg class="w-3 h-3 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                Animate Putt
+            </button>
+            <button id="btn-behind-ball" type="button" class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Behind Ball</button>
+        </div>
+    </nav>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. MATH, POLYGON SMOOTHING & SIGNED DISTANCE FIELD HELPERS
+            // =========================================================================
+            function smoothstep(edge0, edge1, x) {
+                const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+                return t * t * (3 - 2 * t);
+            }
+
+            function noise2D(px, py) {
+                const n = Math.sin(px * 12.9898 + py * 78.233) * 43758.5453;
+                return n - Math.floor(n);
+            }
+
+            // Chaikin corner-cutting subdivision for silky-smooth green & bunker curves
+            function smoothClosedPolygon(pts, iterations) {
+                if (!pts || pts.length < 3) return pts;
+                let cur = pts;
+                const iters = iterations || 3;
+                for (let it = 0; it < iters; it++) {
+                    if (cur.length >= 160) break;
+                    const n = cur.length;
+                    const next = new Array(n * 2);
+                    for (let i = 0; i < n; i++) {
+                        const p0 = cur[i];
+                        const p1 = cur[(i + 1) % n];
+                        next[i * 2] = [0.75 * p0[0] + 0.25 * p1[0], 0.75 * p0[1] + 0.25 * p1[1]];
+                        next[i * 2 + 1] = [0.25 * p0[0] + 0.75 * p1[0], 0.25 * p0[1] + 0.75 * p1[1]];
+                    }
+                    cur = next;
+                }
+                return cur;
+            }
+
+            function buildPolyObj(rawPts) {
+                const cleaned = [];
+                for (let i = 0; i < rawPts.length; i++) {
+                    const p = rawPts[i];
+                    if (!Array.isArray(p) || p.length < 2) continue;
+                    const x = Number(p[0]), z = Number(p[1]);
+                    if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+                    if (cleaned.length > 0) {
+                        const prev = cleaned[cleaned.length - 1];
+                        if (Math.hypot(x - prev[0], z - prev[1]) < 1e-5) continue;
+                    }
+                    cleaned.push([x, z]);
+                }
+                if (cleaned.length > 3) {
+                    const first = cleaned[0], last = cleaned[cleaned.length - 1];
+                    if (Math.hypot(first[0] - last[0], first[1] - last[1]) < 1e-5) cleaned.pop();
+                }
+
+                const pts = smoothClosedPolygon(cleaned, 3);
+                const n = pts.length;
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                let sumX = 0, sumZ = 0, area2 = 0, cAreaX = 0, cAreaZ = 0;
+
+                const ax = new Float64Array(n), az = new Float64Array(n), bz = new Float64Array(n);
+                const ex = new Float64Array(n), ez = new Float64Array(n), invLen2 = new Float64Array(n);
+
+                for (let i = 0; i < n; i++) {
+                    const p0 = pts[i], p1 = pts[(i + 1) % n];
+                    const x0 = p0[0], z0 = p0[1], x1 = p1[0], z1 = p1[1];
+                    if (x0 < minX) minX = x0;
+                    if (x0 > maxX) maxX = x0;
+                    if (z0 < minZ) minZ = z0;
+                    if (z0 > maxZ) maxZ = z0;
+                    sumX += x0; sumZ += z0;
+                    const cross = x0 * z1 - x1 * z0;
+                    area2 += cross;
+                    cAreaX += (x0 + x1) * cross;
+                    cAreaZ += (z0 + z1) * cross;
+                    ax[i] = x0; az[i] = z0; bz[i] = z1;
+                    const dx = x1 - x0, dz = z1 - z0;
+                    ex[i] = dx; ez[i] = dz;
+                    const len2 = dx * dx + dz * dz;
+                    invLen2[i] = len2 > 1e-12 ? (1.0 / len2) : 0.0;
+                }
+
+                const cx = Math.abs(area2) > 1e-6 ? cAreaX / (3.0 * area2) : (n > 0 ? sumX / n : 0);
+                const cz = Math.abs(area2) > 1e-6 ? cAreaZ / (3.0 * area2) : (n > 0 ? sumZ / n : 0);
+                return { pts, n, minX, maxX, minZ, maxZ, cx, cz, ax, az, bz, ex, ez, invLen2 };
+            }
+
+            function evalPolySDF(x, z, poly, earlyMargin) {
+                if (!poly || poly.n < 3) return 99.0;
+                if (earlyMargin > 0) {
+                    let ox = 0, oz = 0;
+                    if (x < poly.minX) ox = poly.minX - x;
+                    else if (x > poly.maxX) ox = x - poly.maxX;
+                    if (z < poly.minZ) oz = poly.minZ - z;
+                    else if (z > poly.maxZ) oz = z - poly.maxZ;
+                    if (ox > earlyMargin || oz > earlyMargin) return Math.hypot(ox, oz);
+                    if (ox > 0 || oz > 0) {
+                        const bd = Math.hypot(ox, oz);
+                        if (bd > earlyMargin) return bd;
+                    }
+                }
+                const n = poly.n;
+                const ax = poly.ax, az = poly.az, bz = poly.bz, ex = poly.ex, ez = poly.ez, invLen2 = poly.invLen2;
+                let minD2 = Infinity, inside = false;
+                for (let i = 0; i < n; i++) {
+                    const x0 = ax[i], z0 = az[i], dx = ex[i], dz = ez[i];
+                    const wx = x - x0, wz = z - z0;
+                    let t = (wx * dx + wz * dz) * invLen2[i];
+                    if (t < 0) t = 0; else if (t > 1) t = 1;
+                    const px = wx - dx * t, pz = wz - dz * t;
+                    const d2 = px * px + pz * pz;
+                    if (d2 < minD2) minD2 = d2;
+                    const z1 = bz[i];
+                    if (((z0 > z) !== (z1 > z)) && (x < x0 + ((z - z0) * dx) / (z1 - z0))) inside = !inside;
+                }
+                const dist = Math.sqrt(minD2);
+                return inside ? -dist : dist;
+            }
+
+            // =========================================================================
+            // 2. ZERO-DEPENDENCY ORBIT / PAN / ZOOM CONTROLLER
+            // =========================================================================
+            class SimpleOrbitController {
+                constructor(camera, domElement, onInteractStart) {
+                    this.camera = camera;
+                    this.domElement = domElement;
+                    this.onInteractStart = onInteractStart || function () {};
+                    this.target = new THREE.Vector3(0, 0.3, 0.2);
+                    this.spherical = new THREE.Spherical();
+                    this.sphericalTarget = new THREE.Spherical();
+                    this.panOffset = new THREE.Vector3();
+                    this.minDistance = 7;
+                    this.maxDistance = 95;
+                    this.minPolarAngle = 0.08;
+                    this.maxPolarAngle = Math.PI * 0.485;
+                    this.damping = 0.12;
+                    this.isDragging = false;
+                    this.dragMode = 'orbit';
+                    this.prevX = 0; this.prevY = 0; this.pinchDist = 0;
+                    this.syncFromCamera();
+                    this._bindEvents();
+                }
+
+                syncFromCamera() {
+                    const offset = this.camera.position.clone().sub(this.target);
+                    this.spherical.setFromVector3(offset);
+                    this.sphericalTarget.copy(this.spherical);
+                }
+
+                setPose(posVec, targetVec) {
+                    this.target.copy(targetVec);
+                    this.camera.position.copy(posVec);
+                    this.camera.lookAt(this.target);
+                    this.syncFromCamera();
+                }
+
+                _bindEvents() {
+                    const el = this.domElement;
+                    el.addEventListener('contextmenu', (e) => e.preventDefault());
+                    el.addEventListener('mousedown', (e) => {
+                        if (e.target !== el) return;
+                        this.isDragging = true;
+                        this.dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+                        this.prevX = e.clientX; this.prevY = e.clientY;
+                        this.onInteractStart();
+                    });
+                    window.addEventListener('mousemove', (e) => {
+                        if (!this.isDragging) return;
+                        const dx = e.clientX - this.prevX, dy = e.clientY - this.prevY;
+                        this.prevX = e.clientX; this.prevY = e.clientY;
+                        if (this.dragMode === 'orbit') this._rotate(dx, dy);
+                        else this._pan(dx, dy);
+                    });
+                    window.addEventListener('mouseup', () => { this.isDragging = false; });
+                    el.addEventListener('wheel', (e) => {
+                        if (e.target !== el) return;
+                        e.preventDefault();
+                        this.onInteractStart();
+                        const factor = e.deltaY > 0 ? 1.09 : 0.91;
+                        this.sphericalTarget.radius = Math.max(this.minDistance, Math.min(this.maxDistance, this.sphericalTarget.radius * factor));
+                    }, { passive: false });
+                    el.addEventListener('touchstart', (e) => {
+                        if (e.target !== el) return;
+                        this.onInteractStart();
+                        if (e.touches.length === 1) {
+                            this.isDragging = true; this.dragMode = 'orbit';
+                            this.prevX = e.touches[0].clientX; this.prevY = e.touches[0].clientY;
+                        } else if (e.touches.length === 2) {
+                            this.isDragging = true; this.dragMode = 'pinch';
+                            this.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                            this.prevX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+                            this.prevY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+                        }
+                    }, { passive: true });
+                    el.addEventListener('touchmove', (e) => {
+                        if (!this.isDragging) return;
+                        e.preventDefault();
+                        if (e.touches.length === 1 && this.dragMode === 'orbit') {
+                            const dx = e.touches[0].clientX - this.prevX, dy = e.touches[0].clientY - this.prevY;
+                            this.prevX = e.touches[0].clientX; this.prevY = e.touches[0].clientY;
+                            this._rotate(dx, dy);
+                        } else if (e.touches.length === 2) {
+                            const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                            if (this.pinchDist > 0) {
+                                this.sphericalTarget.radius = Math.max(this.minDistance, Math.min(this.maxDistance, this.sphericalTarget.radius * (this.pinchDist / Math.max(1, dist))));
+                            }
+                            this.pinchDist = dist;
+                            const midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+                            const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+                            this._pan(midX - this.prevX, midY - this.prevY);
+                            this.prevX = midX; this.prevY = midY;
+                        }
+                    }, { passive: false });
+                    el.addEventListener('touchend', () => { this.isDragging = false; this.pinchDist = 0; });
+                }
+
+                _rotate(dx, dy) {
+                    this.sphericalTarget.theta -= dx * 0.0065;
+                    this.sphericalTarget.phi = Math.max(this.minPolarAngle, Math.min(this.maxPolarAngle, this.sphericalTarget.phi - dy * 0.0065));
+                }
+
+                _pan(dx, dy) {
+                    const panSpeed = this.spherical.radius * 0.0014;
+                    const right = new THREE.Vector3(), forward = new THREE.Vector3();
+                    this.camera.matrix.extractBasis(right, new THREE.Vector3(), forward);
+                    right.y = 0; right.normalize();
+                    forward.y = 0; forward.normalize();
+                    this.panOffset.addScaledVector(right, -dx * panSpeed);
+                    this.panOffset.addScaledVector(forward, -dy * panSpeed);
+                }
+
+                update() {
+                    this.target.add(this.panOffset);
+                    this.target.x = Math.max(slabBounds.minX + 1.0, Math.min(slabBounds.maxX - 1.0, this.target.x));
+                    this.target.z = Math.max(slabBounds.minZ + 1.0, Math.min(slabBounds.maxZ - 1.0, this.target.z));
+                    this.panOffset.set(0, 0, 0);
+                    this.spherical.theta += (this.sphericalTarget.theta - this.spherical.theta) * this.damping;
+                    this.spherical.phi += (this.sphericalTarget.phi - this.spherical.phi) * this.damping;
+                    this.spherical.radius += (this.sphericalTarget.radius - this.spherical.radius) * this.damping;
+                    const offset = new THREE.Vector3().setFromSpherical(this.spherical);
+                    this.camera.position.copy(this.target).add(offset);
+                    this.camera.lookAt(this.target);
+                }
+            }
+
+            // =========================================================================
+            // 3. APPLICATION STATE & RUNTIME REFERENCES
+            // =========================================================================
+            const APP_VERSION = 'v6.0';
+            const APP_BUILD_DATE = 'Jan 1, 2027';
+            const APP_VERSION_LABEL = `${APP_VERSION} • ${APP_BUILD_DATE}`;
+            const BUNDLE_CACHE_KEY = 'course_caddie_v5_bundle';
+            const LAST_COURSE_KEY = 'course_caddie_v6_last_course';
+            const SEG_X = 128;
+            const SEG_Z = 148;
+            const TEX_SIZE = 768;
+            const SDF_N = 256;
+            const BALL_RADIUS = 0.13;
+
+            const courseStore = {
+                loaded: false,
+                courses: {},
+                courseIds: [],
+                activeCourseId: '',
+                meta: {},
+                holes: []
+            };
+
+            const state = {
+                holeIdx: 0,
+                dailyPin: 1,
+                stimp: 10.5,
+                slopeScale: 1.00,
+                showHeatmap: false,
+                mode: 'orbit',
+                hudMode: 'mini',
+                drawerOpen: false,
+                pinPos: { x: 0, z: 0 },
+                ballPos: { x: 0, z: 3 }
+            };
+
+            let slabBounds = {
+                minX: -11, maxX: 11, minZ: -13, maxZ: 13, w: 22, d: 26, cx: 0, cz: 0,
+                fitMinX: -8, fitMaxX: 8, fitMinZ: -9, fitMaxZ: 9
+            };
+            let currentSlabBaseY = -3.4;
+            let threeReady = false;
+            let hasLoadedFirstHole = false;
+            let scene, camera, renderer, orbitCtrl, dirLightRef;
+            let terrainGeo, terrainMesh, terrainTexture, texCtx, bottomMesh, gridHelper;
+            let terrainNormU, terrainNormV;
+            let gridData, sdfGreenCoarse, sdfBunkerCoarse, minH = 0, maxH = 1;
+            let skirtMeshes = [];
+            let arrowGroup, puttGroup, flagGroup, flagGeo, flagCanvas, flagTex;
+            let ballMesh, ballShadowMesh, hoverRing, hoverRingMat;
+            let puttDotsGroup, aimLineGroup;
+            let dotGeo, dotMatA, dotMatB;
+            let targetPinPos = null;
+            let currentPuttPath = [];
+            let lastPuttAnalysis = null;
+            let camAnim = null;
+            let statusToastTimer = null;
+            const puttAnim = { active: false, progress: 0, resetTimer: null };
+
+            function currentHole() { return courseStore.holes[state.holeIdx] || null; }
+
+            function getFeetPerUnit() {
+                const h = currentHole();
+                return (h && h.feetPerUnit) ? h.feetPerUnit : 6.0;
+            }
+
+            function getRawHeight(x, z) {
+                const h = currentHole();
+                if (!h || !h.gridWorld || !h.slabBounds) return 0;
+                const b = h.slabBounds;
+                const nx = h.nx, nz = h.nz;
+                const u = Math.max(0, Math.min(nx - 1, ((x - b.minX) / b.w) * (nx - 1)));
+                const v = Math.max(0, Math.min(nz - 1, ((z - b.minZ) / b.d) * (nz - 1)));
+                const c0 = Math.floor(u), c1 = Math.min(nx - 1, c0 + 1);
+                const r0 = Math.floor(v), r1 = Math.min(nz - 1, r0 + 1);
+                const fu = u - c0, fv = v - r0;
+                const g = h.gridWorld;
+                const h00 = g[r0 * nx + c0], h10 = g[r0 * nx + c1];
+                const h01 = g[r1 * nx + c0], h11 = g[r1 * nx + c1];
+                const val = (h00 + (h10 - h00) * fu) * (1 - fv) + (h01 + (h11 - h01) * fu) * fv;
+                return Number.isFinite(val) ? val : 0;
+            }
+
+            function getHeight(x, z) {
+                return getRawHeight(x, z) * state.slopeScale + 0.55;
+            }
+
+            function getGreenSDF(hole, x, z, earlyMargin) {
+                if (!hole || !hole._greenPolyObj) return 99.0;
+                return evalPolySDF(x, z, hole._greenPolyObj, earlyMargin || 0);
+            }
+
+            function getBunkerSDF(hole, x, z) {
+                if (!hole || !hole._bunkerPolyObjs || hole._bunkerPolyObjs.length === 0) return 99.0;
+                let minD = 99.0;
+                for (let i = 0; i < hole._bunkerPolyObjs.length; i++) {
+                    const d = evalPolySDF(x, z, hole._bunkerPolyObjs[i], 2.0);
+                    if (d < minD) minD = d;
+                }
+                return minD;
+            }
+
+            function clampPointToGreen(x, z) {
+                const hole = currentHole();
+                if (!hole || !hole._greenPolyObj) return { x, z };
+                const centerX = hole._greenPolyObj.cx;
+                const centerZ = hole._greenPolyObj.cz;
+                let cx = x, cz = z;
+                if (getGreenSDF(hole, cx, cz, 0) <= 0.15) return { x: cx, z: cz };
+                for (let i = 0; i < 18; i++) {
+                    cx = centerX + (cx - centerX) * 0.88;
+                    cz = centerZ + (cz - centerZ) * 0.88;
+                    if (getGreenSDF(hole, cx, cz, 0) <= 0.05) break;
+                }
+                return { x: cx, z: cz };
+            }
+
+            // 2D segment intersection test used to keep random pins inside the chosen quadrant
+            function segmentsIntersect(ax, az, bx, bz, cx, cz, dx, dz) {
+                const ccw = (px, pz, qx, qz, rx, rz) => (rz - pz) * (qx - px) > (qz - pz) * (rx - px);
+                return (ccw(ax, az, cx, cz, dx, dz) !== ccw(bx, bz, cx, cz, dx, dz))
+                    && (ccw(ax, az, bx, bz, cx, cz) !== ccw(ax, az, bx, bz, dx, dz));
+            }
+
+            // Pick a new random USGA-legal pin spot inside the active quadrant:
+            //   - Stays strictly inside the chosen quadrant (does not cross any divider line)
+            //   - At least 12 ft (4 paces) from the edge of the green (relaxes gracefully on narrow greens)
+            //   - <= 3.0% physical slope across a 2.5 ft radius around the cup (relaxes if quadrant is steeper)
+            function pickUsgaLegalPinInQuadrant(hole, qNum) {
+                if (!hole || !hole._greenPolyObj) return null;
+                const qPos = hole.quadrants && hole.quadrants[String(qNum)];
+                if (!qPos) return null;
+
+                const gp = hole._greenPolyObj;
+                const fpu = getFeetPerUnit();
+                const dividers = Array.isArray(hole.dividerLines) ? hole.dividerLines : [];
+                const eps = 0.15;
+                const cupRad = 2.5 / fpu; // 2.5-foot radius flatness check around the hole
+
+                const rawGradeAt = (wx, wz) => {
+                    const gx = (getRawHeight(wx + eps, wz) - getRawHeight(wx - eps, wz)) / (2 * eps);
+                    const gz = (getRawHeight(wx, wz + eps) - getRawHeight(wx, wz - eps)) / (2 * eps);
+                    return Math.hypot(gx, gz) * 100.0; // physical grade in %
+                };
+
+                const candidates = [];
+                const steps = 28;
+                for (let iz = 0; iz <= steps; iz++) {
+                    const wz = gp.minZ + (iz / steps) * (gp.maxZ - gp.minZ);
+                    for (let ix = 0; ix <= steps; ix++) {
+                        const wx = gp.minX + (ix / steps) * (gp.maxX - gp.minX);
+                        const dg = getGreenSDF(hole, wx, wz, 0);
+                        if (dg >= -0.3) continue; // must be inside putting surface
+
+                        // Ensure point is in the chosen quadrant (segment from qPos does not cross a divider)
+                        let crosses = false;
+                        for (let d = 0; d < dividers.length; d++) {
+                            const [x1, z1, x2, z2] = dividers[d];
+                            if (segmentsIntersect(qPos.x, qPos.z, wx, wz, x1, z1, x2, z2)) {
+                                crosses = true;
+                                break;
+                            }
+                        }
+                        if (crosses) continue;
+
+                        const edgeFt = -dg * fpu;
+                        const maxGradePct = Math.max(
+                            rawGradeAt(wx, wz),
+                            rawGradeAt(wx + cupRad, wz),
+                            rawGradeAt(wx - cupRad, wz),
+                            rawGradeAt(wx, wz + cupRad),
+                            rawGradeAt(wx, wz - cupRad)
+                        );
+                        const distFromCurFt = Math.hypot(wx - state.pinPos.x, wz - state.pinPos.z) * fpu;
+                        candidates.push({ x: wx, z: wz, edgeFt, maxGradePct, distFromCurFt });
+                    }
+                }
+
+                // Tiered USGA criteria: strict 4+ paces & <=3% slope first, relaxing only if needed
+                const tiers = [
+                    { minEdgeFt: 12.0, maxGrade: 3.0 },
+                    { minEdgeFt: 10.0, maxGrade: 4.0 },
+                    { minEdgeFt: 7.5,  maxGrade: 5.5 },
+                    { minEdgeFt: 4.0,  maxGrade: 99.0 }
+                ];
+
+                for (let t = 0; t < tiers.length; t++) {
+                    const pool = candidates.filter(c => c.edgeFt >= tiers[t].minEdgeFt && c.maxGradePct <= tiers[t].maxGrade);
+                    if (pool.length > 0) {
+                        const fresh = pool.filter(c => c.distFromCurFt >= 4.0);
+                        const pickFrom = fresh.length > 0 ? fresh : pool;
+                        return pickFrom[Math.floor(Math.random() * pickFrom.length)];
+                    }
+                }
+
+                const fallback = clampPointToGreen(qPos.x, qPos.z);
+                return { x: fallback.x, z: fallback.z, edgeFt: 0, maxGradePct: 0 };
+            }
+
+            function showStatusToast(msg, isError) {
+                const el = document.getElementById('status-toast');
+                const txt = document.getElementById('status-toast-text');
+                if (!el || !txt) return;
+                txt.textContent = msg;
+                el.firstElementChild.className = isError
+                    ? 'glass-panel px-4 py-1.5 rounded-full text-xs font-semibold text-rose-300 border border-rose-400/45 shadow-lg whitespace-nowrap'
+                    : 'glass-panel px-4 py-1.5 rounded-full text-xs font-semibold text-sky-300 border border-sky-400/45 shadow-lg whitespace-nowrap';
+                el.classList.remove('hidden');
+                if (statusToastTimer) clearTimeout(statusToastTimer);
+                statusToastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+            }
+
+            // Share helper using native Web Share API with iFrame-safe clipboard fallback
+            function shareApp(includePuttRead) {
+                const courseName = (courseStore.meta && courseStore.meta.name) || 'Caddie Wampus';
+                const h = currentHole();
+                const url = window.location.href;
+                let title = `Caddie Wampus (${APP_VERSION}) — ${courseName}`;
+                let text = `Check out ${courseName} on Caddie Wampus 3D Green Visualizer (${APP_VERSION_LABEL}).`;
+
+                if (includePuttRead && lastPuttAnalysis && h) {
+                    const caddie = buildCaddieNarrative(lastPuttAnalysis);
+                    title = `${courseName} — Hole ${h.hole} Putt Read`;
+                    text = `${courseName} • Hole ${h.hole} (Stimp ${state.stimp.toFixed(1)}, Pin Q${state.dailyPin}): `
+                        + `${lastPuttAnalysis.distFt.toFixed(1)} ft (plays ${lastPuttAnalysis.playsLikeFt.toFixed(1)} ft), `
+                        + `${lastPuttAnalysis.breakStr}. ${caddie.fullText}`;
+                }
+
+                if (navigator.share) {
+                    navigator.share({ title, text, url }).catch((err) => {
+                        if (err && err.name === 'AbortError') return;
+                        fallbackCopyShare(`${text}\n${url}`, includePuttRead ? 'Putt read copied to clipboard' : 'App link copied to clipboard');
+                    });
+                    return;
+                }
+                fallbackCopyShare(`${text}\n${url}`, includePuttRead ? 'Putt read copied to clipboard' : 'App link copied to clipboard');
+            }
+
+            function fallbackCopyShare(payload, successMsg) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = payload;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    showStatusToast(ok ? successMsg : 'Unable to copy in this browser', !ok);
+                } catch (_) {
+                    showStatusToast('Unable to copy in this browser', true);
+                }
+            }
+
+            // =========================================================================
+            // 4. MULTI-COURSE BUNDLE NORMALIZER & LAST-COURSE MEMORY
+            // =========================================================================
+            function prepareHoleEntry(rawHole) {
+                const h = Object.assign({}, rawHole);
+                h._greenPolyObj = Array.isArray(h.greenPoly) && h.greenPoly.length >= 3 ? buildPolyObj(h.greenPoly) : null;
+                h._bunkerPolyObjs = Array.isArray(h.bunkerPolys)
+                    ? h.bunkerPolys.filter(b => Array.isArray(b) && b.length >= 3).map(buildPolyObj)
+                    : [];
+                return h;
+            }
+
+            function normalizeBundle(raw) {
+                const courses = {};
+                if (raw && raw.courses && typeof raw.courses === 'object') {
+                    Object.keys(raw.courses).forEach(cid => {
+                        const c = raw.courses[cid];
+                        if (!c || !c.holes) return;
+                        const holeList = Object.keys(c.holes)
+                            .map(k => c.holes[k])
+                            .filter(h => h && Array.isArray(h.gridWorld) && h.gridWorld.length > 0)
+                            .sort((a, b) => a.hole - b.hole)
+                            .map(prepareHoleEntry);
+                        if (holeList.length > 0) courses[cid] = { meta: c.course || { name: cid }, holes: holeList };
+                    });
+                } else if (raw && raw.holes && typeof raw.holes === 'object') {
+                    const holeList = Object.keys(raw.holes)
+                        .map(k => raw.holes[k])
+                        .filter(h => h && Array.isArray(h.gridWorld) && h.gridWorld.length > 0)
+                        .sort((a, b) => a.hole - b.hole)
+                        .map(prepareHoleEntry);
+                    const name = (raw.course && raw.course.name) || 'Course';
+                    const cid = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'course';
+                    if (holeList.length > 0) courses[cid] = { meta: raw.course || { name }, holes: holeList };
+                }
+                const courseIds = Object.keys(courses);
+                if (courseIds.length === 0) throw new Error('No valid courses found in bundle JSON.');
+                return { courses, courseIds };
+            }
+
+            function pickInitialCourseId(courseIds) {
+                try {
+                    const saved = localStorage.getItem(LAST_COURSE_KEY);
+                    if (saved && courseIds.includes(saved)) return saved;
+                } catch (_) {}
+                return courseIds[0];
+            }
+
+            function activateCourse(courseId, persistPayload) {
+                const entry = courseStore.courses[courseId];
+                if (!entry) return;
+                courseStore.activeCourseId = courseId;
+                courseStore.meta = entry.meta;
+                courseStore.holes = entry.holes;
+                courseStore.loaded = true;
+                state.holeIdx = 0;
+                hasLoadedFirstHole = false;
+                try { localStorage.setItem(LAST_COURSE_KEY, courseId); } catch (_) {}
+                syncCourseUI();
+                if (threeReady) safeLoadHole(0);
+                if (persistPayload) {
+                    try { localStorage.setItem(BUNDLE_CACHE_KEY, JSON.stringify(persistPayload)); } catch (_) {}
+                }
+            }
+
+            function syncCourseUI() {
+                const m = courseStore.meta || {};
+                const selCourse = document.getElementById('splash-course-select');
+                if (selCourse && courseStore.courseIds.length > 0) {
+                    selCourse.innerHTML = courseStore.courseIds.map(cid => {
+                        const name = courseStore.courses[cid].meta.name || cid;
+                        return `<option value="${cid}">${name}</option>`;
+                    }).join('');
+                    selCourse.value = courseStore.activeCourseId;
+                }
+                document.getElementById('splash-course-name').textContent = m.name || 'No Course Loaded';
+                const topCourseEl = document.getElementById('top-course-name');
+                if (topCourseEl) topCourseEl.textContent = m.name || 'No Course Loaded';
+                document.getElementById('splash-par-pill').textContent = `Par ${m.par || '--'}`;
+                document.getElementById('splash-yards-pill').textContent = m.yards ? `${Number(m.yards).toLocaleString()} Yards` : '-- Yards';
+                document.getElementById('splash-tagline').textContent = m.tagline || '';
+                document.getElementById('splash-address').textContent = m.address || '';
+
+                const hasValidUrl = (u) => typeof u === 'string' && /^https?:\/\/\S+/i.test(u.trim());
+                const hasScorecardUrl = hasValidUrl(m.scorecardFrontUrl) || hasValidUrl(m.scorecardBackUrl)
+                    || hasValidUrl(m.scorecardFront) || hasValidUrl(m.scorecardBack);
+                const btnSplashScorecard = document.getElementById('btn-open-scorecard');
+                if (btnSplashScorecard) btnSplashScorecard.classList.toggle('hidden', !hasScorecardUrl);
+                const btnDrawerScorecard = document.getElementById('btn-drawer-scorecard');
+                if (btnDrawerScorecard) btnDrawerScorecard.classList.toggle('hidden', !hasScorecardUrl);
+
+                const contactParts = [];
+                if (m.phone) contactParts.push(`<a href="tel:${m.phone.replace(/\D/g, '')}" class="text-emerald-300 underline">${m.phone}</a>`);
+                if (m.url) contactParts.push(`<a href="${m.url}" target="_blank" rel="noopener noreferrer" class="text-[#e5cfa8] underline">${m.url}</a>`);
+                document.getElementById('splash-contact').innerHTML = contactParts.join('<span class="text-slate-500">&bull;</span>');
+
+                const holeSel = document.getElementById('hole-select');
+                if (holeSel && courseStore.holes.length > 0) {
+                    holeSel.innerHTML = courseStore.holes.map((h, i) => `<option value="${i}">Hole ${h.hole}</option>`).join('');
+                    holeSel.value = String(state.holeIdx);
+                }
+            }
+
+            // =========================================================================
+            // 5. IN-APP HISTORY NAVIGATION (BROWSER BACK BUTTON SUPPORT)
+            // =========================================================================
+            let navHandlingPop = false;
+            let scorecardOpen = false;
+
+            function pushNavState(navObj) {
+                if (navHandlingPop) return;
+                try { history.pushState(navObj, ''); } catch (_) {}
+            }
+
+            function initAppHistory() {
+                try { history.replaceState({ view: 'splash' }, ''); } catch (_) {}
+                window.addEventListener('popstate', (e) => {
+                    const target = (e.state && e.state.view) ? e.state.view : 'splash';
+                    navHandlingPop = true;
+                    try {
+                        const elSplash = document.getElementById('splash-screen');
+                        const elScModal = document.getElementById('scorecard-modal');
+
+                        if (target === 'scorecard') {
+                            if (elScModal) elScModal.classList.add('open');
+                            scorecardOpen = true;
+                        } else {
+                            if (elScModal) elScModal.classList.remove('open');
+                            scorecardOpen = false;
+                        }
+
+                        if (target === 'full-putt') {
+                            if (elSplash) elSplash.classList.add('hidden-splash');
+                            setHudMode('full', true);
+                        } else if (target === '3d') {
+                            if (elSplash) elSplash.classList.add('hidden-splash');
+                            if (state.hudMode === 'full') setHudMode('mini', true);
+                        } else if (target === 'splash') {
+                            if (state.hudMode === 'full') setHudMode('mini', true);
+                            if (elSplash) elSplash.classList.remove('hidden-splash');
+                        }
+                    } finally {
+                        navHandlingPop = false;
+                    }
+                });
+            }
+
+            // =========================================================================
+            // 6. PINCH-TO-ZOOM & PAN SCORECARD VIEWER
+            // =========================================================================
+            const scViewer = {
+                scale: 1, tx: 0, ty: 0, minScale: 1, maxScale: 5,
+                frontUrl: '', backUrl: '', activeSide: 'front',
+                dragging: false, startX: 0, startY: 0, startTx: 0, startTy: 0,
+                pinching: false, pinchStartDist: 0, pinchStartScale: 1,
+                pinchStartTx: 0, pinchStartTy: 0, pinchMidX: 0, pinchMidY: 0,
+                lastTapTime: 0, bound: false
+            };
+
+            function applyScorecardTransform() {
+                const img = document.getElementById('scorecard-img');
+                const btnReset = document.getElementById('btn-sc-zoom-reset');
+                if (!img) return;
+                if (scViewer.scale <= 1.01) {
+                    scViewer.scale = 1; scViewer.tx = 0; scViewer.ty = 0;
+                } else {
+                    const stage = document.getElementById('scorecard-stage');
+                    const sw = stage ? stage.clientWidth : window.innerWidth;
+                    const sh = stage ? stage.clientHeight : window.innerHeight;
+                    const maxTx = sw * (scViewer.scale - 1) * 0.65;
+                    const maxTy = sh * (scViewer.scale - 1) * 0.65;
+                    scViewer.tx = Math.max(-maxTx, Math.min(maxTx, scViewer.tx));
+                    scViewer.ty = Math.max(-maxTy, Math.min(maxTy, scViewer.ty));
+                }
+                img.style.transform = `translate3d(${scViewer.tx}px, ${scViewer.ty}px, 0) scale(${scViewer.scale})`;
+                if (btnReset) btnReset.textContent = `${Math.round(scViewer.scale * 100)}%`;
+            }
+
+            function resetScorecardZoom() { scViewer.scale = 1; scViewer.tx = 0; scViewer.ty = 0; applyScorecardTransform(); }
+
+            function setScorecardZoom(nextScale) {
+                const clamped = Math.max(scViewer.minScale, Math.min(scViewer.maxScale, nextScale));
+                const ratio = clamped / scViewer.scale;
+                scViewer.scale = clamped; scViewer.tx *= ratio; scViewer.ty *= ratio;
+                applyScorecardTransform();
+            }
+
+            function showScorecardSide(side) {
+                const img = document.getElementById('scorecard-img');
+                const btnFront = document.getElementById('btn-sc-front');
+                const btnBack = document.getElementById('btn-sc-back');
+                scViewer.activeSide = side;
+                const url = side === 'back' ? scViewer.backUrl : scViewer.frontUrl;
+                if (img && url) { img.src = url; img.classList.remove('hidden'); }
+                if (btnFront) btnFront.classList.toggle('btn-active', side === 'front');
+                if (btnBack) btnBack.classList.toggle('btn-active', side === 'back');
+                resetScorecardZoom();
+            }
+
+            function bindScorecardGestures() {
+                if (scViewer.bound) return;
+                scViewer.bound = true;
+                const stage = document.getElementById('scorecard-stage');
+                if (!stage) return;
+
+                stage.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    setScorecardZoom(scViewer.scale * (e.deltaY < 0 ? 1.2 : 0.84));
+                }, { passive: false });
+
+                stage.addEventListener('mousedown', (e) => {
+                    if (e.target.closest('button') || scViewer.scale <= 1.01) return;
+                    scViewer.dragging = true;
+                    scViewer.startX = e.clientX; scViewer.startY = e.clientY;
+                    scViewer.startTx = scViewer.tx; scViewer.startTy = scViewer.ty;
+                });
+                window.addEventListener('mousemove', (e) => {
+                    if (!scViewer.dragging) return;
+                    scViewer.tx = scViewer.startTx + (e.clientX - scViewer.startX);
+                    scViewer.ty = scViewer.startTy + (e.clientY - scViewer.startY);
+                    applyScorecardTransform();
+                });
+                window.addEventListener('mouseup', () => { scViewer.dragging = false; });
+
+                stage.addEventListener('dblclick', (e) => {
+                    if (e.target.closest('button')) return;
+                    if (scViewer.scale > 1.2) resetScorecardZoom();
+                    else setScorecardZoom(2.5);
+                });
+
+                stage.addEventListener('touchstart', (e) => {
+                    if (e.target.closest('button')) return;
+                    if (e.touches.length === 2) {
+                        scViewer.pinching = true; scViewer.dragging = false;
+                        const t0 = e.touches[0], t1 = e.touches[1];
+                        scViewer.pinchStartDist = Math.max(10, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+                        scViewer.pinchStartScale = scViewer.scale;
+                        scViewer.pinchStartTx = scViewer.tx; scViewer.pinchStartTy = scViewer.ty;
+                        scViewer.pinchMidX = (t0.clientX + t1.clientX) * 0.5;
+                        scViewer.pinchMidY = (t0.clientY + t1.clientY) * 0.5;
+                    } else if (e.touches.length === 1) {
+                        const now = Date.now();
+                        if (now - scViewer.lastTapTime < 280) {
+                            scViewer.lastTapTime = 0;
+                            if (scViewer.scale > 1.2) resetScorecardZoom();
+                            else setScorecardZoom(2.5);
+                            return;
+                        }
+                        scViewer.lastTapTime = now;
+                        if (scViewer.scale > 1.01) {
+                            scViewer.dragging = true;
+                            scViewer.startX = e.touches[0].clientX; scViewer.startY = e.touches[0].clientY;
+                            scViewer.startTx = scViewer.tx; scViewer.startTy = scViewer.ty;
+                        }
+                    }
+                }, { passive: true });
+
+                stage.addEventListener('touchmove', (e) => {
+                    if (scViewer.pinching && e.touches.length === 2) {
+                        e.preventDefault();
+                        const t0 = e.touches[0], t1 = e.touches[1];
+                        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+                        const midX = (t0.clientX + t1.clientX) * 0.5;
+                        const midY = (t0.clientY + t1.clientY) * 0.5;
+                        scViewer.scale = Math.max(scViewer.minScale, Math.min(scViewer.maxScale, scViewer.pinchStartScale * (dist / scViewer.pinchStartDist)));
+                        scViewer.tx = scViewer.pinchStartTx + (midX - scViewer.pinchMidX);
+                        scViewer.ty = scViewer.pinchStartTy + (midY - scViewer.pinchMidY);
+                        applyScorecardTransform();
+                    } else if (scViewer.dragging && e.touches.length === 1) {
+                        e.preventDefault();
+                        scViewer.tx = scViewer.startTx + (e.touches[0].clientX - scViewer.startX);
+                        scViewer.ty = scViewer.startTy + (e.touches[0].clientY - scViewer.startY);
+                        applyScorecardTransform();
+                    }
+                }, { passive: false });
+
+                stage.addEventListener('touchend', (e) => {
+                    if (e.touches.length < 2) scViewer.pinching = false;
+                    if (e.touches.length === 0) scViewer.dragging = false;
+                });
+            }
+
+            function openScorecardModal() {
+                const modal = document.getElementById('scorecard-modal');
+                const title = document.getElementById('scorecard-modal-title');
+                const img = document.getElementById('scorecard-img');
+                const empty = document.getElementById('scorecard-empty');
+                const hint = document.getElementById('scorecard-hint');
+                const sideTabs = document.getElementById('scorecard-side-tabs');
+                const zoomCtrls = document.getElementById('scorecard-zoom-controls');
+                if (!modal) return;
+
+                bindScorecardGestures();
+                const m = courseStore.meta || {};
+                title.textContent = `${m.name || 'Course'} — Scorecard`;
+                scViewer.frontUrl = m.scorecardFrontUrl || m.scorecardFront || '';
+                scViewer.backUrl = m.scorecardBackUrl || m.scorecardBack || '';
+
+                const hasAny = !!(scViewer.frontUrl || scViewer.backUrl);
+                const hasBoth = !!(scViewer.frontUrl && scViewer.backUrl);
+
+                if (empty) empty.classList.toggle('hidden', hasAny);
+                if (hint) hint.classList.toggle('hidden', !hasAny);
+                if (zoomCtrls) zoomCtrls.classList.toggle('hidden', !hasAny);
+                if (sideTabs) sideTabs.classList.toggle('hidden', !hasBoth);
+
+                if (hasAny) showScorecardSide(scViewer.frontUrl ? 'front' : 'back');
+                else if (img) { img.classList.add('hidden'); img.src = ''; }
+
+                modal.classList.add('open');
+                scorecardOpen = true;
+                pushNavState({ view: 'scorecard' });
+            }
+
+            function closeScorecardModal() {
+                const modal = document.getElementById('scorecard-modal');
+                if (modal) modal.classList.remove('open');
+                scorecardOpen = false;
+                try {
+                    if (history.state && history.state.view === 'scorecard') history.back();
+                } catch (_) {}
+            }
+
+            // =========================================================================
+            // 7. CADDIE BREAK PROGRESSION & SPEED NARRATIVE
+            // =========================================================================
+            function formatCaddieBreakTarget(aimInches) {
+                const absIn = Math.abs(aimInches);
+                const dir = aimInches >= 0 ? 'right' : 'left';
+                const dirShort = aimInches >= 0 ? 'R' : 'L';
+                const dirCap = aimInches >= 0 ? 'Right' : 'Left';
+
+                if (absIn < 0.75) return { shortLabel: 'Center Cup', badgeLabel: 'Center', aimPhrase: 'center cup', isStraight: true, dir: null };
+                if (absIn < 1.6) return { shortLabel: `${dirCap} Center`, badgeLabel: `Aim ${dirCap} Ctr`, aimPhrase: `${dir} center (don't give up the hole)`, isStraight: false, dir };
+                if (absIn < 2.6) return { shortLabel: `${dirCap} Edge`, badgeLabel: `Aim ${dirCap} Edge`, aimPhrase: `${dir} edge`, isStraight: false, dir };
+                if (absIn < 3.7) return { shortLabel: `1 Ball ${dirShort}`, badgeLabel: `Aim 1 Ball ${dirShort}`, aimPhrase: `1 ball out ${dir}`, isStraight: false, dir };
+                if (absIn < 4.8) return { shortLabel: `2 Balls ${dirShort}`, badgeLabel: `Aim 2 Balls ${dirShort}`, aimPhrase: `2 balls out ${dir}`, isStraight: false, dir };
+                if (absIn < 6.4) return { shortLabel: `1 Cup ${dirShort}`, badgeLabel: `Aim 1 Cup ${dirShort}`, aimPhrase: `1 cup out ${dir}`, isStraight: false, dir };
+                if (absIn < 8.8) return { shortLabel: `2 Cups ${dirShort}`, badgeLabel: `Aim 2 Cups ${dirShort}`, aimPhrase: `2 cups out ${dir}`, isStraight: false, dir };
+                if (absIn < 12.0) {
+                    const inches = Math.max(6, Math.min(12, Math.round(absIn)));
+                    return { shortLabel: `${inches}" ${dirShort}`, badgeLabel: `Aim ${inches}" ${dirShort}`, aimPhrase: `${inches} inches ${dir}`, isStraight: false, dir };
+                }
+                const feet = Math.min(15, absIn / 12.0);
+                const feetStr = feet < 3 ? feet.toFixed(1).replace(/\.0$/, '') : Math.round(feet).toString();
+                const unit = feetStr === '1' ? 'foot' : 'feet';
+                return { shortLabel: `${feetStr} ft ${dirShort}`, badgeLabel: `Aim ${feetStr} ft ${dirShort}`, aimPhrase: `${feetStr} ${unit} ${dir}`, isStraight: false, dir };
+            }
+
+            function formatCaddieSpeedRead(distFt, playsLikeFt) {
+                const pctDiff = Math.round(((playsLikeFt - distFt) / Math.max(distFt, 0.5)) * 100);
+                if (pctDiff >= 3) {
+                    let deg = 'slightly slow';
+                    if (pctDiff >= 25) deg = 'very slow';
+                    else if (pctDiff >= 16) deg = 'slow';
+                    else if (pctDiff >= 8) deg = 'medium slow';
+                    return `This is a ${deg} putt, hit it ${pctDiff}% harder (feel like ${playsLikeFt.toFixed(1)} ft).`;
+                }
+                if (pctDiff <= -3) {
+                    const lightPct = Math.abs(pctDiff);
+                    let deg = 'slightly fast';
+                    if (lightPct >= 25) deg = 'very fast';
+                    else if (lightPct >= 16) deg = 'fast';
+                    else if (lightPct >= 8) deg = 'medium fast';
+                    return `This is a ${deg} putt, hit it ${lightPct}% lighter (feel like ${playsLikeFt.toFixed(1)} ft).`;
+                }
+                return `This is a normal speed putt — roll it with your standard ${distFt.toFixed(1)}-foot pace.`;
+            }
+
+            function buildCaddieNarrative(a) {
+                const parts = [];
+                const target = formatCaddieBreakTarget(a.aimOffsetIn);
+                parts.push(`Aim ${target.aimPhrase}.`);
+
+                const [t1, t2, t3] = a.thirds;
+                const elevAbs = Math.abs(a.elevInches);
+                if (elevAbs < 1.2 && t1 === 'Level' && t2 === 'Level' && t3 === 'Level') {
+                    parts.push('The grade is pretty flat all the way to the cup.');
+                } else if (t1 === 'Uphill' && (t2 === 'Downhill' || t3 === 'Downhill')) {
+                    parts.push('The first third is uphill over the ridge, then it turns downhill from there to the hole.');
+                } else if (t1 === 'Downhill' && (t2 === 'Uphill' || t3 === 'Uphill')) {
+                    parts.push('It starts downhill out of the gate, then climbs back uphill toward the cup.');
+                } else if (a.elevInches <= -1.5) {
+                    parts.push(`It's downhill (${a.elevInches.toFixed(0)}") the whole way, so let gravity do the work.`);
+                } else if (a.elevInches >= 1.5) {
+                    parts.push(`It's uphill (+${a.elevInches.toFixed(0)}") all the way, so make sure you get it to the hole.`);
+                } else {
+                    parts.push(`Expect the grade to run ${t1.toLowerCase()} early, ${t2.toLowerCase()} in the middle, and ${t3.toLowerCase()} near the hole.`);
+                }
+
+                if (a.isDoubleBreak) {
+                    parts.push('Watch for a subtle double-breaker here — hold your start line and let it settle back toward the cup.');
+                } else if (a.lateSnapDir) {
+                    parts.push(`As the ball dies near the cup, expect a late break to the ${a.lateSnapDir} at the hole.`);
+                }
+
+                parts.push(formatCaddieSpeedRead(a.distFt, a.playsLikeFt));
+                return { target, fullText: parts.join(' ') };
+            }
+
+            // =========================================================================
+            // 8. TRI-MODAL PUTT HUD & FULL 2D BEHIND-THE-BALL CANVAS
+            // =========================================================================
+            function setHudMode(mode, fromHistory) {
+                const prevMode = state.hudMode;
+                state.hudMode = mode;
+                const elHud = document.getElementById('putt-hud');
+                const elHudBody = document.getElementById('hud-body');
+                const elHudMini = document.getElementById('hud-mini');
+                const elBtnHudCollapse = document.getElementById('btn-hud-collapse');
+                const elFsModal = document.getElementById('fullscreen-putt-modal');
+
+                if (mode === 'mini') {
+                    elHud.classList.remove('hidden'); elHudBody.classList.add('hidden'); elHudMini.classList.remove('hidden');
+                    elBtnHudCollapse.innerHTML = '+'; elFsModal.classList.remove('open');
+                } else if (mode === 'card') {
+                    elHud.classList.remove('hidden'); elHudBody.classList.remove('hidden'); elHudMini.classList.add('hidden');
+                    elBtnHudCollapse.innerHTML = '&minus;'; elFsModal.classList.remove('open');
+                } else if (mode === 'full') {
+                    elHud.classList.add('hidden'); elFsModal.classList.add('open');
+                    requestAnimationFrame(() => draw2DPuttCanvas());
+                    if (!fromHistory && prevMode !== 'full') pushNavState({ view: 'full-putt' });
+                }
+            }
+
+            function draw2DPuttCanvas() {
+                const canvas = document.getElementById('putt-2d-canvas');
+                const wrapper = document.getElementById('putt-2d-wrapper');
+                if (!canvas || !wrapper || !lastPuttAnalysis) return;
+
+                const rect = wrapper.getBoundingClientRect();
+                if (rect.width < 20 || rect.height < 20) return;
+
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(rect.width * dpr);
+                canvas.height = Math.round(rect.height * dpr);
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const W = rect.width, H = rect.height;
+                ctx.fillStyle = '#103521';
+                ctx.fillRect(0, 0, W, H);
+
+                const a = lastPuttAnalysis;
+                const bx = state.ballPos.x, bz = state.ballPos.z;
+                const px = state.pinPos.x, pz = state.pinPos.z;
+                const dx = px - bx, dz = pz - bz;
+                const straightUnits = Math.max(0.25, Math.hypot(dx, dz));
+                const ux = dx / straightUnits, uz = dz / straightUnits;
+                const rx = -uz, rz = ux;
+
+                const fpu = getFeetPerUnit();
+                const distFt = Math.max(1.0, a.distFt);
+                const aimRightFt = a.aimOffsetIn / 12.0;
+
+                const localPts = currentPuttPath.map(pt => {
+                    const ox = pt.x - bx, oz = pt.z - bz;
+                    return { u: (ox * rx + oz * rz) * fpu, v: (ox * ux + oz * uz) * fpu };
+                });
+
+                let maxAbsU = Math.max(1.8, Math.abs(aimRightFt));
+                localPts.forEach(p => { if (Math.abs(p.u) > maxAbsU) maxAbsU = Math.abs(p.u); });
+
+                // Frame strictly from ball (0 ft) to hole (distFt) — pace strength is shown in the top gauge
+                const maxDisplayFt = distFt * 1.08;
+                const bottomY = H - 28, topY = 34;
+                const spanY = Math.max(40, bottomY - topY);
+                const scaleX = (W * 0.5 - 24) / (maxAbsU * 1.25);
+
+                const toX = (uFt) => W * 0.5 + uFt * scaleX;
+                const toY = (vFt) => bottomY - (vFt / maxDisplayFt) * spanY;
+
+                const stepFt = maxDisplayFt > 35 ? 10 : (maxDisplayFt > 14 ? 5 : 2);
+                ctx.save();
+                ctx.font = '600 10px Inter, sans-serif';
+                ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+                for (let ft = stepFt; ft <= distFt * 1.02; ft += stepFt) {
+                    const gy = toY(ft);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(6, gy); ctx.lineTo(W - 6, gy); ctx.stroke();
+                    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                    ctx.fillText(`${ft}ft`, 6, gy - 2);
+                }
+                // Faint straight ball-to-cup reference line
+                ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 4]);
+                ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(0), toY(distFt)); ctx.stroke();
+                ctx.restore();
+
+                // Yellow dashed aim line stops cleanly at hole depth (never extends past the hole)
+                ctx.save();
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 6]);
+                ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(aimRightFt), toY(distFt)); ctx.stroke();
+                ctx.restore();
+
+                if (localPts.length >= 2) {
+                    ctx.save();
+                    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                    ctx.strokeStyle = 'rgba(255,255,255,0.78)'; ctx.lineWidth = 6.5;
+                    ctx.beginPath();
+                    localPts.forEach((p, idx) => {
+                        if (idx === 0) ctx.moveTo(toX(p.u), toY(p.v));
+                        else ctx.lineTo(toX(p.u), toY(p.v));
+                    });
+                    ctx.stroke();
+
+                    let accPx = 0;
+                    const dotStepPx = 7.5;
+                    let prevX = toX(localPts[0].u), prevY = toY(localPts[0].v);
+                    ctx.fillStyle = '#050505';
+                    for (let i = 1; i < localPts.length; i++) {
+                        const nx = toX(localPts[i].u), ny = toY(localPts[i].v);
+                        const segLen = Math.hypot(nx - prevX, ny - prevY);
+                        if (segLen > 1e-3) {
+                            let d = dotStepPx - accPx;
+                            while (d <= segLen) {
+                                const frac = d / segLen;
+                                ctx.beginPath();
+                                ctx.arc(prevX + (nx - prevX) * frac, prevY + (ny - prevY) * frac, 2.2, 0, Math.PI * 2);
+                                ctx.fill();
+                                d += dotStepPx;
+                            }
+                            accPx = segLen - (d - dotStepPx);
+                        }
+                        prevX = nx; prevY = ny;
+                    }
+                    ctx.restore();
+                }
+
+                const cx = toX(0), cy = toY(distFt);
+                ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill();
+                ctx.beginPath(); ctx.arc(cx, cy, 7.0, 0, Math.PI * 2); ctx.fillStyle = '#091119'; ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 16); ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.moveTo(cx, cy - 16); ctx.lineTo(cx + 11, cy - 12.5); ctx.lineTo(cx, cy - 9); ctx.closePath(); ctx.fill();
+
+                const ax = toX(aimRightFt), ay = toY(distFt);
+                ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.PI / 4);
+                ctx.fillStyle = '#facc15'; ctx.fillRect(-4.5, -4.5, 9, 9);
+                ctx.strokeStyle = '#07120c'; ctx.lineWidth = 1.2; ctx.strokeRect(-4.5, -4.5, 9, 9);
+                ctx.restore();
+
+                const bpx = toX(0), bpy = toY(0);
+                ctx.beginPath(); ctx.arc(bpx, bpy, 8.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#ff6600'; ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+            }
+
+            // =========================================================================
+            // 9. GOLD 3D SCENE SETUP (LAYERED EARTH SLAB, CONTOURS, BUNKERS, ARROWS)
+            // =========================================================================
+            function computeFitCameraPose(b) {
+                const fCx = (b.fitMinX + b.fitMaxX) * 0.5;
+                const fCz = (b.fitMinZ + b.fitMaxZ) * 0.5;
+                const fCy = getHeight(fCx, fCz);
+                const vw = Math.max(320, window.innerWidth);
+                const vh = Math.max(320, window.innerHeight);
+                const aspect = vw / vh;
+                const topBarEl = document.getElementById('top-bar');
+                const topPx = topBarEl ? Math.min(vh * 0.25, topBarEl.offsetHeight || 56) : 56;
+                const botPx = 86;
+                const safeVertFrac = Math.max(0.45, 1.0 - (topPx + botPx) / vh - 0.08);
+                const safeHorizFrac = 0.88;
+                const tanV = Math.tan(((camera ? camera.fov : 42) * 0.5 * Math.PI) / 180);
+                const effTanV = tanV * safeVertFrac;
+                const effTanH = tanV * aspect * safeHorizFrac;
+                const elevDeg = aspect < 0.85 ? 42 : 33;
+                const elevRad = (elevDeg * Math.PI) / 180;
+                const sinE = Math.sin(elevRad), cosE = Math.cos(elevRad);
+
+                const yLo = Math.max(fCy - 2.5, minH * state.slopeScale + 0.55);
+                const yHi = Math.min(fCy + 3.0, maxH * state.slopeScale + 0.55);
+                const xs = [b.fitMinX, b.fitMaxX], zs = [b.fitMinZ, b.fitMaxZ], ys = [yLo, yHi];
+
+                let dist = 20;
+                for (let xi = 0; xi < 2; xi++) {
+                    for (let zi = 0; zi < 2; zi++) {
+                        for (let yi = 0; yi < 2; yi++) {
+                            const dx = xs[xi] - fCx, dy = ys[yi] - fCy, dz = zs[zi] - fCz;
+                            const cDotView = dy * sinE + dz * cosE;
+                            const vOff = Math.abs(dy * cosE - dz * sinE);
+                            const hOff = Math.abs(dx);
+                            const dH = hOff / effTanH + cDotView;
+                            const dV = vOff / effTanV + cDotView;
+                            if (dH > dist) dist = dH;
+                            if (dV > dist) dist = dV;
+                        }
+                    }
+                }
+                dist = Math.max(18, Math.min(135, dist));
+                return {
+                    pos: new THREE.Vector3(fCx, fCy + dist * sinE, fCz + dist * cosE),
+                    target: new THREE.Vector3(fCx, fCy, fCz),
+                    dist
+                };
+            }
+
+            function initThreeScene() {
+                if (typeof THREE === 'undefined') throw new Error('Three.js not loaded');
+                const container = document.getElementById('canvas-container');
+                scene = new THREE.Scene();
+                scene.fog = new THREE.FogExp2(0x090f17, 0.0038);
+
+                camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 340);
+                camera.position.set(0, 13.5, 24.5);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.08;
+                container.appendChild(renderer.domElement);
+
+                orbitCtrl = new SimpleOrbitController(camera, renderer.domElement, () => { camAnim = null; });
+                orbitCtrl.setPose(new THREE.Vector3(0, 13.5, 24.5), new THREE.Vector3(0, 0.3, 0.2));
+
+                scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65));
+
+                const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+                dirLight.position.set(16, 28, 14);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 2048;
+                dirLight.shadow.mapSize.height = 2048;
+                dirLight.shadow.camera.near = 4;
+                dirLight.shadow.camera.far = 65;
+                dirLight.shadow.camera.left = -18;
+                dirLight.shadow.camera.right = 18;
+                dirLight.shadow.camera.top = 18;
+                dirLight.shadow.camera.bottom = -18;
+                dirLight.shadow.bias = -0.0005;
+                scene.add(dirLight);
+                scene.add(dirLight.target);
+                dirLightRef = dirLight;
+
+                const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.38);
+                rimLight.position.set(-18, 12, -16);
+                scene.add(rimLight);
+
+                gridHelper = new THREE.GridHelper(54, 27, 0x1e3a5f, 0x111c2b);
+                gridHelper.position.y = currentSlabBaseY - 1.2;
+                gridHelper.material.opacity = 0.35;
+                gridHelper.material.transparent = true;
+                scene.add(gridHelper);
+
+                const texCanvas = document.createElement('canvas');
+                texCanvas.width = TEX_SIZE; texCanvas.height = TEX_SIZE;
+                texCtx = texCanvas.getContext('2d');
+                terrainTexture = new THREE.CanvasTexture(texCanvas);
+                terrainTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+                gridData = new Float32Array(TEX_SIZE * TEX_SIZE * 3);
+                sdfGreenCoarse = new Float32Array(SDF_N * SDF_N);
+                sdfBunkerCoarse = new Float32Array(SDF_N * SDF_N);
+
+                terrainGeo = new THREE.PlaneGeometry(1, 1, SEG_X, SEG_Z);
+                terrainGeo.rotateX(-Math.PI / 2);
+                const tPosInit = terrainGeo.attributes.position;
+                terrainNormU = new Float32Array(tPosInit.count);
+                terrainNormV = new Float32Array(tPosInit.count);
+                for (let i = 0; i < tPosInit.count; i++) {
+                    terrainNormU[i] = tPosInit.getX(i) + 0.5;
+                    terrainNormV[i] = tPosInit.getZ(i) + 0.5;
+                }
+                terrainMesh = new THREE.Mesh(
+                    terrainGeo,
+                    new THREE.MeshStandardMaterial({ map: terrainTexture, roughness: 0.88, metalness: 0.02 })
+                );
+                terrainMesh.receiveShadow = true;
+                terrainMesh.castShadow = true;
+                scene.add(terrainMesh);
+
+                // Layered Earth Cross-Section Skirt Walls
+                const skirtGroup = new THREE.Group();
+                scene.add(skirtGroup);
+                const STRATA_ROWS = 12;
+                function createSkirtWall(side, segs, flipWinding) {
+                    const geo = new THREE.BufferGeometry();
+                    const cols = segs + 1, rows = STRATA_ROWS + 1;
+                    const positions = new Float32Array(cols * rows * 3);
+                    const colors = new Float32Array(cols * rows * 3);
+                    const indices = [];
+                    for (let r = 0; r < STRATA_ROWS; r++) {
+                        for (let c = 0; c < segs; c++) {
+                            const a = r * cols + c, b = a + 1, d = (r + 1) * cols + c, e = d + 1;
+                            if (flipWinding) indices.push(a, b, d, b, e, d);
+                            else indices.push(a, d, b, b, d, e);
+                        }
+                    }
+                    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                    geo.setIndex(indices);
+                    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.04 }));
+                    mesh.receiveShadow = true;
+                    skirtGroup.add(mesh);
+                    skirtMeshes.push({ mesh, geo, side, segs, rows: STRATA_ROWS });
+                }
+                createSkirtWall('front', SEG_X, false);
+                createSkirtWall('back', SEG_X, true);
+                createSkirtWall('left', SEG_Z, false);
+                createSkirtWall('right', SEG_Z, true);
+
+                const bottomGeo = new THREE.PlaneGeometry(1, 1);
+                bottomGeo.rotateX(Math.PI / 2);
+                bottomMesh = new THREE.Mesh(bottomGeo, new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.98 }));
+                bottomMesh.position.y = currentSlabBaseY;
+                scene.add(bottomMesh);
+
+                arrowGroup = new THREE.Group(); scene.add(arrowGroup);
+                puttGroup = new THREE.Group(); scene.add(puttGroup);
+
+                // Flagstick, Cup & Waving Numbered Pennant
+                flagGroup = new THREE.Group();
+                puttGroup.add(flagGroup);
+                targetPinPos = new THREE.Vector3();
+
+                const cupMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 24), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+                cupMesh.position.y = 0.01; flagGroup.add(cupMesh);
+                const rimGeo = new THREE.RingGeometry(0.16, 0.21, 24); rimGeo.rotateX(-Math.PI / 2);
+                const rimMesh = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide }));
+                rimMesh.position.y = 0.032; flagGroup.add(rimMesh);
+                const poleMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 3.4, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.1 }));
+                poleMesh.position.y = 1.7; poleMesh.castShadow = true; flagGroup.add(poleMesh);
+
+                flagCanvas = document.createElement('canvas'); flagCanvas.width = 256; flagCanvas.height = 160;
+                flagTex = new THREE.CanvasTexture(flagCanvas);
+                flagGeo = new THREE.PlaneGeometry(1.15, 0.72, 10, 4); flagGeo.translate(0.575, 0, 0);
+                const flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.55, side: THREE.DoubleSide }));
+                flagMesh.position.set(0, 3.02, 0); flagMesh.castShadow = true; flagGroup.add(flagMesh);
+
+                // Vivid Orange Golf Ball + Shadow + Hover Ring
+                ballMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(BALL_RADIUS, 20, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff4500, emissiveIntensity: 0.30, roughness: 0.22, metalness: 0.08 })
+                );
+                ballMesh.castShadow = true;
+                puttGroup.add(ballMesh);
+
+                const shadowGeo = new THREE.CircleGeometry(BALL_RADIUS * 1.35, 20); shadowGeo.rotateX(-Math.PI / 2);
+                ballShadowMesh = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
+                puttGroup.add(ballShadowMesh);
+
+                const hoverRingGeo = new THREE.RingGeometry(0.24, 0.36, 32); hoverRingGeo.rotateX(-Math.PI / 2);
+                hoverRingMat = new THREE.MeshBasicMaterial({ color: 0xff6600, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+                hoverRing = new THREE.Mesh(hoverRingGeo, hoverRingMat);
+                hoverRing.visible = false;
+                puttGroup.add(hoverRing);
+
+                puttDotsGroup = new THREE.Group(); puttGroup.add(puttDotsGroup);
+                aimLineGroup = new THREE.Group(); puttGroup.add(aimLineGroup);
+                dotGeo = new THREE.SphereGeometry(0.082, 10, 10);
+                dotMatA = new THREE.MeshBasicMaterial({ color: 0x0a0a0a });
+                dotMatB = new THREE.MeshBasicMaterial({ color: 0x000000 });
+
+                // Raycasting for Place Pin & Place Ball
+                const raycaster = new THREE.Raycaster();
+                const pointer = new THREE.Vector2();
+                let pointerDownOnCanvas = false;
+                const downPos = { x: 0, y: 0 };
+
+                function raycastTerrain(clientX, clientY) {
+                    const rect = renderer.domElement.getBoundingClientRect();
+                    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+                    raycaster.setFromCamera(pointer, camera);
+                    const hits = raycaster.intersectObject(terrainMesh);
+                    return hits.length > 0 ? hits[0].point : null;
+                }
+
+                renderer.domElement.addEventListener('pointermove', (e) => {
+                    if (state.mode === 'orbit' || !currentHole()) { hoverRing.visible = false; return; }
+                    const pt = raycastTerrain(e.clientX, e.clientY);
+                    if (pt && getGreenSDF(currentHole(), pt.x, pt.z, 0) <= 1.2) {
+                        const snapped = clampPointToGreen(pt.x, pt.z);
+                        hoverRing.position.set(snapped.x, getHeight(snapped.x, snapped.z) + 0.06, snapped.z);
+                        hoverRingMat.color.setHex(state.mode === 'pin' ? 0xf87171 : 0xff6600);
+                        hoverRing.visible = true;
+                    } else {
+                        hoverRing.visible = false;
+                    }
+                });
+
+                renderer.domElement.addEventListener('pointerleave', () => { hoverRing.visible = false; });
+
+                renderer.domElement.addEventListener('pointerdown', (e) => {
+                    if (e.target !== renderer.domElement) return;
+                    pointerDownOnCanvas = true;
+                    downPos.x = e.clientX; downPos.y = e.clientY;
+                });
+
+                renderer.domElement.addEventListener('pointerup', (e) => {
+                    if (!pointerDownOnCanvas || e.target !== renderer.domElement) { pointerDownOnCanvas = false; return; }
+                    pointerDownOnCanvas = false;
+                    if (state.mode === 'orbit' || !currentHole()) return;
+                    if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) >= 12) return;
+
+                    const pt = raycastTerrain(e.clientX, e.clientY);
+                    if (pt && getGreenSDF(currentHole(), pt.x, pt.z, 0) <= 1.4) {
+                        const snapped = clampPointToGreen(pt.x, pt.z);
+                        if (state.mode === 'pin') {
+                            state.pinPos = snapped;
+                            updatePinPosition(false);
+                            solveAndRenderPutt();
+                        } else if (state.mode === 'ball') {
+                            state.ballPos = snapped;
+                            solveAndRenderPutt();
+                        }
+                    }
+                });
+
+                window.addEventListener('resize', () => {
+                    if (!camera || !renderer) return;
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                    if (orbitCtrl && currentHole()) {
+                        const fit = computeFitCameraPose(slabBounds);
+                        orbitCtrl.maxDistance = Math.max(95, fit.dist * 1.6);
+                    }
+                    if (state.hudMode === 'full') draw2DPuttCanvas();
+                });
+
+                threeReady = true;
+            }
+
+            // =========================================================================
+            // 10. HOLE LOADING, CONTOUR TEXTURE, GEOMETRY & SLOPE ARROWS
+            // =========================================================================
+            function recomputeHoleGridData() {
+                const hole = currentHole();
+                if (!hole) return;
+                const sb = hole.slabBounds || { minX: -11, maxX: 11, minZ: -13, maxZ: 13, w: 22, d: 26, cx: 0, cz: 0 };
+                let fMinX = sb.minX, fMaxX = sb.maxX, fMinZ = sb.minZ, fMaxZ = sb.maxZ;
+                if (hole._greenPolyObj) {
+                    fMinX = hole._greenPolyObj.minX; fMaxX = hole._greenPolyObj.maxX;
+                    fMinZ = hole._greenPolyObj.minZ; fMaxZ = hole._greenPolyObj.maxZ;
+                    (hole._bunkerPolyObjs || []).forEach(bp => {
+                        if (bp.minX < fMinX) fMinX = bp.minX;
+                        if (bp.maxX > fMaxX) fMaxX = bp.maxX;
+                        if (bp.minZ < fMinZ) fMinZ = bp.minZ;
+                        if (bp.maxZ > fMaxZ) fMaxZ = bp.maxZ;
+                    });
+                    fMinX = Math.max(sb.minX, fMinX - 1.6);
+                    fMaxX = Math.min(sb.maxX, fMaxX + 1.6);
+                    fMinZ = Math.max(sb.minZ, fMinZ - 1.6);
+                    fMaxZ = Math.min(sb.maxZ, fMaxZ + 1.6);
+                }
+                slabBounds = Object.assign({}, sb, { fitMinX: fMinX, fitMaxX: fMaxX, fitMinZ: fMinZ, fitMaxZ: fMaxZ });
+                const b = slabBounds;
+
+                let sIdx = 0;
+                for (let ry = 0; ry < SDF_N; ry++) {
+                    const z = b.minZ + (ry / (SDF_N - 1)) * b.d;
+                    for (let rx = 0; rx < SDF_N; rx++) {
+                        const x = b.minX + (rx / (SDF_N - 1)) * b.w;
+                        sdfGreenCoarse[sIdx] = getGreenSDF(hole, x, z, 1.4);
+                        sdfBunkerCoarse[sIdx] = getBunkerSDF(hole, x, z);
+                        sIdx++;
+                    }
+                }
+
+                minH = Infinity; maxH = -Infinity;
+                let gIdx = 0;
+                const invTex = 1.0 / (TEX_SIZE - 1);
+                const maxSdfIdx = SDF_N - 1;
+                for (let py = 0; py < TEX_SIZE; py++) {
+                    const vf = py * invTex;
+                    const z = b.minZ + vf * b.d;
+                    const sv = vf * maxSdfIdx;
+                    const r0 = Math.floor(sv), r1 = Math.min(maxSdfIdx, r0 + 1);
+                    const fv = sv - r0;
+                    const row0 = r0 * SDF_N, row1 = r1 * SDF_N;
+
+                    for (let px = 0; px < TEX_SIZE; px++) {
+                        const uf = px * invTex;
+                        const x = b.minX + uf * b.w;
+                        const h = getRawHeight(x, z);
+                        const su = uf * maxSdfIdx;
+                        const c0 = Math.floor(su), c1 = Math.min(maxSdfIdx, c0 + 1);
+                        const fu = su - c0;
+
+                        const g00 = sdfGreenCoarse[row0 + c0], g10 = sdfGreenCoarse[row0 + c1];
+                        const g01 = sdfGreenCoarse[row1 + c0], g11 = sdfGreenCoarse[row1 + c1];
+                        const dg = (g00 + (g10 - g00) * fu) + ((g01 + (g11 - g01) * fu) - (g00 + (g10 - g00) * fu)) * fv;
+
+                        const b00 = sdfBunkerCoarse[row0 + c0], b10 = sdfBunkerCoarse[row0 + c1];
+                        const b01 = sdfBunkerCoarse[row1 + c0], b11 = sdfBunkerCoarse[row1 + c1];
+                        const db = (b00 + (b10 - b00) * fu) + ((b01 + (b11 - b01) * fu) - (b00 + (b10 - b00) * fu)) * fv;
+
+                        gridData[gIdx++] = h; gridData[gIdx++] = dg; gridData[gIdx++] = db;
+                        if (h < minH) minH = h;
+                        if (h > maxH) maxH = h;
+                    }
+                }
+            }
+
+            function heatmapColor(t) {
+                t = Math.max(0, Math.min(1, t));
+                if (t < 0.25) { const k = t / 0.25; return [25, 75 + k * 140, 190 + k * 40]; }
+                if (t < 0.50) { const k = (t - 0.25) / 0.25; return [25 + k * 55, 215 - k * 15, 230 - k * 150]; }
+                if (t < 0.75) { const k = (t - 0.50) / 0.25; return [80 + k * 165, 200 + k * 25, 80 - k * 45]; }
+                const k = (t - 0.75) / 0.25;
+                return [245 - k * 15, 225 - k * 155, 35 + k * 10];
+            }
+
+            function updateTerrainTexture() {
+                const hole = currentHole();
+                if (!hole) return;
+                const b = slabBounds;
+                const imgData = texCtx.createImageData(TEX_SIZE, TEX_SIZE);
+                const data = imgData.data;
+
+                const fpu = getFeetPerUnit();
+                const contourInterval = 0.5 / fpu;
+                const majorInterval = 2.0 / fpu;
+                const aaUnit = (Math.max(b.w, b.d) / TEX_SIZE) * 1.25;
+
+                let gIdx = 0;
+                const invTex = 1.0 / (TEX_SIZE - 1);
+                for (let py = 0; py < TEX_SIZE; py++) {
+                    const z = b.minZ + (py * invTex) * b.d;
+                    for (let px = 0; px < TEX_SIZE; px++) {
+                        const x = b.minX + (px * invTex) * b.w;
+                        const h = gridData[gIdx++], dg = gridData[gIdx++], db = gridData[gIdx++];
+                        const grain = (noise2D(px, py) - 0.5) * 11;
+
+                        let r = 54 + grain * 0.85;
+                        let g = 94 + grain * 1.00;
+                        let bCol = 36 + grain * 0.55;
+
+                        // Smooth anti-aliased collar / fringe
+                        if (dg < 0.75 + aaUnit) {
+                            const kCollar = 1.0 - smoothstep(0.75 - aaUnit, 0.75 + aaUnit, dg);
+                            r = r * (1 - kCollar) + (74 + grain * 0.45) * kCollar;
+                            g = g * (1 - kCollar) + (122 + grain * 0.55) * kCollar;
+                            bCol = bCol * (1 - kCollar) + (46 + grain * 0.35) * kCollar;
+                        }
+                        // Smooth anti-aliased putting surface
+                        if (dg < aaUnit) {
+                            const kGreen = 1.0 - smoothstep(-aaUnit, aaUnit, dg);
+                            r = r * (1 - kGreen) + (88 + grain * 0.30) * kGreen;
+                            g = g * (1 - kGreen) + (144 + grain * 0.35) * kGreen;
+                            bCol = bCol * (1 - kGreen) + (58 + grain * 0.25) * kGreen;
+                        }
+                        // Smooth anti-aliased white sand bunker
+                        if (db < aaUnit) {
+                            const kSand = 1.0 - smoothstep(-aaUnit, aaUnit, db);
+                            const depthShade = smoothstep(0.0, -1.2, db) * 18;
+                            r = r * (1 - kSand) + (232 - depthShade + grain * 0.4) * kSand;
+                            g = g * (1 - kSand) + (224 - depthShade + grain * 0.4) * kSand;
+                            bCol = bCol * (1 - kSand) + (204 - depthShade + grain * 0.4) * kSand;
+                        }
+
+                        if (state.showHeatmap) {
+                            const t = (h - minH) / (maxH - minH || 1);
+                            const [hr, hg, hb] = heatmapColor(t);
+                            const blend = db < 0 ? 0.45 : 0.72;
+                            r = r * (1 - blend) + hr * blend;
+                            g = g * (1 - blend) + hg * blend;
+                            bCol = bCol * (1 - blend) + hb * blend;
+                        }
+
+                        // Crisp white topographic contours (0.5 ft minor, 2.0 ft major)
+                        if (px > 0 && py > 0 && px < TEX_SIZE - 1 && py < TEX_SIZE - 1) {
+                            const hR = gridData[(py * TEX_SIZE + (px + 1)) * 3];
+                            const hL = gridData[(py * TEX_SIZE + (px - 1)) * 3];
+                            const hD = gridData[((py + 1) * TEX_SIZE + px) * 3];
+                            const hU = gridData[((py - 1) * TEX_SIZE + px) * 3];
+                            const grad = Math.hypot(hR - hL, hD - hU) * 0.5 + 0.0001;
+
+                            const modMin = Math.abs(((h / contourInterval) % 1 + 1.5) % 1 - 0.5);
+                            const distMin = (modMin * contourInterval) / grad;
+                            const modMaj = Math.abs(((h / majorInterval) % 1 + 1.5) % 1 - 0.5);
+                            const distMaj = (modMaj * majorInterval) / grad;
+
+                            if (distMaj < 0.95) {
+                                const alpha = (1.0 - distMaj / 0.95) * (dg < 0 ? 0.86 : 0.48);
+                                r = r * (1 - alpha) + 255 * alpha;
+                                g = g * (1 - alpha) + 255 * alpha;
+                                bCol = bCol * (1 - alpha) + 255 * alpha;
+                            } else if (distMin < 0.72) {
+                                const alpha = (1.0 - distMin / 0.72) * (dg < 0 ? 0.58 : 0.28);
+                                r = r * (1 - alpha) + 250 * alpha;
+                                g = g * (1 - alpha) + 253 * alpha;
+                                bCol = bCol * (1 - alpha) + 248 * alpha;
+                            }
+                        }
+
+                        const pIdx = (py * TEX_SIZE + px) * 4;
+                        data[pIdx] = Math.max(0, Math.min(255, r));
+                        data[pIdx + 1] = Math.max(0, Math.min(255, g));
+                        data[pIdx + 2] = Math.max(0, Math.min(255, bCol));
+                        data[pIdx + 3] = 255;
+                    }
+                }
+                texCtx.putImageData(imgData, 0, 0);
+
+                // Perimeter-Clipped Quadrant Divider Lines & Bold Numbers (1-4)
+                const toPx = (wx) => ((wx - b.minX) / b.w) * TEX_SIZE;
+                const toPy = (wz) => ((wz - b.minZ) / b.d) * TEX_SIZE;
+
+                texCtx.save();
+                texCtx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+                texCtx.lineWidth = 2.5;
+                texCtx.lineCap = 'round';
+                if (Array.isArray(hole.dividerLines)) {
+                    hole.dividerLines.forEach(([x1, z1, x2, z2]) => {
+                        const steps = 64;
+                        let drawing = false;
+                        texCtx.beginPath();
+                        for (let i = 0; i <= steps; i++) {
+                            const t = i / steps;
+                            const wx = x1 + (x2 - x1) * t;
+                            const wz = z1 + (z2 - z1) * t;
+                            if (getGreenSDF(hole, wx, wz, 0) <= 0.02) {
+                                if (!drawing) { texCtx.moveTo(toPx(wx), toPy(wz)); drawing = true; }
+                                else { texCtx.lineTo(toPx(wx), toPy(wz)); }
+                            } else {
+                                drawing = false;
+                            }
+                        }
+                        texCtx.stroke();
+                    });
+                }
+
+                texCtx.font = '700 34px Inter, sans-serif';
+                texCtx.textAlign = 'center';
+                texCtx.textBaseline = 'middle';
+                if (hole.quadrants) {
+                    ['1', '2', '3', '4'].forEach(qNum => {
+                        const qp = hole.quadrants[qNum];
+                        if (!qp) return;
+                        const lx = toPx(qp.x), ly = toPy(qp.z);
+                        texCtx.lineWidth = 5;
+                        texCtx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+                        texCtx.strokeText(qNum, lx, ly);
+                        texCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                        texCtx.fillText(qNum, lx, ly);
+                    });
+                }
+                texCtx.restore();
+
+                terrainTexture.needsUpdate = true;
+            }
+
+            function updateTerrainGeometry() {
+                const b = slabBounds;
+                const pos = terrainGeo.attributes.position;
+                let lowestY = Infinity;
+                for (let i = 0; i < pos.count; i++) {
+                    const x = b.minX + terrainNormU[i] * b.w;
+                    const z = b.minZ + terrainNormV[i] * b.d;
+                    const y = getHeight(x, z);
+                    pos.setXYZ(i, x, y, z);
+                    if (y < lowestY) lowestY = y;
+                }
+                pos.needsUpdate = true;
+                terrainGeo.computeVertexNormals();
+                terrainGeo.computeBoundingBox();
+                terrainGeo.computeBoundingSphere();
+
+                currentSlabBaseY = Math.min(-3.4, lowestY - 1.35);
+                if (bottomMesh) {
+                    bottomMesh.scale.set(b.w, 1, b.d);
+                    bottomMesh.position.set(b.cx, currentSlabBaseY, b.cz);
+                }
+                if (gridHelper) {
+                    gridHelper.scale.setScalar(Math.max(1, Math.max(b.w, b.d) / 26));
+                    gridHelper.position.set(b.cx, currentSlabBaseY - 1.2, b.cz);
+                }
+                if (dirLightRef) {
+                    const sRad = Math.max(18, Math.hypot(b.w, b.d) * 0.62);
+                    dirLightRef.position.set(b.cx + 16, 30, b.cz + 14);
+                    dirLightRef.target.position.set(b.cx, 0, b.cz);
+                    dirLightRef.target.updateMatrixWorld();
+                    dirLightRef.shadow.camera.left = -sRad; dirLightRef.shadow.camera.right = sRad;
+                    dirLightRef.shadow.camera.top = sRad; dirLightRef.shadow.camera.bottom = -sRad;
+                    dirLightRef.shadow.camera.far = Math.max(70, sRad * 4);
+                    dirLightRef.shadow.camera.updateProjectionMatrix();
+                }
+
+                const col = new THREE.Color();
+                skirtMeshes.forEach(w => {
+                    const pArr = w.geo.attributes.position.array;
+                    const cArr = w.geo.attributes.color.array;
+                    const cols = w.segs + 1;
+                    const isXAxis = (w.side === 'front' || w.side === 'back');
+                    const startCoord = isXAxis ? b.minX : b.minZ;
+                    const length = isXAxis ? b.w : b.d;
+                    const fixedCoord = (w.side === 'front') ? b.maxZ : (w.side === 'back') ? b.minZ : (w.side === 'left') ? b.minX : b.maxX;
+
+                    for (let c = 0; c < cols; c++) {
+                        const along = startCoord + (c / w.segs) * length;
+                        const x = isXAxis ? along : fixedCoord;
+                        const z = isXAxis ? fixedCoord : along;
+                        const topY = getHeight(x, z);
+                        const wave = 0.08 * Math.sin(along * 0.9) + 0.04 * Math.cos(along * 2.3);
+                        for (let r = 0; r <= w.rows; r++) {
+                            const frac = r / w.rows;
+                            const y = topY * (1 - frac) + currentSlabBaseY * frac;
+                            const idx = (r * cols + c) * 3;
+                            pArr[idx] = x; pArr[idx + 1] = y; pArr[idx + 2] = z;
+                            const depth = frac + wave;
+                            const jitter = (noise2D(c, r) - 0.5) * 0.05;
+                            if (depth < 0.10) col.setRGB(0.24 + jitter, 0.20 + jitter, 0.14 + jitter);
+                            else if (depth < 0.28) col.setRGB(0.36 + jitter, 0.34 + jitter, 0.30 + jitter);
+                            else if (depth < 0.62) col.setRGB(0.38 + jitter, 0.25 + jitter, 0.16 + jitter);
+                            else col.setRGB(0.27 + jitter, 0.29 + jitter, 0.32 + jitter);
+                            cArr[idx] = col.r; cArr[idx + 1] = col.g; cArr[idx + 2] = col.b;
+                        }
+                    }
+                    w.geo.attributes.position.needsUpdate = true;
+                    w.geo.attributes.color.needsUpdate = true;
+                    w.geo.computeVertexNormals();
+                    w.geo.computeBoundingBox();
+                    w.geo.computeBoundingSphere();
+                });
+            }
+
+            function buildSlopeArrows() {
+                while (arrowGroup.children.length > 0) {
+                    const child = arrowGroup.children[0];
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) child.material.dispose();
+                    arrowGroup.remove(child);
+                }
+                const hole = currentHole();
+                if (!hole || !hole._greenPolyObj) return;
+
+                const shapePts = [[-0.50, -0.10], [0.10, -0.10], [0.10, -0.28], [0.50, 0.0], [0.10, 0.28], [0.10, 0.10], [-0.50, 0.10]];
+                const triIndices = [0, 1, 5, 0, 5, 6, 2, 3, 4];
+                const gp = hole._greenPolyObj;
+                const defs = [];
+                for (let wz = gp.minZ + 1.2; wz <= gp.maxZ - 1.2; wz += 3.0) {
+                    for (let wx = gp.minX + 1.2; wx <= gp.maxX - 1.2; wx += 2.8) {
+                        if (getGreenSDF(hole, wx, wz, 0) > -0.75) continue;
+                        const eps = 0.25;
+                        const gx = (getRawHeight(wx + eps, wz) - getRawHeight(wx - eps, wz)) / (2 * eps);
+                        const gz = (getRawHeight(wx, wz + eps) - getRawHeight(wx, wz - eps)) / (2 * eps);
+                        const mag = Math.hypot(gx, gz);
+                        if (mag > 0.012) {
+                            defs.push({ x: wx, z: wz, dx: -gx / mag, dz: -gz / mag, len: Math.min(1.85, 1.15 + mag * 8.0) });
+                        }
+                    }
+                }
+
+                defs.forEach(def => {
+                    const angle = Math.atan2(def.dz, def.dx);
+                    const cosA = Math.cos(angle), sinA = Math.sin(angle);
+                    const positions = [];
+                    shapePts.forEach(([u, v]) => {
+                        const su = u * def.len, sv = v * def.len * 0.85;
+                        const wx = def.x + su * cosA - sv * sinA;
+                        const wz = def.z + su * sinA + sv * cosA;
+                        positions.push(wx, getHeight(wx, wz) + 0.08, wz);
+                    });
+                    const geo = new THREE.BufferGeometry();
+                    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                    geo.setIndex(triIndices);
+                    geo.computeVertexNormals();
+                    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+                        color: 0xd9f99d, emissive: 0x365314, emissiveIntensity: 0.35, roughness: 0.4, side: THREE.DoubleSide
+                    }));
+                    mesh.castShadow = true;
+                    arrowGroup.add(mesh);
+                });
+            }
+
+            function updatePinPosition(instant) {
+                if (!flagGroup || !targetPinPos) return;
+                const p = state.pinPos;
+                targetPinPos.set(p.x, getHeight(p.x, p.z), p.z);
+                if (instant) flagGroup.position.copy(targetPinPos);
+            }
+
+            function resetBallToStart() {
+                const bx = state.ballPos.x, bz = state.ballPos.z;
+                const by = getHeight(bx, bz);
+                if (ballMesh) ballMesh.position.set(bx, by + BALL_RADIUS, bz);
+                if (ballShadowMesh) ballShadowMesh.position.set(bx, by + 0.025, bz);
+            }
+
+            function safeLoadHole(idx) {
+                try {
+                    const hole = courseStore.holes[idx];
+                    if (!hole || !threeReady) return;
+
+                    const fCtx = flagCanvas.getContext('2d');
+                    fCtx.fillStyle = '#dc2626'; fCtx.fillRect(0, 0, 256, 160);
+                    fCtx.fillStyle = '#ffffff'; fCtx.font = '700 92px Inter, sans-serif';
+                    fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
+                    fCtx.fillText(String(hole.hole), 124, 84);
+                    flagTex.needsUpdate = true;
+
+                    recomputeHoleGridData();
+
+                    const qPos = (hole.quadrants && (hole.quadrants[String(state.dailyPin)] || hole.quadrants['1'])) || { x: 0, z: 0 };
+                    state.pinPos = clampPointToGreen(qPos.x, qPos.z);
+
+                    let bx = hole.defaultBallPos ? hole.defaultBallPos.x : -qPos.x;
+                    let bz = hole.defaultBallPos ? hole.defaultBallPos.z : -qPos.z;
+                    if (Math.hypot(bx - state.pinPos.x, bz - state.pinPos.z) < 2.2) {
+                        const oppQ = state.dailyPin <= 2 ? state.dailyPin + 2 : state.dailyPin - 2;
+                        const oppPos = (hole.quadrants && hole.quadrants[String(oppQ)]) || { x: -qPos.x, z: -qPos.z };
+                        bx = oppPos.x; bz = oppPos.z;
+                    }
+                    state.ballPos = clampPointToGreen(bx, bz);
+
+                    const m = hole.metrics || {};
+                    document.getElementById('drawer-hole-badge').textContent = String(hole.hole);
+                    document.getElementById('drawer-hole-title').textContent = `Hole ${hole.hole} Controls`;
+                    document.getElementById('depth-val').textContent = m.depthYds ? `${m.depthYds.toFixed(1)} yds` : '-- yds';
+                    document.getElementById('width-val').textContent = m.widthYds ? `${m.widthYds.toFixed(1)} yds` : '-- yds';
+                    document.getElementById('relief-val').textContent = m.greenReliefFt != null ? `${m.greenReliefFt.toFixed(1)} ft` : '-- ft';
+
+                    updateTerrainTexture();
+                    updateTerrainGeometry();
+                    buildSlopeArrows();
+                    updatePinPosition(true);
+                    solveAndRenderPutt();
+
+                    const fit = computeFitCameraPose(slabBounds);
+                    orbitCtrl.maxDistance = Math.max(95, fit.dist * 1.6);
+                    if (!hasLoadedFirstHole) {
+                        orbitCtrl.setPose(fit.pos, fit.target);
+                        camAnim = null;
+                        hasLoadedFirstHole = true;
+                    } else {
+                        camAnim = {
+                            startPos: camera.position.clone(),
+                            endPos: fit.pos,
+                            startTarget: orbitCtrl.target.clone(),
+                            endTarget: fit.target,
+                            progress: 0
+                        };
+                    }
+                } catch (err) {
+                    console.error('Error loading hole:', err);
+                }
+            }
+
+            // =========================================================================
+            // 11. BREAKING-PUTT PHYSICS SOLVER & 3D VISUALIZATION
+            // =========================================================================
+            function getGradient(x, z) {
+                const eps = 0.12;
+                const dhdx = (getHeight(x + eps, z) - getHeight(x - eps, z)) / (2 * eps);
+                const dhdz = (getHeight(x, z + eps) - getHeight(x, z - eps)) / (2 * eps);
+                return { gx: Number.isFinite(dhdx) ? dhdx : 0, gz: Number.isFinite(dhdz) ? dhdz : 0 };
+            }
+
+            function simulatePutt(startX, startZ, vx0, vz0, stimp) {
+                if (!Number.isFinite(vx0) || !Number.isFinite(vz0)) {
+                    return { path: [{ x: startX, z: startZ }], closestIdx: 0, closestDistSq: Infinity };
+                }
+                const fpu = getFeetPerUnit();
+                const g = 12.88;
+                const stimpUnits = Math.max(1.5, stimp / fpu);
+                const frictionDecel = (2.4 * 2.4) / (2.0 * stimpUnits);
+                const slopeFactor = (5.0 / 7.0) * g * 0.72;
+
+                const dt = 0.03, maxSteps = 260;
+                let x = startX, z = startZ, vx = vx0, vz = vz0;
+                const path = [{ x, z }];
+                let closestDistSq = Infinity, closestIdx = 0;
+                const pinX = state.pinPos.x, pinZ = state.pinPos.z;
+
+                for (let step = 1; step <= maxSteps; step++) {
+                    const { gx, gz } = getGradient(x, z);
+                    const speed = Math.hypot(vx, vz);
+                    let ax = -slopeFactor * gx;
+                    let az = -slopeFactor * gz;
+                    if (speed > 0.008) {
+                        ax -= (vx / speed) * frictionDecel;
+                        az -= (vz / speed) * frictionDecel;
+                    } else if (Math.hypot(ax, az) <= frictionDecel) {
+                        break;
+                    }
+                    vx += ax * dt; vz += az * dt;
+                    x += vx * dt; z += vz * dt;
+                    if (!Number.isFinite(x) || !Number.isFinite(z)) break;
+                    if (x < slabBounds.minX + 0.2 || x > slabBounds.maxX - 0.2 || z < slabBounds.minZ + 0.2 || z > slabBounds.maxZ - 0.2) break;
+                    path.push({ x, z });
+                    const dSq = (x - pinX) * (x - pinX) + (z - pinZ) * (z - pinZ);
+                    if (dSq < closestDistSq) { closestDistSq = dSq; closestIdx = path.length - 1; }
+                    // Only terminate once genuinely inside cup radius (~3 in) without forcing a snap kink
+                    if (dSq < 0.0025 && speed < 3.5) {
+                        closestDistSq = dSq; closestIdx = path.length - 1;
+                        break;
+                    }
+                }
+                return { path, closestIdx, closestDistSq };
+            }
+
+            function solveAndRenderPutt() {
+                try {
+                    const h = currentHole();
+                    if (!h) return;
+                    const bx = state.ballPos.x, bz = state.ballPos.z;
+                    const px = state.pinPos.x, pz = state.pinPos.z;
+                    const dx = px - bx, dz = pz - bz;
+                    const straightDist = Math.hypot(dx, dz);
+
+                    if (puttAnim.resetTimer) { clearTimeout(puttAnim.resetTimer); puttAnim.resetTimer = null; }
+                    puttAnim.active = false;
+                    resetBallToStart();
+
+                    while (puttDotsGroup.children.length > 0) puttDotsGroup.remove(puttDotsGroup.children[0]);
+                    while (aimLineGroup.children.length > 0) {
+                        const c = aimLineGroup.children[0];
+                        if (c.geometry) c.geometry.dispose();
+                        if (c.material) c.material.dispose();
+                        aimLineGroup.remove(c);
+                    }
+
+                    if (straightDist < 0.25) {
+                        currentPuttPath = [{ x: bx, z: bz }, { x: px, z: pz }];
+                        lastPuttAnalysis = {
+                            distFt: 0.5, playsLikeFt: 0.5, elevInches: 0, breakStr: 'Straight',
+                            maxBreakIn: 0, aimOffsetIn: 0, isDoubleBreak: false, thirds: ['Level', 'Level', 'Level'], lateSnapDir: null
+                        };
+                        updateAllReadouts(lastPuttAnalysis);
+                        return;
+                    }
+
+                    const fpu = getFeetPerUnit();
+                    const stimpUnits = Math.max(1.5, state.stimp / fpu);
+                    const frictionDecel = (2.4 * 2.4) / (2.0 * stimpUnits);
+                    const elevDiffUnits = getHeight(px, pz) - getHeight(bx, bz);
+
+                    const vTarget = 0.65;
+                    const energySpeed = Math.sqrt(Math.max(0.45, 2 * frictionDecel * straightDist + vTarget * vTarget + 5.5 * elevDiffUnits));
+                    let vx = (dx / straightDist) * energySpeed;
+                    let vz = (dz / straightDist) * energySpeed;
+
+                    let bestSim = simulatePutt(bx, bz, vx, vz, state.stimp);
+                    let bestVx = vx, bestVz = vz;
+
+                    for (let iter = 0; iter < 18; iter++) {
+                        const pt = bestSim.path[bestSim.closestIdx] || { x: bx, z: bz };
+                        const errX = px - pt.x, errZ = pz - pt.z;
+                        if (Math.hypot(errX, errZ) < 0.04) break;
+                        const dv = 0.05;
+                        const simX = simulatePutt(bx, bz, vx + dv, vz, state.stimp);
+                        const simZ = simulatePutt(bx, bz, vx, vz + dv, state.stimp);
+                        const pX = simX.path[simX.closestIdx] || pt;
+                        const pZ = simZ.path[simZ.closestIdx] || pt;
+                        const j11 = (pX.x - pt.x) / dv, j21 = (pX.z - pt.z) / dv;
+                        const j12 = (pZ.x - pt.x) / dv, j22 = (pZ.z - pt.z) / dv;
+                        const det = j11 * j22 - j12 * j21;
+                        if (Math.abs(det) > 1e-4 && Number.isFinite(det)) {
+                            const dvx = (j22 * errX - j12 * errZ) / det;
+                            const dvz = (-j21 * errX + j11 * errZ) / det;
+                            const stepScale = Math.min(0.65, 1.2 / (Math.hypot(dvx, dvz) + 0.01));
+                            vx += dvx * stepScale; vz += dvz * stepScale;
+                        } else {
+                            vx += errX * 0.25; vz += errZ * 0.25;
+                        }
+                        const vNorm = Math.hypot(vx, vz);
+                        if (!Number.isFinite(vNorm) || vNorm > 16) { vx = bestVx; vz = bestVz; break; }
+                        const nextSim = simulatePutt(bx, bz, vx, vz, state.stimp);
+                        if (nextSim.closestDistSq <= bestSim.closestDistSq + 0.04) {
+                            bestSim = nextSim; bestVx = vx; bestVz = vz;
+                        }
+                    }
+
+                    // Smoothly distribute any tiny residual error along the curve so there is no snap kink at the cup
+                    const rawPath = bestSim.path.slice(0, bestSim.closestIdx + 1);
+                    if (rawPath.length >= 2) {
+                        const lastPt = rawPath[rawPath.length - 1];
+                        const remX = px - lastPt.x;
+                        const remZ = pz - lastPt.z;
+                        const denom = rawPath.length - 1;
+                        currentPuttPath = rawPath.map((pt, idx) => {
+                            const frac = idx / denom;
+                            const w = frac * frac;
+                            return { x: pt.x + remX * w, z: pt.z + remZ * w };
+                        });
+                    } else {
+                        currentPuttPath = [{ x: bx, z: bz }, { x: px, z: pz }];
+                    }
+
+                    let accumDist = 0;
+                    const dotSpacing = 0.34;
+                    for (let i = 1; i < currentPuttPath.length; i++) {
+                        const p0 = currentPuttPath[i - 1], p1 = currentPuttPath[i];
+                        accumDist += Math.hypot(p1.x - p0.x, p1.z - p0.z);
+                        if (accumDist >= dotSpacing) {
+                            accumDist = 0;
+                            const dot = new THREE.Mesh(dotGeo, i % 2 === 0 ? dotMatA : dotMatB);
+                            dot.position.set(p1.x, getHeight(p1.x, p1.z) + 0.11, p1.z);
+                            puttDotsGroup.add(dot);
+                        }
+                    }
+
+                    const vMag = Math.hypot(bestVx, bestVz) || 1;
+                    const aimLen = Math.min(straightDist * 0.85, 7.5);
+                    const aimPts = [];
+                    for (let i = 0; i <= 18; i++) {
+                        const t = (i / 18) * aimLen;
+                        const ax = bx + (bestVx / vMag) * t, az = bz + (bestVz / vMag) * t;
+                        aimPts.push(new THREE.Vector3(ax, getHeight(ax, az) + 0.075, az));
+                    }
+                    const aimLine = new THREE.Line(
+                        new THREE.BufferGeometry().setFromPoints(aimPts),
+                        new THREE.LineDashedMaterial({ color: 0xd1d5db, dashSize: 0.28, gapSize: 0.22, transparent: true, opacity: 0.55 })
+                    );
+                    aimLine.computeLineDistances();
+                    aimLineGroup.add(aimLine);
+
+                    const distFt = straightDist * fpu;
+                    const elevInches = elevDiffUnits * fpu * 12;
+                    const playsLikeFt = Math.max(0.5, distFt + (elevInches / 1.5) * (state.stimp / 10.5));
+
+                    const ux = dx / straightDist, uz = dz / straightDist;
+                    const rightX = -uz, rightZ = ux;
+                    const vFwd = (bestVx * ux + bestVz * uz) / vMag;
+                    const vRight = (bestVx * rightX + bestVz * rightZ) / vMag;
+                    const aimOffsetIn = Math.max(-180, Math.min(180, straightDist * (vRight / Math.max(0.25, vFwd)) * fpu * 12));
+
+                    let maxLeft = 0, maxRight = 0;
+                    for (let i = 0; i < currentPuttPath.length; i++) {
+                        const rx = currentPuttPath[i].x - bx, rz = currentPuttPath[i].z - bz;
+                        const perp = rx * rightX + rz * rightZ;
+                        if (perp > maxRight) maxRight = perp;
+                        if (perp < maxLeft) maxLeft = perp;
+                    }
+                    const rightIn = maxRight * fpu * 12, leftIn = Math.abs(maxLeft) * fpu * 12;
+                    const maxBreakIn = Math.max(rightIn, leftIn);
+                    const isDoubleBreak = (rightIn > 2.2 && leftIn > 2.2);
+
+                    let breakStr = 'Straight';
+                    if (maxBreakIn >= 1.2) {
+                        if (isDoubleBreak) breakStr = `${maxBreakIn.toFixed(0)}" Double`;
+                        else if (rightIn > leftIn) breakStr = `${rightIn.toFixed(0)}" R-to-L`;
+                        else breakStr = `${leftIn.toFixed(0)}" L-to-R`;
+                    }
+
+                    const thirds = [];
+                    let lateSnapDir = null;
+                    for (let t = 0; t < 3; t++) {
+                        const f0 = t / 3, f1 = (t + 1) / 3;
+                        const x0 = bx + dx * f0, z0 = bz + dz * f0;
+                        const x1 = bx + dx * f1, z1 = bz + dz * f1;
+                        const dH = (getHeight(x1, z1) - getHeight(x0, z0)) * fpu * 12;
+                        const gradePct = (dH / Math.max((distFt / 3) * 12, 1)) * 100;
+                        if (gradePct > 1.3) thirds.push('Uphill');
+                        else if (gradePct < -1.3) thirds.push('Downhill');
+                        else thirds.push('Level');
+                        if (t === 2) {
+                            const g = getGradient((x0 + x1) * 0.5, (z0 + z1) * 0.5);
+                            const latSlope = -(g.gx * rightX + g.gz * rightZ);
+                            if (Math.abs(latSlope) > 0.08) lateSnapDir = latSlope > 0 ? 'right' : 'left';
+                        }
+                    }
+
+                    lastPuttAnalysis = { distFt, playsLikeFt, elevInches, breakStr, maxBreakIn, aimOffsetIn, isDoubleBreak, thirds, lateSnapDir };
+                    updateAllReadouts(lastPuttAnalysis);
+                } catch (err) {
+                    console.error('Putt solver error:', err);
+                }
+            }
+
+            function updateAllReadouts(a) {
+                const caddie = buildCaddieNarrative(a);
+                document.getElementById('hud-dist').textContent = `${a.distFt.toFixed(1)} ft`;
+                document.getElementById('hud-plays').textContent = `${a.playsLikeFt.toFixed(1)} ft`;
+                document.getElementById('hud-mini-dist').textContent = `${a.distFt.toFixed(1)} ft`;
+                document.getElementById('hud-mini-break').textContent = a.breakStr;
+                document.getElementById('hud-break').textContent = a.breakStr;
+
+                const elevEl = document.getElementById('hud-elev');
+                if (Math.abs(a.elevInches) < 1.0) {
+                    elevEl.textContent = 'Flat'; elevEl.className = 'font-semibold text-slate-200 tabular-nums';
+                } else if (a.elevInches > 0) {
+                    elevEl.textContent = `+${a.elevInches.toFixed(0)}" Uphill`; elevEl.className = 'font-semibold text-rose-300 tabular-nums';
+                } else {
+                    elevEl.textContent = `${a.elevInches.toFixed(0)}" Downhill`; elevEl.className = 'font-semibold text-sky-300 tabular-nums';
+                }
+
+                const h = currentHole();
+                const coursePrefix = (courseStore.meta && courseStore.meta.name) ? `${courseStore.meta.name} • ` : '';
+                document.getElementById('fs-context-line').textContent = `${coursePrefix}Hole ${h ? h.hole : 1} • LiDAR • Stimp ${state.stimp.toFixed(1)} • Pin Q${state.dailyPin}`;
+                document.getElementById('fs-dist').textContent = `${a.distFt.toFixed(1)} ft`;
+                const paceDiffPct = Math.round(((a.playsLikeFt - a.distFt) / Math.max(a.distFt, 0.5)) * 100);
+                document.getElementById('fs-plays').textContent = `${a.playsLikeFt.toFixed(1)} ft`;
+                document.getElementById('fs-plays-sub').textContent = paceDiffPct >= 3
+                    ? `+${paceDiffPct}% harder`
+                    : (paceDiffPct <= -3 ? `${paceDiffPct}% softer` : 'Normal pace');
+
+                // Update horizontal 10% pace temperature bar at top of 2D Behind-the-Ball visual
+                const tempLabel = document.getElementById('fs-pace-temp-label');
+                const tempFill = document.getElementById('fs-pace-temp-fill');
+                if (tempLabel && tempFill) {
+                    const clampedPct = Math.max(-60, Math.min(60, paceDiffPct));
+                    const halfSpanPct = (Math.abs(clampedPct) / 60) * 50;
+                    if (paceDiffPct >= 3) {
+                        tempLabel.textContent = `${paceDiffPct}% Harder`;
+                        tempLabel.className = 'text-rose-400 tabular-nums';
+                        tempFill.style.left = '50%';
+                        tempFill.style.width = `${halfSpanPct.toFixed(1)}%`;
+                        tempFill.style.background = 'linear-gradient(90deg, #f97316, #ef4444)';
+                    } else if (paceDiffPct <= -3) {
+                        tempLabel.textContent = `${Math.abs(paceDiffPct)}% Softer`;
+                        tempLabel.className = 'text-emerald-400 tabular-nums';
+                        tempFill.style.left = `${(50 - halfSpanPct).toFixed(1)}%`;
+                        tempFill.style.width = `${halfSpanPct.toFixed(1)}%`;
+                        tempFill.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+                    } else {
+                        tempLabel.textContent = 'Normal Pace';
+                        tempLabel.className = 'text-slate-300 tabular-nums';
+                        tempFill.style.left = '50%';
+                        tempFill.style.width = '0%';
+                        tempFill.style.background = 'transparent';
+                    }
+                }
+
+                const fsElev = document.getElementById('fs-elev');
+                const fsElevSub = document.getElementById('fs-elev-sub');
+                const [t1, t2, t3] = a.thirds || ['Level', 'Level', 'Level'];
+                const isUpThenDown = t1 === 'Uphill' && (t2 === 'Downhill' || t3 === 'Downhill');
+                const isDownThenUp = t1 === 'Downhill' && (t2 === 'Uphill' || t3 === 'Uphill');
+                if (Math.abs(a.elevInches) < 1.0) {
+                    fsElev.textContent = 'Flat'; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-slate-200 tabular-nums leading-tight';
+                    fsElevSub.textContent = isUpThenDown ? 'Uphill then downhill' : (isDownThenUp ? 'Downhill then uphill' : 'Level');
+                } else if (a.elevInches > 0) {
+                    fsElev.textContent = `+${a.elevInches.toFixed(0)}"`; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-rose-400 tabular-nums leading-tight';
+                    fsElevSub.textContent = isUpThenDown ? 'Uphill then downhill' : (isDownThenUp ? 'Downhill then uphill' : 'Uphill');
+                } else {
+                    fsElev.textContent = `${a.elevInches.toFixed(0)}"`; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-sky-400 tabular-nums leading-tight';
+                    fsElevSub.textContent = isUpThenDown ? 'Uphill then downhill' : (isDownThenUp ? 'Downhill then uphill' : 'Downhill');
+                }
+
+                document.getElementById('fs-break').textContent = a.breakStr;
+                const cupsVal = a.maxBreakIn / 4.25;
+                let breakSubText = 'Straight';
+                if (a.maxBreakIn >= 1.2) {
+                    if (cupsVal <= 3.0) {
+                        const roundedCups = Math.max(0.5, Math.round(cupsVal * 2) / 2);
+                        const cupsLabel = Number.isInteger(roundedCups) ? String(roundedCups) : roundedCups.toFixed(1);
+                        breakSubText = `${cupsLabel} ${roundedCups === 1 ? 'cup' : 'cups'}`;
+                    } else {
+                        breakSubText = `${(a.maxBreakIn / 12).toFixed(1)} ft`;
+                    }
+                }
+                document.getElementById('fs-break-sub').textContent = breakSubText;
+                document.getElementById('fs-2d-aim-badge').textContent = caddie.target.badgeLabel;
+                document.getElementById('fs-caddie-aim-short').textContent = caddie.target.shortLabel;
+                document.getElementById('fs-caddie-text').textContent = caddie.fullText;
+
+                if (state.hudMode === 'full') draw2DPuttCanvas();
+            }
+
+            function moveCameraBehindBall() {
+                const bx = state.ballPos.x, bz = state.ballPos.z;
+                const px = state.pinPos.x, pz = state.pinPos.z;
+                let dx = px - bx, dz = pz - bz;
+                const len = Math.hypot(dx, dz) || 1;
+                dx /= len; dz /= len;
+                const by = getHeight(bx, bz), py = getHeight(px, pz);
+                camAnim = {
+                    startPos: camera.position.clone(),
+                    endPos: new THREE.Vector3(bx - dx * 6.2, by + 2.4, bz - dz * 6.2),
+                    startTarget: orbitCtrl.target.clone(),
+                    endTarget: new THREE.Vector3((bx + px) * 0.5, (by + py) * 0.5 + 0.15, (bz + pz) * 0.5),
+                    progress: 0
+                };
+            }
+
+            function startAnimationLoop() {
+                const clock = new THREE.Clock();
+                function animate() {
+                    requestAnimationFrame(animate);
+                    const dt = Math.min(clock.getDelta(), 0.05);
+                    const t = clock.getElapsedTime();
+
+                    if (flagGeo) {
+                        const fPos = flagGeo.attributes.position;
+                        for (let i = 0; i < fPos.count; i++) {
+                            const fx = fPos.getX(i);
+                            fPos.setZ(i, Math.sin(t * 4.5 - fx * 3.8) * 0.08 * fx);
+                        }
+                        fPos.needsUpdate = true;
+                        flagGeo.computeVertexNormals();
+                    }
+
+                    if (flagGroup && targetPinPos) flagGroup.position.lerp(targetPinPos, 0.14);
+
+                    if (puttAnim.active && currentPuttPath.length > 1) {
+                        const totalSteps = currentPuttPath.length - 1;
+                        puttAnim.progress += dt * 36;
+                        if (puttAnim.progress >= totalSteps) {
+                            const last = currentPuttPath[totalSteps];
+                            const ly = getHeight(last.x, last.z);
+                            ballMesh.position.set(last.x, ly + BALL_RADIUS * 0.35, last.z);
+                            if (ballShadowMesh) ballShadowMesh.position.set(last.x, ly + 0.025, last.z);
+                            puttAnim.active = false;
+                            puttAnim.resetTimer = setTimeout(() => { puttAnim.resetTimer = null; resetBallToStart(); }, 650);
+                        } else {
+                            const idx = Math.floor(puttAnim.progress);
+                            const frac = puttAnim.progress - idx;
+                            const p0 = currentPuttPath[idx], p1 = currentPuttPath[idx + 1];
+                            const bx = p0.x + (p1.x - p0.x) * frac, bz = p0.z + (p1.z - p0.z) * frac;
+                            const by = getHeight(bx, bz);
+                            ballMesh.position.set(bx, by + BALL_RADIUS, bz);
+                            if (ballShadowMesh) ballShadowMesh.position.set(bx, by + 0.025, bz);
+                        }
+                    }
+
+                    if (camAnim) {
+                        camAnim.progress += 0.045;
+                        const ease = 1 - Math.pow(1 - Math.min(camAnim.progress, 1), 3);
+                        const nextPos = new THREE.Vector3().lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+                        const nextTgt = new THREE.Vector3().lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+                        orbitCtrl.setPose(nextPos, nextTgt);
+                        if (camAnim.progress >= 1) camAnim = null;
+                    } else if (orbitCtrl) {
+                        orbitCtrl.update();
+                    }
+
+                    renderer.render(scene, camera);
+                }
+                animate();
+            }
+
+            // =========================================================================
+            // 12. DOM BINDINGS & STARTUP
+            // =========================================================================
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('.ui-panel').forEach(panel => {
+                    ['mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(evtName => {
+                        panel.addEventListener(evtName, (e) => e.stopPropagation(), { passive: true });
+                    });
+                });
+
+                const elSplash = document.getElementById('splash-screen');
+                const elCourseSelect = document.getElementById('splash-course-select');
+                const elBundleInput = document.getElementById('bundle-file-input');
+                const elToast = document.getElementById('placement-toast');
+                const elToastText = document.getElementById('placement-toast-text');
+                const elHud = document.getElementById('putt-hud');
+                const elHudHandle = document.getElementById('hud-drag-handle');
+
+                document.getElementById('btn-enter-app').addEventListener('click', () => {
+                    if (!courseStore.loaded) { showStatusToast('Load a course_bundle.json file first', true); return; }
+                    elSplash.classList.add('hidden-splash');
+                    pushNavState({ view: '3d' });
+                });
+                document.getElementById('btn-show-splash').addEventListener('click', () => {
+                    elSplash.classList.remove('hidden-splash');
+                    pushNavState({ view: 'splash' });
+                });
+
+                // Render scannable QR code on the splash screen pointing to the launch URL
+                (function renderSplashQR() {
+                    const qrBox = document.getElementById('splash-qr-box');
+                    const targetUrl = 'https://wjhladik.github.io/cw.html';
+                    if (!qrBox) return;
+                    try {
+                        if (typeof window.qrcode === 'function') {
+                            const qr = window.qrcode(0, 'M');
+                            qr.addData(targetUrl);
+                            qr.make();
+                            qrBox.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
+                            const svg = qrBox.querySelector('svg');
+                            if (svg) { svg.style.width = '100%'; svg.style.height = '100%'; }
+                            return;
+                        }
+                    } catch (_) {}
+                    const fallbackImg = document.createElement('img');
+                    fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(targetUrl)}`;
+                    fallbackImg.alt = 'QR Code for Caddie Wampus';
+                    fallbackImg.className = 'w-full h-full object-contain';
+                    qrBox.innerHTML = '';
+                    qrBox.appendChild(fallbackImg);
+                })();
+
+                document.getElementById('btn-top-share').addEventListener('click', () => shareApp(false));
+                document.getElementById('btn-fs-share').addEventListener('click', () => shareApp(true));
+
+                document.getElementById('btn-open-scorecard').addEventListener('click', openScorecardModal);
+                document.getElementById('btn-drawer-scorecard').addEventListener('click', openScorecardModal);
+                document.getElementById('btn-close-scorecard').addEventListener('click', closeScorecardModal);
+                document.getElementById('btn-close-scorecard-fab').addEventListener('click', closeScorecardModal);
+                window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && scorecardOpen) closeScorecardModal(); });
+                document.getElementById('btn-sc-front').addEventListener('click', () => showScorecardSide('front'));
+                document.getElementById('btn-sc-back').addEventListener('click', () => showScorecardSide('back'));
+                document.getElementById('btn-sc-zoom-in').addEventListener('click', () => setScorecardZoom(scViewer.scale * 1.35));
+                document.getElementById('btn-sc-zoom-out').addEventListener('click', () => setScorecardZoom(scViewer.scale / 1.35));
+                document.getElementById('btn-sc-zoom-reset').addEventListener('click', resetScorecardZoom);
+
+                document.getElementById('btn-splash-load-bundle').addEventListener('click', () => elBundleInput.click());
+                elCourseSelect.addEventListener('change', (e) => { if (e.target.value) activateCourse(e.target.value, null); });
+
+                elBundleInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        try {
+                            const parsed = JSON.parse(String(reader.result));
+                            const norm = normalizeBundle(parsed);
+                            courseStore.courses = norm.courses; courseStore.courseIds = norm.courseIds;
+                            activateCourse(pickInitialCourseId(norm.courseIds), parsed);
+                            showStatusToast(`Loaded ${norm.courseIds.length} course(s)`, false);
+                        } catch (err) {
+                            showStatusToast(`Bundle Error: ${err.message}`, true);
+                        }
+                    };
+                    reader.readAsText(file);
+                    e.target.value = '';
+                });
+
+                document.getElementById('btn-toggle-controls').addEventListener('click', () => {
+                    state.drawerOpen = !state.drawerOpen;
+                    document.getElementById('controls-drawer').classList.toggle('hidden', !state.drawerOpen);
+                    document.getElementById('controls-caret').innerHTML = state.drawerOpen ? '&#9652;' : '&#9662;';
+                });
+                document.getElementById('btn-close-drawer').addEventListener('click', () => {
+                    state.drawerOpen = false;
+                    document.getElementById('controls-drawer').classList.add('hidden');
+                    document.getElementById('controls-caret').innerHTML = '&#9662;';
+                });
+
+                document.getElementById('hole-select').addEventListener('change', (e) => {
+                    state.holeIdx = parseInt(e.target.value, 10) || 0;
+                    safeLoadHole(state.holeIdx);
+                });
+                document.getElementById('btn-prev-hole').addEventListener('click', () => {
+                    if (!courseStore.holes.length) return;
+                    state.holeIdx = (state.holeIdx - 1 + courseStore.holes.length) % courseStore.holes.length;
+                    document.getElementById('hole-select').value = String(state.holeIdx);
+                    safeLoadHole(state.holeIdx);
+                });
+                document.getElementById('btn-next-hole').addEventListener('click', () => {
+                    if (!courseStore.holes.length) return;
+                    state.holeIdx = (state.holeIdx + 1) % courseStore.holes.length;
+                    document.getElementById('hole-select').value = String(state.holeIdx);
+                    safeLoadHole(state.holeIdx);
+                });
+
+                document.querySelectorAll('.pin-rot-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const q = parseInt(btn.dataset.pin, 10) || 1;
+                        state.dailyPin = q;
+                        document.querySelectorAll('.pin-rot-btn').forEach(b => b.classList.remove('btn-active'));
+                        btn.classList.add('btn-active');
+                        const h = currentHole();
+                        const qPos = h && h.quadrants && h.quadrants[String(q)];
+                        if (qPos) {
+                            state.pinPos = clampPointToGreen(qPos.x, qPos.z);
+                            updatePinPosition(false);
+                            solveAndRenderPutt();
+                        }
+                    });
+                });
+                document.getElementById('btn-reset-pin').addEventListener('click', () => {
+                    const h = currentHole();
+                    if (!h) return;
+                    const spot = pickUsgaLegalPinInQuadrant(h, state.dailyPin);
+                    if (spot) {
+                        state.pinPos = { x: spot.x, z: spot.z };
+                        updatePinPosition(false);
+                        solveAndRenderPutt();
+                        if (spot.edgeFt > 0) {
+                            showStatusToast(`Q${state.dailyPin} USGA Pin • ${Math.round(spot.edgeFt)} ft from edge • ${spot.maxGradePct.toFixed(1)}% slope`, false);
+                        }
+                    }
+                });
+
+                const stepStimp = (d) => {
+                    state.stimp = Math.max(8, Math.min(13, Math.round((state.stimp + d) * 2) / 2));
+                    document.getElementById('top-stimp-val').textContent = state.stimp.toFixed(1);
+                    if (threeReady) solveAndRenderPutt();
+                };
+                document.getElementById('btn-stimp-down').addEventListener('click', () => stepStimp(-0.5));
+                document.getElementById('btn-stimp-up').addEventListener('click', () => stepStimp(0.5));
+
+                document.querySelectorAll('.slope-scale-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const scale = parseFloat(btn.dataset.scale) || 1;
+                        state.slopeScale = scale;
+                        document.querySelectorAll('.slope-scale-btn').forEach(b => b.classList.remove('btn-active'));
+                        btn.classList.add('btn-active');
+                        document.getElementById('scale-val').textContent = scale === 1 ? '1x (True)' : `${scale}x`;
+                        if (threeReady && currentHole()) {
+                            updateTerrainGeometry();
+                            buildSlopeArrows();
+                            updatePinPosition(true);
+                            solveAndRenderPutt();
+                        }
+                    });
+                });
+
+                document.getElementById('toggle-heatmap').addEventListener('change', (e) => {
+                    state.showHeatmap = e.target.checked;
+                    if (threeReady && currentHole()) updateTerrainTexture();
+                });
+
+                // Bottom Action Bar Mode Buttons (Orbit, Place Pin, Place Ball)
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('btn-active'));
+                        btn.classList.add('btn-active');
+                        state.mode = btn.dataset.mode;
+                        if (state.mode === 'pin') {
+                            elToastText.textContent = 'Click or tap on the green to place the Pin';
+                            elToast.classList.remove('hidden');
+                            if (renderer) renderer.domElement.style.cursor = 'crosshair';
+                        } else if (state.mode === 'ball') {
+                            elToastText.textContent = 'Click or tap on the green to place your Ball';
+                            elToast.classList.remove('hidden');
+                            if (renderer) renderer.domElement.style.cursor = 'crosshair';
+                        } else {
+                            elToast.classList.add('hidden');
+                            if (hoverRing) hoverRing.visible = false;
+                            if (renderer) renderer.domElement.style.cursor = 'grab';
+                        }
+                    });
+                });
+
+                document.getElementById('btn-animate-putt').addEventListener('click', () => {
+                    if (threeReady && currentPuttPath.length > 1) {
+                        if (puttAnim.resetTimer) { clearTimeout(puttAnim.resetTimer); puttAnim.resetTimer = null; }
+                        puttAnim.active = true; puttAnim.progress = 0;
+                    }
+                });
+
+                document.getElementById('btn-behind-ball').addEventListener('click', () => {
+                    if (threeReady && currentHole()) moveCameraBehindBall();
+                });
+
+                // Tri-modal Putt HUD
+                document.getElementById('btn-hud-collapse').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setHudMode(state.hudMode === 'mini' ? 'card' : 'mini');
+                });
+                document.getElementById('btn-hud-fullscreen').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setHudMode('full');
+                });
+                document.getElementById('btn-fs-mini').addEventListener('click', () => {
+                    if (history.state && history.state.view === 'full-putt') { try { history.back(); return; } catch (_) {} }
+                    setHudMode('mini');
+                });
+                document.getElementById('btn-fs-card').addEventListener('click', () => setHudMode('card'));
+                document.getElementById('btn-fs-back').addEventListener('click', () => {
+                    if (history.state && history.state.view === 'full-putt') { try { history.back(); return; } catch (_) {} }
+                    setHudMode('mini');
+                });
+
+                // Draggable Putt HUD
+                let isDraggingHud = false;
+                const hudOffset = { x: 0, y: 0 };
+                elHudHandle.addEventListener('pointerdown', (e) => {
+                    if (e.target.closest('button')) return;
+                    e.stopPropagation();
+                    isDraggingHud = true;
+                    const rect = elHud.getBoundingClientRect();
+                    elHud.style.left = `${rect.left}px`; elHud.style.top = `${rect.top}px`;
+                    elHud.style.right = 'auto'; elHud.style.bottom = 'auto';
+                    hudOffset.x = e.clientX - rect.left; hudOffset.y = e.clientY - rect.top;
+                    try { elHudHandle.setPointerCapture(e.pointerId); } catch (_) {}
+                });
+                elHudHandle.addEventListener('pointermove', (e) => {
+                    if (!isDraggingHud) return;
+                    e.stopPropagation();
+                    const maxX = Math.max(8, window.innerWidth - elHud.offsetWidth - 8);
+                    const maxY = Math.max(56, window.innerHeight - elHud.offsetHeight - 8);
+                    elHud.style.left = `${Math.max(8, Math.min(maxX, e.clientX - hudOffset.x))}px`;
+                    elHud.style.top = `${Math.max(56, Math.min(maxY, e.clientY - hudOffset.y))}px`;
+                });
+                const endHudDrag = (e) => {
+                    if (!isDraggingHud) return;
+                    isDraggingHud = false;
+                    try { elHudHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+                };
+                elHudHandle.addEventListener('pointerup', endHudDrag);
+                elHudHandle.addEventListener('pointercancel', endHudDrag);
+
+                initAppHistory();
+                try { initThreeScene(); startAnimationLoop(); } catch (err) {
+                    console.error('WebGL init failed:', err);
+                    document.getElementById('webgl-fallback').classList.remove('hidden');
+                }
+
+                // Auto-load ./course_bundle.json or localStorage cache
+                const tryCache = () => {
+                    try {
+                        const cached = localStorage.getItem(BUNDLE_CACHE_KEY);
+                        if (cached) {
+                            const norm = normalizeBundle(JSON.parse(cached));
+                            courseStore.courses = norm.courses; courseStore.courseIds = norm.courseIds;
+                            activateCourse(pickInitialCourseId(norm.courseIds), null);
+                        }
+                    } catch (_) {}
+                };
+                if (typeof fetch === 'function') {
+                    fetch('./course_bundle.json', { cache: 'no-store' })
+                        .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+                        .then(data => {
+                            const norm = normalizeBundle(data);
+                            courseStore.courses = norm.courses; courseStore.courseIds = norm.courseIds;
+                            activateCourse(pickInitialCourseId(norm.courseIds), null);
+                            showStatusToast(`Auto-Loaded ${courseStore.meta.name || 'Course'}`, false);
+                        })
+                        .catch(tryCache);
+                } else {
+                    tryCache();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
