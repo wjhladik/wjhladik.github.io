@@ -13,6 +13,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Three.js r128 UMD -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- QR Code Generator for Splash Screen -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 
     <style>
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -63,9 +65,13 @@
         #putt-hud { bottom: 96px; right: 16px; width: 244px; max-width: calc(100vw - 24px); }
         .action-bar { bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 16px); }
 
-        #placement-toast, #webgl-fallback, #status-toast {
-            position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+        #webgl-fallback, #status-toast {
+            position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
             z-index: 3600; pointer-events: none;
+        }
+        #placement-toast {
+            position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+            z-index: 1010; pointer-events: none;
         }
 
         /* 4. Full-Screen Modals */
@@ -124,7 +130,7 @@
                         Loading Course Bundle&hellip;
                     </h1>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-300 shrink-0">v6.0</span>
+                <span id="splash-version-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-300 shrink-0 whitespace-nowrap">v6.0 &bull; Jan 1, 2027</span>
             </div>
 
             <div class="px-6 py-6 sm:px-8 space-y-4 text-center">
@@ -140,7 +146,10 @@
                 <div class="flex flex-wrap items-center justify-center gap-2">
                     <span id="splash-par-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs font-semibold text-[#f3e5cc]">Par --</span>
                     <span id="splash-yards-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs font-semibold text-[#f3e5cc]">-- Yards</span>
-                    <span id="splash-holes-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-400/40 text-xs font-semibold text-emerald-300">0 Greens</span>
+                    <button id="btn-open-scorecard" type="button"
+                        class="hidden px-3.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold text-xs transition cursor-pointer">
+                        Scorecard
+                    </button>
                 </div>
 
                 <!-- Course Details Card -->
@@ -156,14 +165,20 @@
                         class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-950/60 border border-emerald-400/30 transition cursor-pointer">
                         Enter 3D Green Visualizer &rarr;
                     </button>
-                    <button id="btn-open-scorecard" type="button"
-                        class="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold text-sm transition cursor-pointer">
-                        Scorecard
-                    </button>
                     <button id="btn-splash-load-bundle" type="button"
                         class="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-semibold text-sm transition cursor-pointer">
                         Load Bundle&hellip;
                     </button>
+                </div>
+
+                <!-- Quick-Launch QR Code Card -->
+                <div class="rounded-xl bg-black/25 border border-white/10 px-4 py-3 flex items-center justify-center gap-4 text-left">
+                    <div id="splash-qr-box" class="w-[84px] h-[84px] rounded-lg bg-white p-1.5 shrink-0 flex items-center justify-center shadow-md"></div>
+                    <div class="min-w-0 space-y-0.5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Launch on Mobile</p>
+                        <p class="text-xs text-slate-300 leading-snug">Scan to open Caddie Wampus on your phone:</p>
+                        <a href="https://wjhladik.github.io/cw.html" target="_blank" rel="noopener noreferrer" class="block text-xs font-semibold text-[#e5cfa8] underline truncate">https://wjhladik.github.io/cw.html</a>
+                    </div>
                 </div>
 
                 <p class="text-[11px] text-slate-400 pt-1">
@@ -192,8 +207,12 @@
 
     <!-- 2. TOP HEADER BAR -->
     <header id="top-bar" class="top-bar ui-panel flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button id="btn-show-splash" type="button" class="w-8 h-8 rounded-xl bg-white/10 border border-[#c8b08a]/35 hover:bg-white/20 text-[#f3e5cc] text-sm font-bold flex items-center justify-center transition cursor-pointer shrink-0" title="Course Info &amp; Switcher" aria-label="Course Info">&#9432;</button>
+            <div class="hidden md:flex flex-col leading-tight max-w-[200px] pr-1">
+                <span id="top-course-name" class="text-xs font-bold text-[#f3e5cc] truncate">No Course Loaded</span>
+                <span id="top-version-badge" class="text-[10px] font-semibold text-emerald-300/80">v6.0 &bull; Jan 1, 2027</span>
+            </div>
             <button id="btn-toggle-controls" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 text-emerald-200 transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                 <span>Controls</span>
                 <span id="controls-caret" class="text-[11px] leading-none">&#9662;</span>
@@ -216,7 +235,7 @@
                 <button type="button" data-pin="3" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">3</button>
                 <button type="button" data-pin="4" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">4</button>
             </div>
-            <button id="btn-reset-pin" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer">Reset Pin</button>
+            <button id="btn-reset-pin" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer" title="Pick a new USGA-legal random pin location in the active quadrant">Reset Pin</button>
         </div>
 
         <div class="flex items-center gap-1.5">
@@ -224,6 +243,7 @@
             <button id="btn-stimp-down" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">&minus;</button>
             <span id="top-stimp-val" class="text-xs font-semibold text-emerald-300 tabular-nums w-9 text-center">10.5</span>
             <button id="btn-stimp-up" type="button" class="w-7 h-7 rounded-lg bg-white/5 border border-white/15 hover:bg-white/15 text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">+</button>
+            <button id="btn-top-share" type="button" class="px-2.5 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-slate-100 text-[11px] font-semibold flex items-center justify-center transition cursor-pointer whitespace-nowrap" title="Share App">Share</button>
         </div>
     </header>
 
@@ -250,15 +270,14 @@
             </div>
             <div class="p-3.5 space-y-3.5">
                 <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Global Slope Scale</span>
-                        <span id="scale-val" class="text-xs font-semibold text-emerald-300 tabular-nums">1.00x</span>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Slope Exaggeration</span>
+                        <span id="scale-val" class="text-xs font-semibold text-emerald-300 tabular-nums">1x (True)</span>
                     </div>
-                    <input id="slider-scale" type="range" min="0.25" max="2.50" step="0.05" value="1.00">
-                    <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-                        <span>0.25x</span>
-                        <span>1.00x (True LiDAR)</span>
-                        <span>2.50x</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-scale="1" class="slope-scale-btn btn-active py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">1x</button>
+                        <button type="button" data-scale="2" class="slope-scale-btn py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">2x</button>
+                        <button type="button" data-scale="3" class="slope-scale-btn py-1.5 rounded-xl text-xs font-semibold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">3x</button>
                     </div>
                 </div>
                 <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs">
@@ -276,8 +295,7 @@
                         </div>
                     </label>
                 </div>
-                <button id="btn-drawer-scorecard" type="button" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition cursor-pointer">Open Scorecard</button>
-                <button id="btn-drawer-load-bundle" type="button" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 transition cursor-pointer">Load course_bundle.json&hellip;</button>
+                <button id="btn-drawer-scorecard" type="button" class="hidden w-full px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition cursor-pointer">Open Scorecard</button>
             </div>
         </div>
     </aside>
@@ -312,11 +330,13 @@
     <!-- 5. MODE 3: FULL-SCREEN CADDIE PUTT READOUT -->
     <div id="fullscreen-putt-modal" class="ui-panel">
         <div class="px-3.5 py-3 bg-[#09120e] border-b border-white/10 shrink-0 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 min-w-0">
                 <span class="w-3 h-3 rounded-full bg-[#ff6600] shadow-[0_0_8px_#ff6600] shrink-0"></span>
-                <span id="fs-context-line" class="text-sm sm:text-base font-bold text-white">Hole 1 &bull; Stimp 10.5 &bull; Pin Q1</span>
+                <span id="fs-context-line" class="text-sm sm:text-base font-bold text-white truncate">Hole 1 &bull; Stimp 10.5 &bull; Pin Q1</span>
+                <span id="fs-version-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-semibold text-emerald-300 shrink-0">v6.0 &bull; Jan 1, 2027</span>
             </div>
             <div class="flex items-center gap-2">
+                <button id="btn-fs-share" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 cursor-pointer">Share</button>
                 <button id="btn-fs-mini" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 cursor-pointer">&minus; Mini</button>
                 <button id="btn-fs-card" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-xs font-semibold text-slate-100 cursor-pointer">&#9713; Card</button>
                 <button id="btn-fs-back" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white cursor-pointer">&#10005; Back to 3D</button>
@@ -325,8 +345,34 @@
         <div class="flex-1 flex flex-row gap-2.5 sm:gap-4 p-2.5 sm:p-4 min-h-0 overflow-hidden">
             <div class="w-[36%] sm:w-[34%] max-w-[340px] flex flex-col rounded-2xl border border-emerald-400/20 bg-[#0b2316] overflow-hidden min-h-0">
                 <div class="px-2.5 py-2 bg-black/25 border-b border-white/10 flex items-center justify-between gap-1.5 shrink-0">
-                    <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-200 truncate">Behind-The-Ball</span>
+                    <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-200 truncate">Putt Line</span>
                     <span id="fs-2d-aim-badge" class="text-[10px] sm:text-xs font-bold text-amber-300 truncate shrink-0">Center</span>
+                </div>
+                <!-- Horizontal 10% Pace Temperature Bar (Green = Softer, Red = Harder) -->
+                <div class="px-2.5 py-1.5 bg-[#081b11] border-b border-white/10 shrink-0 space-y-1">
+                    <div class="flex items-center justify-between text-[10px] font-bold">
+                        <span class="text-emerald-400/80">Softer</span>
+                        <span id="fs-pace-temp-label" class="text-emerald-300 tabular-nums">Normal Pace</span>
+                        <span class="text-rose-400/80">Harder</span>
+                    </div>
+                    <div class="relative h-2.5 rounded-full bg-black/50 border border-white/10 overflow-hidden">
+                        <!-- 10% tick marks from -50% to +50% -->
+                        <div class="absolute inset-0 pointer-events-none flex justify-between px-[8.33%]">
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/45"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                            <span class="w-px h-full bg-white/15"></span>
+                        </div>
+                        <div id="fs-pace-temp-fill" class="absolute top-0 bottom-0 transition-all duration-200 rounded-full" style="left: 50%; width: 0%;"></div>
+                        <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-white/75 pointer-events-none"></div>
+                    </div>
                 </div>
                 <div id="putt-2d-wrapper" class="flex-1 relative min-h-0 overflow-hidden bg-[#113320]">
                     <canvas id="putt-2d-canvas" class="absolute inset-0 w-full h-full block"></canvas>
@@ -335,7 +381,6 @@
                     <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#ff6600] inline-block"></span>Ball</span>
                     <span class="inline-flex items-center gap-1"><span class="w-3 border-t-2 border-dashed border-amber-400 inline-block"></span>Aim</span>
                     <span class="inline-flex items-center gap-1"><span class="w-3 border-t-2 border-dotted border-white inline-block"></span>Break</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full border-2 border-emerald-400 inline-block"></span>Pace</span>
                 </div>
             </div>
             <div class="flex-1 flex flex-col gap-2.5 sm:gap-3.5 min-w-0 min-h-0 overflow-y-auto pr-0.5">
@@ -669,6 +714,9 @@
             // =========================================================================
             // 3. APPLICATION STATE & RUNTIME REFERENCES
             // =========================================================================
+            const APP_VERSION = 'v6.0';
+            const APP_BUILD_DATE = 'Jan 1, 2027';
+            const APP_VERSION_LABEL = `${APP_VERSION} • ${APP_BUILD_DATE}`;
             const BUNDLE_CACHE_KEY = 'course_caddie_v5_bundle';
             const LAST_COURSE_KEY = 'course_caddie_v6_last_course';
             const SEG_X = 128;
@@ -780,6 +828,88 @@
                 return { x: cx, z: cz };
             }
 
+            // 2D segment intersection test used to keep random pins inside the chosen quadrant
+            function segmentsIntersect(ax, az, bx, bz, cx, cz, dx, dz) {
+                const ccw = (px, pz, qx, qz, rx, rz) => (rz - pz) * (qx - px) > (qz - pz) * (rx - px);
+                return (ccw(ax, az, cx, cz, dx, dz) !== ccw(bx, bz, cx, cz, dx, dz))
+                    && (ccw(ax, az, bx, bz, cx, cz) !== ccw(ax, az, bx, bz, dx, dz));
+            }
+
+            // Pick a new random USGA-legal pin spot inside the active quadrant:
+            //   - Stays strictly inside the chosen quadrant (does not cross any divider line)
+            //   - At least 12 ft (4 paces) from the edge of the green (relaxes gracefully on narrow greens)
+            //   - <= 3.0% physical slope across a 2.5 ft radius around the cup (relaxes if quadrant is steeper)
+            function pickUsgaLegalPinInQuadrant(hole, qNum) {
+                if (!hole || !hole._greenPolyObj) return null;
+                const qPos = hole.quadrants && hole.quadrants[String(qNum)];
+                if (!qPos) return null;
+
+                const gp = hole._greenPolyObj;
+                const fpu = getFeetPerUnit();
+                const dividers = Array.isArray(hole.dividerLines) ? hole.dividerLines : [];
+                const eps = 0.15;
+                const cupRad = 2.5 / fpu; // 2.5-foot radius flatness check around the hole
+
+                const rawGradeAt = (wx, wz) => {
+                    const gx = (getRawHeight(wx + eps, wz) - getRawHeight(wx - eps, wz)) / (2 * eps);
+                    const gz = (getRawHeight(wx, wz + eps) - getRawHeight(wx, wz - eps)) / (2 * eps);
+                    return Math.hypot(gx, gz) * 100.0; // physical grade in %
+                };
+
+                const candidates = [];
+                const steps = 28;
+                for (let iz = 0; iz <= steps; iz++) {
+                    const wz = gp.minZ + (iz / steps) * (gp.maxZ - gp.minZ);
+                    for (let ix = 0; ix <= steps; ix++) {
+                        const wx = gp.minX + (ix / steps) * (gp.maxX - gp.minX);
+                        const dg = getGreenSDF(hole, wx, wz, 0);
+                        if (dg >= -0.3) continue; // must be inside putting surface
+
+                        // Ensure point is in the chosen quadrant (segment from qPos does not cross a divider)
+                        let crosses = false;
+                        for (let d = 0; d < dividers.length; d++) {
+                            const [x1, z1, x2, z2] = dividers[d];
+                            if (segmentsIntersect(qPos.x, qPos.z, wx, wz, x1, z1, x2, z2)) {
+                                crosses = true;
+                                break;
+                            }
+                        }
+                        if (crosses) continue;
+
+                        const edgeFt = -dg * fpu;
+                        const maxGradePct = Math.max(
+                            rawGradeAt(wx, wz),
+                            rawGradeAt(wx + cupRad, wz),
+                            rawGradeAt(wx - cupRad, wz),
+                            rawGradeAt(wx, wz + cupRad),
+                            rawGradeAt(wx, wz - cupRad)
+                        );
+                        const distFromCurFt = Math.hypot(wx - state.pinPos.x, wz - state.pinPos.z) * fpu;
+                        candidates.push({ x: wx, z: wz, edgeFt, maxGradePct, distFromCurFt });
+                    }
+                }
+
+                // Tiered USGA criteria: strict 4+ paces & <=3% slope first, relaxing only if needed
+                const tiers = [
+                    { minEdgeFt: 12.0, maxGrade: 3.0 },
+                    { minEdgeFt: 10.0, maxGrade: 4.0 },
+                    { minEdgeFt: 7.5,  maxGrade: 5.5 },
+                    { minEdgeFt: 4.0,  maxGrade: 99.0 }
+                ];
+
+                for (let t = 0; t < tiers.length; t++) {
+                    const pool = candidates.filter(c => c.edgeFt >= tiers[t].minEdgeFt && c.maxGradePct <= tiers[t].maxGrade);
+                    if (pool.length > 0) {
+                        const fresh = pool.filter(c => c.distFromCurFt >= 4.0);
+                        const pickFrom = fresh.length > 0 ? fresh : pool;
+                        return pickFrom[Math.floor(Math.random() * pickFrom.length)];
+                    }
+                }
+
+                const fallback = clampPointToGreen(qPos.x, qPos.z);
+                return { x: fallback.x, z: fallback.z, edgeFt: 0, maxGradePct: 0 };
+            }
+
             function showStatusToast(msg, isError) {
                 const el = document.getElementById('status-toast');
                 const txt = document.getElementById('status-toast-text');
@@ -791,6 +921,49 @@
                 el.classList.remove('hidden');
                 if (statusToastTimer) clearTimeout(statusToastTimer);
                 statusToastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+            }
+
+            // Share helper using native Web Share API with iFrame-safe clipboard fallback
+            function shareApp(includePuttRead) {
+                const courseName = (courseStore.meta && courseStore.meta.name) || 'Caddie Wampus';
+                const h = currentHole();
+                const url = window.location.href;
+                let title = `Caddie Wampus (${APP_VERSION}) — ${courseName}`;
+                let text = `Check out ${courseName} on Caddie Wampus 3D Green Visualizer (${APP_VERSION_LABEL}).`;
+
+                if (includePuttRead && lastPuttAnalysis && h) {
+                    const caddie = buildCaddieNarrative(lastPuttAnalysis);
+                    title = `${courseName} — Hole ${h.hole} Putt Read`;
+                    text = `${courseName} • Hole ${h.hole} (Stimp ${state.stimp.toFixed(1)}, Pin Q${state.dailyPin}): `
+                        + `${lastPuttAnalysis.distFt.toFixed(1)} ft (plays ${lastPuttAnalysis.playsLikeFt.toFixed(1)} ft), `
+                        + `${lastPuttAnalysis.breakStr}. ${caddie.fullText}`;
+                }
+
+                if (navigator.share) {
+                    navigator.share({ title, text, url }).catch((err) => {
+                        if (err && err.name === 'AbortError') return;
+                        fallbackCopyShare(`${text}\n${url}`, includePuttRead ? 'Putt read copied to clipboard' : 'App link copied to clipboard');
+                    });
+                    return;
+                }
+                fallbackCopyShare(`${text}\n${url}`, includePuttRead ? 'Putt read copied to clipboard' : 'App link copied to clipboard');
+            }
+
+            function fallbackCopyShare(payload, successMsg) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = payload;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    showStatusToast(ok ? successMsg : 'Unable to copy in this browser', !ok);
+                } catch (_) {
+                    showStatusToast('Unable to copy in this browser', true);
+                }
             }
 
             // =========================================================================
@@ -869,11 +1042,20 @@
                     selCourse.value = courseStore.activeCourseId;
                 }
                 document.getElementById('splash-course-name').textContent = m.name || 'No Course Loaded';
+                const topCourseEl = document.getElementById('top-course-name');
+                if (topCourseEl) topCourseEl.textContent = m.name || 'No Course Loaded';
                 document.getElementById('splash-par-pill').textContent = `Par ${m.par || '--'}`;
                 document.getElementById('splash-yards-pill').textContent = m.yards ? `${Number(m.yards).toLocaleString()} Yards` : '-- Yards';
-                document.getElementById('splash-holes-pill').textContent = `${courseStore.holes.length} Greens`;
                 document.getElementById('splash-tagline').textContent = m.tagline || '';
                 document.getElementById('splash-address').textContent = m.address || '';
+
+                const hasValidUrl = (u) => typeof u === 'string' && /^https?:\/\/\S+/i.test(u.trim());
+                const hasScorecardUrl = hasValidUrl(m.scorecardFrontUrl) || hasValidUrl(m.scorecardBackUrl)
+                    || hasValidUrl(m.scorecardFront) || hasValidUrl(m.scorecardBack);
+                const btnSplashScorecard = document.getElementById('btn-open-scorecard');
+                if (btnSplashScorecard) btnSplashScorecard.classList.toggle('hidden', !hasScorecardUrl);
+                const btnDrawerScorecard = document.getElementById('btn-drawer-scorecard');
+                if (btnDrawerScorecard) btnDrawerScorecard.classList.toggle('hidden', !hasScorecardUrl);
 
                 const contactParts = [];
                 if (m.phone) contactParts.push(`<a href="tel:${m.phone.replace(/\D/g, '')}" class="text-emerald-300 underline">${m.phone}</a>`);
@@ -1237,22 +1419,19 @@
 
                 const fpu = getFeetPerUnit();
                 const distFt = Math.max(1.0, a.distFt);
-                const paceFt = Math.max(0.5, a.playsLikeFt);
                 const aimRightFt = a.aimOffsetIn / 12.0;
-                // Keep the pace target strictly on the yellow aim ray at paceFt
-                const paceRatio = paceFt / distFt;
-                const paceRightFt = aimRightFt * paceRatio;
 
                 const localPts = currentPuttPath.map(pt => {
                     const ox = pt.x - bx, oz = pt.z - bz;
                     return { u: (ox * rx + oz * rz) * fpu, v: (ox * ux + oz * uz) * fpu };
                 });
 
-                let maxAbsU = Math.max(1.8, Math.abs(aimRightFt), Math.abs(paceRightFt));
+                let maxAbsU = Math.max(1.8, Math.abs(aimRightFt));
                 localPts.forEach(p => { if (Math.abs(p.u) > maxAbsU) maxAbsU = Math.abs(p.u); });
 
-                const maxDisplayFt = Math.max(distFt, paceFt) * 1.06;
-                const bottomY = H - 28, topY = 44;
+                // Frame strictly from ball (0 ft) to hole (distFt) — pace strength is shown in the top gauge
+                const maxDisplayFt = distFt * 1.08;
+                const bottomY = H - 28, topY = 34;
                 const spanY = Math.max(40, bottomY - topY);
                 const scaleX = (W * 0.5 - 24) / (maxAbsU * 1.25);
 
@@ -1263,7 +1442,7 @@
                 ctx.save();
                 ctx.font = '600 10px Inter, sans-serif';
                 ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-                for (let ft = stepFt; ft < maxDisplayFt * 0.98; ft += stepFt) {
+                for (let ft = stepFt; ft < distFt * 0.96; ft += stepFt) {
                     const gy = toY(ft);
                     ctx.strokeStyle = 'rgba(255,255,255,0.09)';
                     ctx.lineWidth = 1;
@@ -1278,11 +1457,10 @@
                 ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(0), toY(distFt)); ctx.stroke();
                 ctx.restore();
 
-                const aimEndV = Math.max(distFt, paceFt);
-                const aimEndU = aimRightFt * (aimEndV / distFt);
+                // Yellow dashed aim line stops cleanly at hole depth (never extends past the hole)
                 ctx.save();
                 ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 6]);
-                ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(aimEndU), toY(aimEndV)); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(aimRightFt), toY(distFt)); ctx.stroke();
                 ctx.restore();
 
                 if (localPts.length >= 2) {
@@ -1297,14 +1475,22 @@
                     ctx.stroke();
 
                     let accPx = 0;
+                    const dotStepPx = 7.5;
                     let prevX = toX(localPts[0].u), prevY = toY(localPts[0].v);
                     ctx.fillStyle = '#050505';
                     for (let i = 1; i < localPts.length; i++) {
                         const nx = toX(localPts[i].u), ny = toY(localPts[i].v);
-                        accPx += Math.hypot(nx - prevX, ny - prevY);
-                        if (accPx >= 7.5) {
-                            accPx = 0;
-                            ctx.beginPath(); ctx.arc(nx, ny, 2.2, 0, Math.PI * 2); ctx.fill();
+                        const segLen = Math.hypot(nx - prevX, ny - prevY);
+                        if (segLen > 1e-3) {
+                            let d = dotStepPx - accPx;
+                            while (d <= segLen) {
+                                const frac = d / segLen;
+                                ctx.beginPath();
+                                ctx.arc(prevX + (nx - prevX) * frac, prevY + (ny - prevY) * frac, 2.2, 0, Math.PI * 2);
+                                ctx.fill();
+                                d += dotStepPx;
+                            }
+                            accPx = segLen - (d - dotStepPx);
                         }
                         prevX = nx; prevY = ny;
                     }
@@ -1324,25 +1510,6 @@
                 ctx.fillStyle = '#facc15'; ctx.fillRect(-4.5, -4.5, 9, 9);
                 ctx.strokeStyle = '#07120c'; ctx.lineWidth = 1.2; ctx.strokeRect(-4.5, -4.5, 9, 9);
                 ctx.restore();
-
-                const tx = toX(paceRightFt), ty = toY(paceFt);
-                ctx.beginPath(); ctx.arc(tx, ty, 9.5, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(52, 211, 153, 0.25)'; ctx.fill();
-                ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.stroke();
-
-                const pillText = `HIT ${Math.round(paceFt)} FT`;
-                ctx.font = '700 10px Inter, sans-serif';
-                const pillW = ctx.measureText(pillText).width + 14, pillH = 20;
-                const pillX = Math.max(6, Math.min(W - pillW - 6, tx - pillW * 0.5));
-                const pillY = Math.max(8, ty - 28);
-                ctx.fillStyle = 'rgba(9, 44, 28, 0.94)';
-                ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)'; ctx.lineWidth = 1.2;
-                ctx.beginPath();
-                if (ctx.roundRect) ctx.roundRect(pillX, pillY, pillW, pillH, 6);
-                else ctx.rect(pillX, pillY, pillW, pillH);
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#a7f3d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(pillText, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
 
                 const bpx = toX(0), bpy = toY(0);
                 ctx.beginPath(); ctx.arc(bpx, bpy, 8.5, 0, Math.PI * 2);
@@ -2087,9 +2254,9 @@
                     path.push({ x, z });
                     const dSq = (x - pinX) * (x - pinX) + (z - pinZ) * (z - pinZ);
                     if (dSq < closestDistSq) { closestDistSq = dSq; closestIdx = path.length - 1; }
-                    if (dSq < 0.03 && speed < 3.5) {
-                        path[path.length - 1].x = pinX; path[path.length - 1].z = pinZ;
-                        closestDistSq = 0; closestIdx = path.length - 1;
+                    // Only terminate once genuinely inside cup radius (~3 in) without forcing a snap kink
+                    if (dSq < 0.0025 && speed < 3.5) {
+                        closestDistSq = dSq; closestIdx = path.length - 1;
                         break;
                     }
                 }
@@ -2140,10 +2307,10 @@
                     let bestSim = simulatePutt(bx, bz, vx, vz, state.stimp);
                     let bestVx = vx, bestVz = vz;
 
-                    for (let iter = 0; iter < 12; iter++) {
+                    for (let iter = 0; iter < 18; iter++) {
                         const pt = bestSim.path[bestSim.closestIdx] || { x: bx, z: bz };
                         const errX = px - pt.x, errZ = pz - pt.z;
-                        if (Math.hypot(errX, errZ) < 0.06) break;
+                        if (Math.hypot(errX, errZ) < 0.04) break;
                         const dv = 0.05;
                         const simX = simulatePutt(bx, bz, vx + dv, vz, state.stimp);
                         const simZ = simulatePutt(bx, bz, vx, vz + dv, state.stimp);
@@ -2168,8 +2335,21 @@
                         }
                     }
 
-                    currentPuttPath = bestSim.path.slice(0, bestSim.closestIdx + 1);
-                    if (currentPuttPath.length > 0) currentPuttPath[currentPuttPath.length - 1] = { x: px, z: pz };
+                    // Smoothly distribute any tiny residual error along the curve so there is no snap kink at the cup
+                    const rawPath = bestSim.path.slice(0, bestSim.closestIdx + 1);
+                    if (rawPath.length >= 2) {
+                        const lastPt = rawPath[rawPath.length - 1];
+                        const remX = px - lastPt.x;
+                        const remZ = pz - lastPt.z;
+                        const denom = rawPath.length - 1;
+                        currentPuttPath = rawPath.map((pt, idx) => {
+                            const frac = idx / denom;
+                            const w = frac * frac;
+                            return { x: pt.x + remX * w, z: pt.z + remZ * w };
+                        });
+                    } else {
+                        currentPuttPath = [{ x: bx, z: bz }, { x: px, z: pz }];
+                    }
 
                     let accumDist = 0;
                     const dotSpacing = 0.34;
@@ -2270,25 +2450,56 @@
                 }
 
                 const h = currentHole();
-                document.getElementById('fs-context-line').textContent = `Hole ${h ? h.hole : 1} • LiDAR • Stimp ${state.stimp.toFixed(1)} • Pin Q${state.dailyPin}`;
+                const coursePrefix = (courseStore.meta && courseStore.meta.name) ? `${courseStore.meta.name} • ` : '';
+                document.getElementById('fs-context-line').textContent = `${coursePrefix}Hole ${h ? h.hole : 1} • LiDAR • Stimp ${state.stimp.toFixed(1)} • Pin Q${state.dailyPin}`;
                 document.getElementById('fs-dist').textContent = `${a.distFt.toFixed(1)} ft`;
                 const paceDiffPct = Math.round(((a.playsLikeFt - a.distFt) / Math.max(a.distFt, 0.5)) * 100);
                 document.getElementById('fs-plays').textContent = `${a.playsLikeFt.toFixed(1)} ft`;
                 document.getElementById('fs-plays-sub').textContent = paceDiffPct >= 3
                     ? `+${paceDiffPct}% harder`
-                    : (paceDiffPct <= -3 ? `${paceDiffPct}% lighter` : 'Normal pace');
+                    : (paceDiffPct <= -3 ? `${paceDiffPct}% softer` : 'Normal pace');
+
+                // Update horizontal 10% pace temperature bar at top of 2D Behind-the-Ball visual
+                const tempLabel = document.getElementById('fs-pace-temp-label');
+                const tempFill = document.getElementById('fs-pace-temp-fill');
+                if (tempLabel && tempFill) {
+                    const clampedPct = Math.max(-60, Math.min(60, paceDiffPct));
+                    const halfSpanPct = (Math.abs(clampedPct) / 60) * 50;
+                    if (paceDiffPct >= 3) {
+                        tempLabel.textContent = `${paceDiffPct}% Harder`;
+                        tempLabel.className = 'text-rose-400 tabular-nums';
+                        tempFill.style.left = '50%';
+                        tempFill.style.width = `${halfSpanPct.toFixed(1)}%`;
+                        tempFill.style.background = 'linear-gradient(90deg, #f97316, #ef4444)';
+                    } else if (paceDiffPct <= -3) {
+                        tempLabel.textContent = `${Math.abs(paceDiffPct)}% Softer`;
+                        tempLabel.className = 'text-emerald-400 tabular-nums';
+                        tempFill.style.left = `${(50 - halfSpanPct).toFixed(1)}%`;
+                        tempFill.style.width = `${halfSpanPct.toFixed(1)}%`;
+                        tempFill.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+                    } else {
+                        tempLabel.textContent = 'Normal Pace';
+                        tempLabel.className = 'text-slate-300 tabular-nums';
+                        tempFill.style.left = '50%';
+                        tempFill.style.width = '0%';
+                        tempFill.style.background = 'transparent';
+                    }
+                }
 
                 const fsElev = document.getElementById('fs-elev');
                 const fsElevSub = document.getElementById('fs-elev-sub');
+                const [t1, t2, t3] = a.thirds || ['Level', 'Level', 'Level'];
+                const isUpThenDown = t1 === 'Uphill' && (t2 === 'Downhill' || t3 === 'Downhill');
+                const isDownThenUp = t1 === 'Downhill' && (t2 === 'Uphill' || t3 === 'Uphill');
                 if (Math.abs(a.elevInches) < 1.0) {
                     fsElev.textContent = 'Flat'; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-slate-200 tabular-nums leading-tight';
-                    fsElevSub.textContent = 'Level';
+                    fsElevSub.textContent = isUpThenDown ? 'Uphill then downhill' : (isDownThenUp ? 'Downhill then uphill' : 'Level');
                 } else if (a.elevInches > 0) {
                     fsElev.textContent = `+${a.elevInches.toFixed(0)}"`; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-rose-400 tabular-nums leading-tight';
-                    fsElevSub.textContent = 'Uphill';
+                    fsElevSub.textContent = isUpThenDown ? 'Uphill then downhill' : (isDownThenUp ? 'Downhill then uphill' : 'Uphill');
                 } else {
                     fsElev.textContent = `${a.elevInches.toFixed(0)}"`; fsElev.className = 'mt-1 text-xl sm:text-3xl font-extrabold text-sky-400 tabular-nums leading-tight';
-                    fsElevSub.textContent = 'Downhill';
+                    fsElevSub.textContent = isUpThenDown ? 'Uphill then downhill' : (isDownThenUp ? 'Downhill then uphill' : 'Downhill');
                 }
 
                 document.getElementById('fs-break').textContent = a.breakStr;
@@ -2403,6 +2614,33 @@
                     pushNavState({ view: 'splash' });
                 });
 
+                // Render scannable QR code on the splash screen pointing to the launch URL
+                (function renderSplashQR() {
+                    const qrBox = document.getElementById('splash-qr-box');
+                    const targetUrl = 'https://wjhladik.github.io/cw.html';
+                    if (!qrBox) return;
+                    try {
+                        if (typeof window.qrcode === 'function') {
+                            const qr = window.qrcode(0, 'M');
+                            qr.addData(targetUrl);
+                            qr.make();
+                            qrBox.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
+                            const svg = qrBox.querySelector('svg');
+                            if (svg) { svg.style.width = '100%'; svg.style.height = '100%'; }
+                            return;
+                        }
+                    } catch (_) {}
+                    const fallbackImg = document.createElement('img');
+                    fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(targetUrl)}`;
+                    fallbackImg.alt = 'QR Code for Caddie Wampus';
+                    fallbackImg.className = 'w-full h-full object-contain';
+                    qrBox.innerHTML = '';
+                    qrBox.appendChild(fallbackImg);
+                })();
+
+                document.getElementById('btn-top-share').addEventListener('click', () => shareApp(false));
+                document.getElementById('btn-fs-share').addEventListener('click', () => shareApp(true));
+
                 document.getElementById('btn-open-scorecard').addEventListener('click', openScorecardModal);
                 document.getElementById('btn-drawer-scorecard').addEventListener('click', openScorecardModal);
                 document.getElementById('btn-close-scorecard').addEventListener('click', closeScorecardModal);
@@ -2415,7 +2653,6 @@
                 document.getElementById('btn-sc-zoom-reset').addEventListener('click', resetScorecardZoom);
 
                 document.getElementById('btn-splash-load-bundle').addEventListener('click', () => elBundleInput.click());
-                document.getElementById('btn-drawer-load-bundle').addEventListener('click', () => elBundleInput.click());
                 elCourseSelect.addEventListener('change', (e) => { if (e.target.value) activateCourse(e.target.value, null); });
 
                 elBundleInput.addEventListener('change', (e) => {
@@ -2482,11 +2719,15 @@
                 });
                 document.getElementById('btn-reset-pin').addEventListener('click', () => {
                     const h = currentHole();
-                    const qPos = h && h.quadrants && h.quadrants[String(state.dailyPin)];
-                    if (qPos) {
-                        state.pinPos = clampPointToGreen(qPos.x, qPos.z);
+                    if (!h) return;
+                    const spot = pickUsgaLegalPinInQuadrant(h, state.dailyPin);
+                    if (spot) {
+                        state.pinPos = { x: spot.x, z: spot.z };
                         updatePinPosition(false);
                         solveAndRenderPutt();
+                        if (spot.edgeFt > 0) {
+                            showStatusToast(`Q${state.dailyPin} USGA Pin • ${Math.round(spot.edgeFt)} ft from edge • ${spot.maxGradePct.toFixed(1)}% slope`, false);
+                        }
                     }
                 });
 
@@ -2498,15 +2739,20 @@
                 document.getElementById('btn-stimp-down').addEventListener('click', () => stepStimp(-0.5));
                 document.getElementById('btn-stimp-up').addEventListener('click', () => stepStimp(0.5));
 
-                document.getElementById('slider-scale').addEventListener('input', (e) => {
-                    state.slopeScale = parseFloat(e.target.value);
-                    document.getElementById('scale-val').textContent = `${state.slopeScale.toFixed(2)}x`;
-                    if (threeReady && currentHole()) {
-                        updateTerrainGeometry();
-                        buildSlopeArrows();
-                        updatePinPosition(true);
-                        solveAndRenderPutt();
-                    }
+                document.querySelectorAll('.slope-scale-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const scale = parseFloat(btn.dataset.scale) || 1;
+                        state.slopeScale = scale;
+                        document.querySelectorAll('.slope-scale-btn').forEach(b => b.classList.remove('btn-active'));
+                        btn.classList.add('btn-active');
+                        document.getElementById('scale-val').textContent = scale === 1 ? '1x (True)' : `${scale}x`;
+                        if (threeReady && currentHole()) {
+                            updateTerrainGeometry();
+                            buildSlopeArrows();
+                            updatePinPosition(true);
+                            solveAndRenderPutt();
+                        }
+                    });
                 });
 
                 document.getElementById('toggle-heatmap').addEventListener('change', (e) => {
