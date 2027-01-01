@@ -328,8 +328,8 @@
                     <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-200 truncate">Behind-The-Ball</span>
                     <span id="fs-2d-aim-badge" class="text-[10px] sm:text-xs font-bold text-amber-300 truncate shrink-0">Center</span>
                 </div>
-                <div id="putt-2d-wrapper" class="flex-1 relative min-h-0 bg-[#113320]">
-                    <canvas id="putt-2d-canvas" class="w-full h-full block"></canvas>
+                <div id="putt-2d-wrapper" class="flex-1 relative min-h-0 overflow-hidden bg-[#113320]">
+                    <canvas id="putt-2d-canvas" class="absolute inset-0 w-full h-full block"></canvas>
                 </div>
                 <div class="px-2 py-2 bg-black/35 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[10px] sm:text-[11px] text-slate-300 shrink-0">
                     <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#ff6600] inline-block"></span>Ball</span>
@@ -348,7 +348,7 @@
                     <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3 sm:p-4">
                         <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Plays Like</div>
                         <div id="fs-plays" class="mt-1 text-xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums leading-tight">-- ft</div>
-                        <div id="fs-plays-sub" class="mt-0.5 text-[11px] sm:text-xs text-emerald-300/80">100% pace</div>
+                        <div id="fs-plays-sub" class="mt-0.5 text-[11px] sm:text-xs text-emerald-300/80">Normal pace</div>
                     </div>
                     <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3 sm:p-4">
                         <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Elevation</div>
@@ -358,7 +358,7 @@
                     <div class="rounded-2xl bg-[#0d1915] border border-white/10 p-3 sm:p-4">
                         <div class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Break</div>
                         <div id="fs-break" class="mt-1 text-xl sm:text-3xl font-extrabold text-amber-300 tabular-nums leading-tight">Straight</div>
-                        <div id="fs-break-sub" class="mt-0.5 text-[11px] sm:text-xs text-amber-200/80">0.0 cups</div>
+                        <div id="fs-break-sub" class="mt-0.5 text-[11px] sm:text-xs text-amber-200/80">Straight</div>
                     </div>
                 </div>
                 <div class="flex-1 rounded-2xl bg-gradient-to-b from-[#112217] to-[#0a160f] border border-emerald-400/20 p-3.5 sm:p-5 flex flex-col min-h-[180px]">
@@ -1177,7 +1177,7 @@
                 if (a.isDoubleBreak) {
                     parts.push('Watch for a subtle double-breaker here — hold your start line and let it settle back toward the cup.');
                 } else if (a.lateSnapDir) {
-                    parts.push(`As the ball dies near the cup, the putt will snap ${a.lateSnapDir} right at the hole.`);
+                    parts.push(`As the ball dies near the cup, expect a late break to the ${a.lateSnapDir} at the hole.`);
                 }
 
                 parts.push(formatCaddieSpeedRead(a.distFt, a.playsLikeFt));
@@ -1239,7 +1239,8 @@
                 const distFt = Math.max(1.0, a.distFt);
                 const paceFt = Math.max(0.5, a.playsLikeFt);
                 const aimRightFt = a.aimOffsetIn / 12.0;
-                const paceRatio = Math.max(0.18, Math.min(1.28, paceFt / distFt));
+                // Keep the pace target strictly on the yellow aim ray at paceFt
+                const paceRatio = paceFt / distFt;
                 const paceRightFt = aimRightFt * paceRatio;
 
                 const localPts = currentPuttPath.map(pt => {
@@ -1250,8 +1251,8 @@
                 let maxAbsU = Math.max(1.8, Math.abs(aimRightFt), Math.abs(paceRightFt));
                 localPts.forEach(p => { if (Math.abs(p.u) > maxAbsU) maxAbsU = Math.abs(p.u); });
 
-                const maxDisplayFt = Math.max(distFt, paceFt * 1.04);
-                const bottomY = H - 32, topY = 38;
+                const maxDisplayFt = Math.max(distFt, paceFt) * 1.06;
+                const bottomY = H - 28, topY = 44;
                 const spanY = Math.max(40, bottomY - topY);
                 const scaleX = (W * 0.5 - 24) / (maxAbsU * 1.25);
 
@@ -1270,6 +1271,11 @@
                     ctx.fillStyle = 'rgba(255,255,255,0.35)';
                     ctx.fillText(`${ft}ft`, 6, gy - 2);
                 }
+                // Faint straight ball-to-cup reference line
+                ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 4]);
+                ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(0), toY(distFt)); ctx.stroke();
                 ctx.restore();
 
                 const aimEndV = Math.max(distFt, paceFt);
@@ -2266,9 +2272,11 @@
                 const h = currentHole();
                 document.getElementById('fs-context-line').textContent = `Hole ${h ? h.hole : 1} • LiDAR • Stimp ${state.stimp.toFixed(1)} • Pin Q${state.dailyPin}`;
                 document.getElementById('fs-dist').textContent = `${a.distFt.toFixed(1)} ft`;
-                const pacePct = Math.round((a.playsLikeFt / Math.max(a.distFt, 0.5)) * 100);
+                const paceDiffPct = Math.round(((a.playsLikeFt - a.distFt) / Math.max(a.distFt, 0.5)) * 100);
                 document.getElementById('fs-plays').textContent = `${a.playsLikeFt.toFixed(1)} ft`;
-                document.getElementById('fs-plays-sub').textContent = `${pacePct}% pace`;
+                document.getElementById('fs-plays-sub').textContent = paceDiffPct >= 3
+                    ? `+${paceDiffPct}% harder`
+                    : (paceDiffPct <= -3 ? `${paceDiffPct}% lighter` : 'Normal pace');
 
                 const fsElev = document.getElementById('fs-elev');
                 const fsElevSub = document.getElementById('fs-elev-sub');
@@ -2284,7 +2292,10 @@
                 }
 
                 document.getElementById('fs-break').textContent = a.breakStr;
-                document.getElementById('fs-break-sub').textContent = `${(a.maxBreakIn / 4.25).toFixed(1)} cups`;
+                const cupsVal = a.maxBreakIn / 4.25;
+                document.getElementById('fs-break-sub').textContent = a.maxBreakIn < 1.2
+                    ? 'Straight'
+                    : (cupsVal <= 3.0 ? `${cupsVal.toFixed(1)} cups` : `${(a.maxBreakIn / 12).toFixed(1)} ft`);
                 document.getElementById('fs-2d-aim-badge').textContent = caddie.target.badgeLabel;
                 document.getElementById('fs-caddie-aim-short').textContent = caddie.target.shortLabel;
                 document.getElementById('fs-caddie-text').textContent = caddie.fullText;
