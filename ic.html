@@ -242,13 +242,8 @@
             </div>
 
             <div class="p-3.5 space-y-3.5">
-                <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Course Bundle</span>
-                    <span id="bundle-status-badge" class="text-[10px] font-semibold text-amber-300">Not Loaded</span>
-                </div>
-
                 <!-- Visual-Only Slope Exaggeration (1x / 2x / 3x) -->
-                <div class="pt-2.5 border-t border-white/10">
+                <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Slope Exaggeration</span>
                         <span id="scale-val" class="text-xs font-semibold text-emerald-300 tabular-nums">1x</span>
@@ -353,7 +348,7 @@
                     <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#ff6600] inline-block"></span>Ball</span>
                     <span class="inline-flex items-center gap-1"><span class="w-3 border-t-2 border-dashed border-amber-400 inline-block"></span>Aim</span>
                     <span class="inline-flex items-center gap-1"><span class="w-3 border-t-2 border-dotted border-white inline-block"></span>Break</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full border-2 border-emerald-400 inline-block"></span>Pace</span>
+                    <span id="fs-legend-pace" class="hidden inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full border-2 border-emerald-400 inline-block"></span>Pace</span>
                 </div>
             </div>
 
@@ -858,18 +853,33 @@
                 const dirCap = aimInches >= 0 ? 'Right' : 'Left';
                 if (absIn < 0.75) return { shortLabel: 'Center Cup', badgeLabel: 'Center', aimPhrase: 'center cup', isStraight: true };
                 if (absIn < 1.6) return { shortLabel: `${dirCap} Center`, badgeLabel: `Aim ${dirCap} Ctr`, aimPhrase: `${dir} center (don't give up the hole)`, isStraight: false };
-                if (absIn < 2.6) return { shortLabel: `${dirCap} Edge`, badgeLabel: `Aim ${dirCap} Edge`, aimPhrase: `${dir} edge`, isStraight: false };
-                if (absIn < 3.7) return { shortLabel: `1 Ball ${dirShort}`, badgeLabel: `Aim 1 Ball ${dirShort}`, aimPhrase: `1 ball out ${dir}`, isStraight: false };
-                if (absIn < 4.8) return { shortLabel: `2 Balls ${dirShort}`, badgeLabel: `Aim 2 Balls ${dirShort}`, aimPhrase: `2 balls out ${dir}`, isStraight: false };
-                if (absIn < 6.4) return { shortLabel: `1 Cup ${dirShort}`, badgeLabel: `Aim 1 Cup ${dirShort}`, aimPhrase: `1 cup out ${dir}`, isStraight: false };
-                if (absIn < 8.8) return { shortLabel: `2 Cups ${dirShort}`, badgeLabel: `Aim 2 Cups ${dirShort}`, aimPhrase: `2 cups out ${dir}`, isStraight: false };
-                if (absIn < 12.0) {
-                    const inches = Math.max(6, Math.min(12, Math.round(absIn)));
-                    return { shortLabel: `${inches}" ${dirShort}`, badgeLabel: `Aim ${inches}" ${dirShort}`, aimPhrase: `${inches} inches ${dir}`, isStraight: false };
-                }
-                const feet = Math.min(15, absIn / 12.0);
+                if (absIn < 2.5) return { shortLabel: `${dirCap} Edge`, badgeLabel: `Aim ${dirCap} Edge`, aimPhrase: `${dir} edge`, isStraight: false };
+                if (absIn < 3.5) return { shortLabel: `1 Ball ${dirShort}`, badgeLabel: `Aim 1 Ball ${dirShort}`, aimPhrase: `1 ball out ${dir}`, isStraight: false };
+                if (absIn < 4.7) return { shortLabel: `2 Balls ${dirShort}`, badgeLabel: `Aim 2 Balls ${dirShort}`, aimPhrase: `2 balls out ${dir}`, isStraight: false };
+                if (absIn < 6.0) return { shortLabel: `3 Balls ${dirShort}`, badgeLabel: `Aim 3 Balls ${dirShort}`, aimPhrase: `3 balls out ${dir}`, isStraight: false };
+                if (absIn < 7.8) return { shortLabel: `1 Cup ${dirShort}`, badgeLabel: `Aim 1 Cup ${dirShort}`, aimPhrase: `1 cup out ${dir}`, isStraight: false };
+                if (absIn < 10.6) return { shortLabel: `2 Cups ${dirShort}`, badgeLabel: `Aim 2 Cups ${dirShort}`, aimPhrase: `2 cups out ${dir}`, isStraight: false };
+                if (absIn < 13.5) return { shortLabel: `3 Cups ${dirShort}`, badgeLabel: `Aim 3 Cups ${dirShort}`, aimPhrase: `3 cups out ${dir}`, isStraight: false };
+                const feet = absIn / 12.0;
                 const feetStr = feet < 3 ? feet.toFixed(1).replace(/\.0$/, '') : Math.round(feet).toString();
                 return { shortLabel: `${feetStr} ft ${dirShort}`, badgeLabel: `Aim ${feetStr} ft ${dirShort}`, aimPhrase: `${feetStr} ${feetStr === '1' ? 'foot' : 'feet'} ${dir}`, isStraight: false };
+            }
+
+            function formatBreakSubLabel(maxBreakIn) {
+                if (maxBreakIn < 1.2) return 'Straight';
+                const balls = maxBreakIn / 1.68;
+                if (balls <= 3.05) {
+                    const bStr = balls.toFixed(1).replace(/\.0$/, '');
+                    return `${bStr} ${bStr === '1' ? 'ball' : 'balls'}`;
+                }
+                const cups = maxBreakIn / 4.25;
+                if (cups <= 3.05) {
+                    const cStr = cups.toFixed(1).replace(/\.0$/, '');
+                    return `${cStr} ${cStr === '1' ? 'cup' : 'cups'}`;
+                }
+                const feet = maxBreakIn / 12.0;
+                const fStr = feet < 10 ? feet.toFixed(1).replace(/\.0$/, '') : Math.round(feet).toString();
+                return `${fStr} ft`;
             }
 
             function formatCaddieSpeedRead(distFt, playsLikeFt) {
@@ -893,15 +903,27 @@
                 const target = formatCaddieBreakTarget(a.aimOffsetIn);
                 parts.push(`Aim ${target.aimPhrase}.`);
                 const [t1, t2, t3] = a.thirds;
-                if (Math.abs(a.elevInches) < 1.2 && t1 === 'Level' && t2 === 'Level' && t3 === 'Level') {
+                const climbIn = a.climbToPeakIn || 0;
+                const dropIn = a.dropFromPeakIn || 0;
+                const valleyDropIn = a.dropToValleyIn || 0;
+                const valleyClimbIn = a.climbFromValleyIn || 0;
+
+                if (climbIn >= 2.0 && dropIn >= 1.5) {
+                    const crestWhere = a.peakFrac < 0.42
+                        ? 'early'
+                        : (a.peakFrac > 0.62 ? 'at the apex of the break' : 'over the ridge');
+                    parts.push(`It climbs uphill (+${Math.round(climbIn)}") ${crestWhere}, then turns downhill (-${Math.round(dropIn)}") into the cup.`);
+                } else if (valleyDropIn >= 2.0 && valleyClimbIn >= 1.5) {
+                    parts.push(`It starts downhill (-${Math.round(valleyDropIn)}") into a swale, then climbs back uphill (+${Math.round(valleyClimbIn)}") to the hole.`);
+                } else if (Math.abs(a.elevInches) < 1.2 && t1 === 'Level' && t2 === 'Level' && t3 === 'Level') {
                     parts.push('The grade is pretty flat all the way to the cup.');
                 } else if (t1 === 'Uphill' && (t2 === 'Downhill' || t3 === 'Downhill')) {
-                    parts.push('The first third is uphill over the ridge, then it turns downhill from there to the hole.');
+                    parts.push('It starts uphill over the ridge, then turns downhill toward the hole.');
                 } else if (t1 === 'Downhill' && (t2 === 'Uphill' || t3 === 'Uphill')) {
                     parts.push('It starts downhill out of the gate, then climbs back uphill toward the cup.');
-                } else if (a.elevInches <= -1.5) {
+                } else if (a.elevInches <= -1.5 && t1 !== 'Uphill' && t2 !== 'Uphill' && t3 !== 'Uphill') {
                     parts.push(`It's downhill (${a.elevInches.toFixed(0)}") the whole way, so let gravity do the work.`);
-                } else if (a.elevInches >= 1.5) {
+                } else if (a.elevInches >= 1.5 && t1 !== 'Downhill' && t2 !== 'Downhill' && t3 !== 'Downhill') {
                     parts.push(`It's uphill (+${a.elevInches.toFixed(0)}") all the way, so make sure you get it to the hole.`);
                 } else {
                     parts.push(`Expect the grade to run ${t1.toLowerCase()} early, ${t2.toLowerCase()} in the middle, and ${t3.toLowerCase()} near the hole.`);
@@ -968,19 +990,103 @@
                 const aimRightFt = a.aimOffsetIn / 12.0;
                 const pctDiff = Math.round(((paceFt - distFt) / Math.max(distFt, 0.5)) * 100);
 
-                // Project the exact solved putt trajectory into Behind-the-Ball (u = right ft, v = forward ft)
+                // =============================================================
+                // TOP ~10% RESERVED PACE THERMOMETER BAR
+                // =============================================================
+                const meterBandH = Math.max(44, Math.round(H * 0.105));
+                ctx.fillStyle = 'rgba(6, 20, 12, 0.72)';
+                ctx.fillRect(0, 0, W, meterBandH);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, meterBandH + 0.5);
+                ctx.lineTo(W, meterBandH + 0.5);
+                ctx.stroke();
+
+                const barX = 10, barY = 8, barW = Math.max(60, W - 20), barH = meterBandH - 16;
+                const midX = barX + barW * 0.5;
+                const halfBarW = barW * 0.5;
+
+                // Thermometer track background
+                ctx.save();
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(barX, barY, barW, barH, 8);
+                else ctx.rect(barX, barY, barW, barH);
+                ctx.fillStyle = 'rgba(8, 28, 17, 0.95)';
+                ctx.fill();
+                ctx.clip();
+
+                // Directional shading from midpoint (Red right = Slow/Harder, Green left = Fast/Softer)
+                let meterText = 'NORMAL SPEED';
+                if (pctDiff >= 3) {
+                    meterText = `${pctDiff}% HARDER`;
+                    const frac = Math.max(0.05, Math.min(1.0, pctDiff / 100.0));
+                    const fillW = halfBarW * frac;
+                    const grad = ctx.createLinearGradient(midX, 0, midX + fillW, 0);
+                    grad.addColorStop(0, 'rgba(239, 68, 68, 0.35)');
+                    grad.addColorStop(1, 'rgba(220, 38, 38, 0.85)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(midX, barY, fillW, barH);
+                } else if (pctDiff <= -3) {
+                    const softPct = Math.abs(pctDiff);
+                    meterText = `${softPct}% SOFTER`;
+                    const frac = Math.max(0.05, Math.min(1.0, softPct / 100.0));
+                    const fillW = halfBarW * frac;
+                    const grad = ctx.createLinearGradient(midX, 0, midX - fillW, 0);
+                    grad.addColorStop(0, 'rgba(34, 197, 94, 0.35)');
+                    grad.addColorStop(1, 'rgba(22, 163, 74, 0.85)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(midX - fillW, barY, fillW, barH);
+                }
+
+                // Center midpoint tick indicating Normal speed
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(midX, barY + 2);
+                ctx.lineTo(midX, barY + barH - 2);
+                ctx.stroke();
+                ctx.restore();
+
+                // Thermometer outer border
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(barX, barY, barW, barH, 8);
+                else ctx.rect(barX, barY, barW, barH);
+                ctx.strokeStyle = pctDiff >= 3
+                    ? 'rgba(248, 113, 113, 0.65)'
+                    : (pctDiff <= -3 ? 'rgba(74, 222, 128, 0.65)' : 'rgba(255, 255, 255, 0.25)');
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                // Centered Pace Label inside thermometer
+                ctx.save();
+                ctx.font = '800 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(4, 14, 8, 0.85)';
+                ctx.strokeText(meterText, midX, barY + barH * 0.5 + 0.5);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillText(meterText, midX, barY + barH * 0.5 + 0.5);
+                ctx.restore();
+
+                // =============================================================
+                // PUTT LINE DIAGRAM (BELOW THERMOMETER, REALISTIC HORIZONTAL SCALE)
+                // =============================================================
                 const localPts = currentPuttPath.map(pt => {
                     const ox = pt.x - bx, oz = pt.z - bz;
                     return { u: (ox * rx + oz * rz) * fpu, v: (ox * ux + oz * uz) * fpu };
                 });
 
-                // Keep the chart framed strictly to the actual putt distance so the Aim line ends at hole depth
-                let maxAbsU = Math.max(1.8, Math.abs(aimRightFt));
+                let maxAbsU = Math.max(1.2, Math.abs(aimRightFt));
                 localPts.forEach(p => { if (Math.abs(p.u) > maxAbsU) maxAbsU = Math.abs(p.u); });
                 const maxDisplayFt = distFt;
-                const bottomY = H - 32, topY = 46;
+                const bottomY = H - 28, topY = meterBandH + 28;
                 const spanY = Math.max(40, bottomY - topY);
-                const scaleX = (W * 0.5 - 24) / (maxAbsU * 1.25);
+                const scaleY = spanY / maxDisplayFt;
+                const fitScaleX = (W * 0.5 - 22) / (maxAbsU * 1.25);
+                // True 1:1 physical scale (never stretch horizontal break wider than vertical distance)
+                const scaleX = Math.min(fitScaleX, scaleY);
                 const toX = (uFt) => W * 0.5 + uFt * scaleX;
                 const toY = (vFt) => bottomY - (vFt / maxDisplayFt) * spanY;
 
@@ -1032,8 +1138,8 @@
 
                 // Cup + Tiny Red Flag at (0, distFt)
                 const cx = toX(0), cy = toY(distFt);
-                ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill();
-                ctx.beginPath(); ctx.arc(cx, cy, 7.0, 0, Math.PI * 2); ctx.fillStyle = '#091119'; ctx.fill();
+                ctx.beginPath(); ctx.arc(cx, cy, 10.5, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill();
+                ctx.beginPath(); ctx.arc(cx, cy, 7.8, 0, Math.PI * 2); ctx.fillStyle = '#091119'; ctx.fill();
                 ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
                 ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - 16); ctx.stroke();
                 ctx.fillStyle = '#ef4444';
@@ -1046,52 +1152,21 @@
                 ctx.strokeStyle = '#07120c'; ctx.lineWidth = 1.2; ctx.strokeRect(-4.5, -4.5, 9, 9);
                 ctx.restore();
 
-                // Pace Marker & Callout Pill:
-                // - Softer/downhill: place marker on the curved putt line at the shorter pace distance
-                // - Harder/uphill or normal: place marker at hole depth on the aim point
-                let paceMarkerU = aimRightFt;
-                let paceMarkerV = distFt;
-                let pillText = 'NORMAL PACE';
-
-                if (pctDiff >= 3) {
-                    pillText = `${pctDiff}% HARDER`;
-                } else if (pctDiff <= -3) {
-                    pillText = `${Math.abs(pctDiff)}% SOFTER`;
+                // Softer / Downhill putt stop indicator on the yellow dashed aim line
+                if (pctDiff <= -3) {
                     const targetV = Math.max(distFt * 0.15, Math.min(distFt * 0.94, paceFt));
-                    paceMarkerV = targetV;
-                    // Interpolate the point along the curved break line at forward distance = targetV
-                    paceMarkerU = aimRightFt * (targetV / distFt);
-                    for (let i = 1; i < localPts.length; i++) {
-                        if (localPts[i].v >= targetV) {
-                            const p0 = localPts[i - 1], p1 = localPts[i];
-                            const frac = (targetV - p0.v) / Math.max(1e-6, p1.v - p0.v);
-                            paceMarkerU = p0.u + (p1.u - p0.u) * frac;
-                            break;
-                        }
-                    }
+                    const targetU = aimRightFt * (targetV / distFt);
+                    const tx = toX(targetU), ty = toY(targetV);
+                    ctx.beginPath(); ctx.arc(tx, ty, 7.5, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(52, 211, 153, 0.28)'; ctx.fill();
+                    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.0; ctx.stroke();
                 }
 
-                const tx = toX(paceMarkerU), ty = toY(paceMarkerV);
-                ctx.beginPath(); ctx.arc(tx, ty, 9.5, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(52, 211, 153, 0.25)'; ctx.fill();
-                ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.stroke();
-
-                ctx.font = '700 10px Inter, sans-serif';
-                const pillW = ctx.measureText(pillText).width + 14, pillH = 20;
-                const pillX = Math.max(6, Math.min(W - pillW - 6, tx - pillW * 0.5));
-                const pillY = Math.max(8, ty - 30);
-                ctx.fillStyle = 'rgba(9, 44, 28, 0.94)'; ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)'; ctx.lineWidth = 1.2;
-                ctx.beginPath();
-                if (ctx.roundRect) ctx.roundRect(pillX, pillY, pillW, pillH, 6); else ctx.rect(pillX, pillY, pillW, pillH);
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#a7f3d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(pillText, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
-
-                // Orange Ball
+                // Orange Ball (drawn smaller than cup to preserve realistic golf proportions)
                 const bpx = toX(0), bpy = toY(0);
-                ctx.beginPath(); ctx.arc(bpx, bpy, 8.5, 0, Math.PI * 2);
+                ctx.beginPath(); ctx.arc(bpx, bpy, 6.2, 0, Math.PI * 2);
                 ctx.fillStyle = '#ff6600'; ctx.fill();
-                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
             }
 
             function drawMiniHoleMap() {
@@ -1245,12 +1320,14 @@
                         navigator.share({ files: [file], title: `${cName} — ${hole.name}` }).catch(() => {});
                     } else {
                         const url = URL.createObjectURL(blob);
-                        const link = document.createElement('a');
-                        link.href = url; link.download = fileName;
-                        document.body.appendChild(link); link.click();
-                        document.body.removeChild(link);
-                        setTimeout(() => URL.revokeObjectURL(url), 1500);
-                        showStatusToast('Snapshot downloaded!', false);
+                        const aEl = document.createElement('a');
+                        aEl.href = url;
+                        aEl.download = fileName;
+                        document.body.appendChild(aEl);
+                        aEl.click();
+                        document.body.removeChild(aEl);
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        showStatusToast('Saved snapshot PNG', false);
                     }
                 }, 'image/png');
             }
@@ -1271,7 +1348,6 @@
                 const elLinks = document.getElementById('splash-links');
                 const elHoleSelect = document.getElementById('hole-select');
                 const elTopBadge = document.getElementById('top-course-badge');
-                const elBundleStatus = document.getElementById('bundle-status-badge');
 
                 if (!courseStore.loaded || !courseStore.meta) {
                     elCourseName.textContent = '3D Green Visualizer';
@@ -1282,8 +1358,6 @@
                     elHolesPill.textContent = 'No Bundle Loaded';
                     elHolesPill.className = 'px-3.5 py-1 rounded-full bg-emerald-950/90 border border-amber-400/40 text-xs sm:text-sm font-semibold text-amber-300';
                     elContactBox.classList.add('hidden');
-                    elBundleStatus.textContent = 'Not Loaded';
-                    elBundleStatus.className = 'text-[10px] font-semibold text-amber-300';
                     return;
                 }
 
@@ -1333,10 +1407,6 @@
                 elHoleSelect.value = String(state.holeIdx);
 
                 if (elTopBadge) elTopBadge.textContent = m.name || 'v5 Bundle';
-                if (elBundleStatus) {
-                    elBundleStatus.textContent = `${courseStore.holes.length} Holes Loaded`;
-                    elBundleStatus.className = 'text-[10px] font-semibold text-emerald-300';
-                }
             }
 
             function openScorecardModal() {
@@ -1575,12 +1645,100 @@
 
                 elBtnResetPin.addEventListener('click', () => {
                     const h = currentHole();
-                    const qPos = h && (h.quadrants[String(state.dailyPin)] || h.quadrants[state.dailyPin]);
-                    if (qPos) {
-                        state.pinPos = clampPointToGreen(qPos.x, qPos.z);
+                    if (!h || !h.greenPoly) return;
+                    const picked = pickGreenskeeperPinInQuadrant(h, state.dailyPin);
+                    if (picked) {
+                        state.pinPos = { x: picked.x, z: picked.z };
                         if (threeReady) { updatePinPosition(false); solveAndRenderPutt(); }
+                        showStatusToast(
+                            `Pin Q${state.dailyPin} • ${picked.slopePct.toFixed(1)}% slope • ${Math.round(picked.edgeFt)} ft from fringe`,
+                            false
+                        );
                     }
                 });
+
+                function pickGreenskeeperPinInQuadrant(hole, qNum) {
+                    const qKey = String(qNum);
+                    const qPos = hole.quadrants[qKey] || hole.quadrants[qNum];
+                    if (!qPos) return null;
+
+                    const fpu = getFeetPerUnit();
+                    const gp = hole.greenPoly;
+                    const USGA_MIN_EDGE_FT = 10.0;
+                    const USGA_MAX_SLOPE_PCT = 3.0;
+
+                    // Helper: verify candidate belongs to active quadrant (nearest quadrant center)
+                    const qEntries = [1, 2, 3, 4]
+                        .map(n => ({ n, p: hole.quadrants[String(n)] || hole.quadrants[n] }))
+                        .filter(e => !!e.p);
+
+                    function isInActiveQuadrant(x, z) {
+                        let bestN = qNum, bestD2 = Infinity;
+                        for (let i = 0; i < qEntries.length; i++) {
+                            const dx = x - qEntries[i].p.x, dz = z - qEntries[i].p.z;
+                            const d2 = dx * dx + dz * dz;
+                            if (d2 < bestD2) { bestD2 = d2; bestN = qEntries[i].n; }
+                        }
+                        return bestN === qNum;
+                    }
+
+                    const strictCandidates = [];
+                    const relaxedCandidates = [];
+                    const anyCandidates = [];
+
+                    // Sample random spots across the green's bounding box inside the active quadrant
+                    for (let i = 0; i < 450; i++) {
+                        const cx = gp.minX + Math.random() * (gp.maxX - gp.minX);
+                        const cz = gp.minZ + Math.random() * (gp.maxZ - gp.minZ);
+                        const sdf = getGreenSDF(hole, cx, cz, 0);
+                        if (sdf >= 0) continue; // Outside putting surface
+                        if (!isInActiveQuadrant(cx, cz)) continue;
+
+                        const edgeFt = -sdf * fpu;
+                        const { gx, gz } = getGradient(cx, cz);
+                        const slopePct = Math.hypot(gx, gz) * 100.0;
+                        const movedFt = Math.hypot(cx - state.pinPos.x, cz - state.pinPos.z) * fpu;
+                        const cand = { x: cx, z: cz, edgeFt, slopePct, movedFt };
+
+                        if (edgeFt >= USGA_MIN_EDGE_FT && slopePct <= USGA_MAX_SLOPE_PCT) {
+                            strictCandidates.push(cand);
+                        } else if (edgeFt >= USGA_MIN_EDGE_FT && slopePct <= 4.2) {
+                            relaxedCandidates.push(cand);
+                        } else if (edgeFt >= 6.0) {
+                            anyCandidates.push(cand);
+                        }
+                    }
+
+                    function pickFresh(list) {
+                        if (list.length === 0) return null;
+                        const fresh = list.filter(c => c.movedFt >= 3.0);
+                        const pool = fresh.length > 0 ? fresh : list;
+                        return pool[Math.floor(Math.random() * pool.length)];
+                    }
+
+                    // 1. Strict USGA: >= 10 ft from fringe & <= 3.0% slope
+                    let chosen = pickFresh(strictCandidates);
+                    // 2. Relaxed slope (<= 4.2%) if quadrant is steep everywhere
+                    if (!chosen) chosen = pickFresh(relaxedCandidates);
+                    // 3. Flattest available spots (>= 6 ft from fringe) if quadrant is very narrow/steep
+                    if (!chosen && anyCandidates.length > 0) {
+                        anyCandidates.sort((a, b) => a.slopePct - b.slopePct);
+                        const topPool = anyCandidates.slice(0, Math.min(8, anyCandidates.length));
+                        chosen = pickFresh(topPool);
+                    }
+                    // 4. Final fallback: quadrant center
+                    if (!chosen) {
+                        const fallback = clampPointToGreen(qPos.x, qPos.z);
+                        const { gx, gz } = getGradient(fallback.x, fallback.z);
+                        chosen = {
+                            x: fallback.x,
+                            z: fallback.z,
+                            edgeFt: Math.max(0, -getGreenSDF(hole, fallback.x, fallback.z, 0) * fpu),
+                            slopePct: Math.hypot(gx, gz) * 100.0
+                        };
+                    }
+                    return chosen;
+                }
 
                 function updateStimp(delta) {
                     state.stimp = Math.max(8.0, Math.min(13.0, Math.round((state.stimp + delta) * 2) / 2));
@@ -2335,7 +2493,7 @@
                 let x = startX, z = startZ;
                 let vxFt = dirX * v0Ft, vzFt = dirZ * v0Ft;
                 const dt = 0.02;
-                const maxSteps = 450; // Up to 9 seconds of roll
+                const maxSteps = 700; // Up to 14 seconds of roll for long uphill-then-downhill putts
                 const path = [{ x, z }];
 
                 let prevU = 0, prevV = 0;
@@ -2439,15 +2597,23 @@
                     const ux = dx / straightDist, uz = dz / straightDist;
                     const rightX = -uz, rightZ = ux;
 
-                    const elevDiffUnits = getRawHeight(px, pz) - getRawHeight(bx, bz);
+                    const startRawH = getRawHeight(bx, bz);
+                    const elevDiffUnits = getRawHeight(px, pz) - startRawH;
                     const elevDiffFt = elevDiffUnits * fpu;
+                    // Check peak elevation along the straight line so uphill-then-downhill putts clear the crest
+                    let maxStraightRiseFt = Math.max(0, elevDiffFt);
+                    for (let s = 1; s < 16; s++) {
+                        const fr = s / 16;
+                        const riseFt = (getRawHeight(bx + dx * fr, bz + dz * fr) - startRawH) * fpu;
+                        if (riseFt > maxStraightRiseFt) maxStraightRiseFt = riseFt;
+                    }
+
                     const fricFt = 18.0 / Math.max(6.0, state.stimp);
                     // Capture speed corresponding to ~15 inches past the cup on flat ground
                     const vTargetFt = Math.sqrt(2.0 * fricFt * 1.25);
 
-                    // Energy-based initial guess for launch speed (ft/s) and straight aim (theta = 0)
-                    let v0 = Math.sqrt(Math.max(1.5, vTargetFt * vTargetFt + 2.0 * fricFt * distFt + 2.0 * G_ROLL_FT * elevDiffFt));
-                    let theta = 0.0;
+                    // Energy-based initial guess for launch speed (ft/s) that clears any intermediate crest
+                    const vBase = Math.sqrt(Math.max(1.5, vTargetFt * vTargetFt + 2.0 * fricFt * distFt + 2.0 * G_ROLL_FT * maxStraightRiseFt));
 
                     function evalShot(th, spd) {
                         const s = simulatePutt(bx, bz, th, spd, state.stimp, ux, uz, rightX, rightZ, distFt);
@@ -2458,17 +2624,31 @@
                         return { s, errLat, errSpd, cost };
                     }
 
-                    let best = evalShot(theta, v0);
-                    let bestTheta = theta, bestV0 = v0;
+                    // Coarse warm-start across a fan of launch angles so steep ridge putts start near the true basin
+                    let bestTheta = 0.0, bestV0 = vBase;
+                    let best = evalShot(bestTheta, bestV0);
+                    if (!best.s.crossed || Math.abs(best.errLat) > 1.5) {
+                        const seedAngles = [-0.85, -0.55, -0.30, -0.12, 0.0, 0.12, 0.30, 0.55, 0.85];
+                        for (let i = 0; i < seedAngles.length; i++) {
+                            const th = seedAngles[i];
+                            const spd = vBase / Math.max(0.55, Math.cos(th));
+                            const cand = evalShot(th, spd);
+                            if (cand.cost < best.cost) {
+                                best = cand;
+                                bestTheta = th;
+                                bestV0 = spd;
+                            }
+                        }
+                    }
 
                     // Damped 2D Newton shooting solver with backtracking line search
-                    for (let iter = 0; iter < 22; iter++) {
+                    for (let iter = 0; iter < 30; iter++) {
                         if (best.s.crossed && Math.abs(best.errLat) < 0.015 && Math.abs(best.errSpd) < 0.12) break;
 
                         // Ensure the current guess reaches the hole plane before refining lateral angle
                         if (!best.s.crossed) {
                             const shortFt = Math.max(0.5, distFt - best.s.maxVFt);
-                            const nextV = Math.min(42.0, Math.sqrt(bestV0 * bestV0 + 2.2 * fricFt * shortFt + 2.0));
+                            const nextV = Math.min(48.0, Math.sqrt(bestV0 * bestV0 + 2.2 * fricFt * shortFt + 2.0));
                             const cand = evalShot(bestTheta, nextV);
                             if (cand.cost < best.cost || cand.s.crossed || cand.s.maxVFt > best.s.maxVFt) {
                                 best = cand; bestV0 = nextV;
@@ -2497,13 +2677,13 @@
                         }
 
                         // Clamp single-iteration steps for stability
-                        stepTh = Math.max(-0.35, Math.min(0.35, stepTh));
-                        stepV = Math.max(-6.0, Math.min(6.0, stepV));
+                        stepTh = Math.max(-0.40, Math.min(0.40, stepTh));
+                        stepV = Math.max(-7.0, Math.min(7.0, stepV));
 
                         let improved = false;
-                        for (const alpha of [1.0, 0.5, 0.25, 0.1]) {
-                            const candTh = Math.max(-1.05, Math.min(1.05, bestTheta + stepTh * alpha));
-                            const candV = Math.max(0.5, Math.min(45.0, bestV0 + stepV * alpha));
+                        for (const alpha of [1.0, 0.5, 0.25, 0.1, 0.03]) {
+                            const candTh = Math.max(-1.25, Math.min(1.25, bestTheta + stepTh * alpha));
+                            const candV = Math.max(0.5, Math.min(50.0, bestV0 + stepV * alpha));
                             const cand = evalShot(candTh, candV);
                             if (cand.cost < best.cost) {
                                 best = cand;
@@ -2516,9 +2696,22 @@
                         if (!improved) break;
                     }
 
-                    currentPuttPath = best.s.path.slice(0, best.s.closestIdx + 1);
-                    // Only snap final point if solver already landed right at the cup (< 0.15 ft)
-                    if (currentPuttPath.length > 0 && best.s.crossed && Math.abs(best.errLat) < 0.15) {
+                    currentPuttPath = best.s.path.slice(0, best.s.closestIdx + 1).map(p => ({ x: p.x, z: p.z }));
+                    // Smoothly blend any small remaining residual along t^2 so the putt finishes cleanly in the cup
+                    // without disturbing the initial launch tangent at the ball
+                    if (currentPuttPath.length >= 2) {
+                        const last = currentPuttPath[currentPuttPath.length - 1];
+                        const resX = px - last.x, resZ = pz - last.z;
+                        const resDist = Math.hypot(resX, resZ);
+                        if (resDist > 1e-4) {
+                            const nPts = currentPuttPath.length - 1;
+                            for (let i = 1; i <= nPts; i++) {
+                                const t = i / nPts;
+                                const w = t * t;
+                                currentPuttPath[i].x += resX * w;
+                                currentPuttPath[i].z += resZ * w;
+                            }
+                        }
                         currentPuttPath[currentPuttPath.length - 1] = { x: px, z: pz };
                     }
 
@@ -2550,66 +2743,108 @@
                     );
                     aimLine.computeLineDistances(); aimLineGroup.add(aimLine);
 
+                    // Compute physics-based Plays Like, Elevation, Aim Offset & Break metrics
                     const elevInches = elevDiffFt * 12.0;
-                    // True physics-based Plays Like distance: flat-ground distance equivalent of solved launch speed
-                    const flatEquivFt = (bestV0 * bestV0 - vTargetFt * vTargetFt) / (2.0 * fricFt);
-                    const playsLikeFt = Math.max(0.5, Number.isFinite(flatEquivFt) && flatEquivFt > 0.5
-                        ? flatEquivFt
-                        : distFt + (elevInches / 1.5) * (state.stimp / 10.5));
-
-                    // Exact tangent aim offset at hole depth (positive = Right, negative = Left)
-                    const aimOffsetIn = Math.max(-180, Math.min(180, distFt * Math.tan(bestTheta) * 12.0));
-
-                    let maxL = 0, maxR = 0;
-                    currentPuttPath.forEach(pt => {
-                        const perpFt = ((pt.x - bx) * rightX + (pt.z - bz) * rightZ) * fpu;
-                        if (perpFt > maxR) maxR = perpFt;
-                        if (perpFt < maxL) maxL = perpFt;
-                    });
-                    const rightIn = maxR * 12.0, leftIn = Math.abs(maxL) * 12.0;
+                    const playsLikeFt = Math.max(0.5, (bestV0 * bestV0 - vTargetFt * vTargetFt) / (2.0 * fricFt));
+                    // Keep exact unclamped tangent offset so the yellow aim line always leaves tangent to the break curve
+                    const aimOffsetIn = distFt * Math.tan(bestTheta) * 12.0;
+                    let maxLeft = 0, maxRight = 0;
+                    for (let i = 0; i < currentPuttPath.length; i++) {
+                        const ox = currentPuttPath[i].x - bx, oz = currentPuttPath[i].z - bz;
+                        const perp = ox * rightX + oz * rightZ;
+                        if (perp > maxRight) maxRight = perp;
+                        if (perp < maxLeft) maxLeft = perp;
+                    }
+                    const rightIn = maxRight * fpu * 12.0;
+                    const leftIn = Math.abs(maxLeft) * fpu * 12.0;
                     const maxBreakIn = Math.max(rightIn, leftIn);
 
-                    // True S-curve double-break check on evenly sampled interior points
-                    let isDoubleBreak = false;
-                    if (currentPuttPath.length > 6 && maxBreakIn >= 4.0) {
-                        const res = [];
-                        for (let k = 0; k < 10; k++) {
-                            const idx = Math.min(currentPuttPath.length - 2, Math.floor((k / 9) * (currentPuttPath.length - 2)));
-                            const pt = currentPuttPath[idx];
-                            res.push(((pt.x - bx) * rightX + (pt.z - bz) * rightZ) * fpu * 12.0);
+                    // Trace elevation & curvature along the ACTUAL curved putt path
+                    const pathLen = currentPuttPath.length;
+                    const cumArc = [0];
+                    for (let i = 1; i < pathLen; i++) {
+                        cumArc.push(cumArc[i - 1] + Math.hypot(
+                            currentPuttPath[i].x - currentPuttPath[i - 1].x,
+                            currentPuttPath[i].z - currentPuttPath[i - 1].z
+                        ));
+                    }
+                    const totalArc = Math.max(0.01, cumArc[pathLen - 1] || straightDist);
+
+                    function samplePathPoint(frac) {
+                        const targetS = Math.max(0, Math.min(1, frac)) * totalArc;
+                        for (let i = 1; i < pathLen; i++) {
+                            if (cumArc[i] >= targetS) {
+                                const seg = Math.max(1e-6, cumArc[i] - cumArc[i - 1]);
+                                const t = (targetS - cumArc[i - 1]) / seg;
+                                return {
+                                    x: currentPuttPath[i - 1].x + (currentPuttPath[i].x - currentPuttPath[i - 1].x) * t,
+                                    z: currentPuttPath[i - 1].z + (currentPuttPath[i].z - currentPuttPath[i - 1].z) * t
+                                };
+                            }
                         }
-                        let posB = 0, negB = 0;
-                        for (let k = 1; k < res.length - 1; k++) {
-                            const bend = res[k + 1] - 2 * res[k] + res[k - 1];
-                            if (bend > posB) posB = bend;
-                            if (bend < negB) negB = bend;
-                        }
-                        const thr = Math.max(1.5, maxBreakIn * 0.15);
-                        if (posB > thr && Math.abs(negB) > thr) isDoubleBreak = true;
+                        return currentPuttPath[pathLen - 1] || { x: px, z: pz };
                     }
 
-                    let breakStr = 'Straight';
-                    if (maxBreakIn >= 1.2) {
-                        if (isDoubleBreak) breakStr = `${maxBreakIn.toFixed(0)}" Double`;
-                        else if (rightIn >= leftIn) breakStr = `${maxBreakIn.toFixed(0)}" R-to-L`;
-                        else breakStr = `${maxBreakIn.toFixed(0)}" L-to-R`;
+                    // Smooth arc-length S-curve curvature reversal check for true double-breakers
+                    const sampleCount = 10;
+                    const sampleUIn = [];
+                    for (let s = 0; s <= sampleCount; s++) {
+                        const pt = samplePathPoint(s / sampleCount);
+                        sampleUIn.push(((pt.x - bx) * rightX + (pt.z - bz) * rightZ) * fpu * 12.0);
                     }
+                    let maxPosBend = 0, maxNegBend = 0;
+                    for (let i = 1; i < sampleUIn.length - 1; i++) {
+                        const bend = sampleUIn[i + 1] - 2 * sampleUIn[i] + sampleUIn[i - 1];
+                        if (bend > maxPosBend) maxPosBend = bend;
+                        if (-bend > maxNegBend) maxNegBend = -bend;
+                    }
+                    const isDoubleBreak = (
+                        maxPosBend >= 1.5 &&
+                        maxNegBend >= 1.5 &&
+                        Math.min(maxPosBend, maxNegBend) >= maxBreakIn * 0.15
+                    );
+
+                    const displayBreakIn = isDoubleBreak ? maxBreakIn : Math.abs(aimOffsetIn);
+                    let breakStr = 'Straight';
+                    if (displayBreakIn >= 1.2 || maxBreakIn >= 1.2) {
+                        if (isDoubleBreak) breakStr = `${maxBreakIn.toFixed(0)}" Double`;
+                        else if (aimOffsetIn >= 0) breakStr = `${displayBreakIn.toFixed(0)}" R-to-L`;
+                        else breakStr = `${displayBreakIn.toFixed(0)}" L-to-R`;
+                    }
+
+                    // Detect crest (uphill then downhill) or swale (downhill then uphill) along the real path
+                    const startH = getRawHeight(bx, bz);
+                    const endH = getRawHeight(px, pz);
+                    let maxPathH = startH, peakFrac = 0;
+                    let minPathH = startH, valleyFrac = 0;
+                    for (let s = 0; s <= 24; s++) {
+                        const fr = s / 24;
+                        const pt = samplePathPoint(fr);
+                        const hVal = getRawHeight(pt.x, pt.z);
+                        if (hVal > maxPathH) { maxPathH = hVal; peakFrac = fr; }
+                        if (hVal < minPathH) { minPathH = hVal; valleyFrac = fr; }
+                    }
+                    const climbToPeakIn = (maxPathH - startH) * fpu * 12.0;
+                    const dropFromPeakIn = (maxPathH - endH) * fpu * 12.0;
+                    const dropToValleyIn = (startH - minPathH) * fpu * 12.0;
+                    const climbFromValleyIn = (endH - minPathH) * fpu * 12.0;
 
                     const thirds = [];
                     let lateSnapDir = null;
+                    const arcDistFt = totalArc * fpu;
                     for (let t = 0; t < 3; t++) {
-                        const f0 = t / 3, f1 = (t + 1) / 3;
-                        const x0 = bx + dx * f0, z0 = bz + dz * f0;
-                        const x1 = bx + dx * f1, z1 = bz + dz * f1;
-                        const dH = (getRawHeight(x1, z1) - getRawHeight(x0, z0)) * fpu * 12.0;
-                        const segIn = (distFt / 3.0) * 12.0;
+                        const p0 = samplePathPoint(t / 3);
+                        const p1 = samplePathPoint((t + 1) / 3);
+                        const dH = (getRawHeight(p1.x, p1.z) - getRawHeight(p0.x, p0.z)) * fpu * 12.0;
+                        const segIn = (arcDistFt / 3.0) * 12.0;
                         const gradePct = (dH / Math.max(segIn, 1.0)) * 100.0;
                         if (gradePct > 1.3) thirds.push('Uphill');
                         else if (gradePct < -1.3) thirds.push('Downhill');
                         else thirds.push('Level');
 
                         if (t === 2) {
-                            const g = getGradient((x0 + x1) * 0.5, (z0 + z1) * 0.5);
+                            const pm = samplePathPoint(5 / 6);
+                            const g = getGradient(pm.x, pm.z);
                             const latSlope = -(g.gx * rightX + g.gz * rightZ);
                             if (Math.abs(latSlope) > 0.08) lateSnapDir = latSlope > 0 ? 'right' : 'left';
                         }
@@ -2624,7 +2859,9 @@
                     }
 
                     lastPuttAnalysis = {
-                        distFt, playsLikeFt, elevInches, breakStr, maxBreakIn, aimOffsetIn, isDoubleBreak, thirds, lateSnapDir, initialKickDir
+                        distFt, playsLikeFt, elevInches, breakStr, maxBreakIn, displayBreakIn, aimOffsetIn,
+                        isDoubleBreak, thirds, lateSnapDir, initialKickDir,
+                        climbToPeakIn, dropFromPeakIn, peakFrac, dropToValleyIn, climbFromValleyIn, valleyFrac
                     };
                     updateAllReadouts(lastPuttAnalysis);
                 } catch (err) {
@@ -2648,12 +2885,30 @@
                 document.getElementById('fs-meta-stamp').textContent = `${cName} • ${getTodayLabel()} • ${APP_VERSION}`;
                 document.getElementById('fs-dist').textContent = `${a.distFt.toFixed(1)} ft`;
                 document.getElementById('fs-plays').textContent = `${a.playsLikeFt.toFixed(1)} ft`;
-                document.getElementById('fs-plays-sub').textContent = `${Math.round((a.playsLikeFt / Math.max(a.distFt, 0.5)) * 100)}% pace`;
+                const pacePct = Math.round((a.playsLikeFt / Math.max(a.distFt, 0.5)) * 100);
+                document.getElementById('fs-plays-sub').textContent = pacePct > 100 ? `+${pacePct - 100}% pace` : `${pacePct}% pace`;
+
+                // Show green Pace legend item only when softer putt stop-circle is drawn on the 2D diagram
+                const paceLegendEl = document.getElementById('fs-legend-pace');
+                if (paceLegendEl) {
+                    const pctDiff = Math.round(((Math.max(0.5, a.playsLikeFt) - Math.max(1.0, a.distFt)) / Math.max(a.distFt, 0.5)) * 100);
+                    paceLegendEl.classList.toggle('hidden', pctDiff > -3);
+                }
+
                 const fe = document.getElementById('fs-elev'), fes = document.getElementById('fs-elev-sub');
-                if (Math.abs(a.elevInches) < 1) { fe.textContent = 'Flat'; fes.textContent = 'Level'; }
-                else { fe.textContent = `${a.elevInches > 0 ? '+' : ''}${a.elevInches.toFixed(0)}"`; fes.textContent = a.elevInches > 0 ? 'Uphill' : 'Downhill'; }
+                const isUpThenDown = (a.climbToPeakIn || 0) >= 2.0 && (a.dropFromPeakIn || 0) >= 1.5;
+                const isDownThenUp = (a.dropToValleyIn || 0) >= 2.0 && (a.climbFromValleyIn || 0) >= 1.5;
+                if (Math.abs(a.elevInches) < 1) {
+                    fe.textContent = 'Flat';
+                    fes.textContent = isUpThenDown ? 'Uphill then downhill' : (isDownThenUp ? 'Downhill then uphill' : 'Level');
+                } else {
+                    fe.textContent = `${a.elevInches > 0 ? '+' : ''}${a.elevInches.toFixed(0)}"`;
+                    fes.textContent = isUpThenDown
+                        ? 'Uphill then downhill'
+                        : (isDownThenUp ? 'Downhill then uphill' : (a.elevInches > 0 ? 'Uphill' : 'Downhill'));
+                }
                 document.getElementById('fs-break').textContent = a.breakStr;
-                document.getElementById('fs-break-sub').textContent = `${(a.maxBreakIn / 4.25).toFixed(1)} cups`;
+                document.getElementById('fs-break-sub').textContent = formatBreakSubLabel(a.displayBreakIn != null ? a.displayBreakIn : a.maxBreakIn);
                 document.getElementById('fs-2d-aim-badge').textContent = caddie.target.badgeLabel;
                 document.getElementById('fs-caddie-aim-short').textContent = caddie.target.shortLabel;
                 document.getElementById('fs-caddie-text').textContent = caddie.fullText;
