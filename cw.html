@@ -44,7 +44,7 @@
         /* 3. UI Overlays */
         .top-bar, .action-bar { position: fixed; z-index: 1000; pointer-events: auto; }
         #controls-drawer, #putt-hud { position: fixed; z-index: 1001; pointer-events: auto; }
-
+        #green-specs-popover { position: fixed; top: 56px; left: 12px; z-index: 1002; pointer-events: auto; }
         .top-bar {
             top: 0; left: 0; right: 0; min-height: 52px;
             background: rgba(10, 16, 24, 0.88);
@@ -65,7 +65,7 @@
         /* Fixed Putt Readout bar right above the bottom action pills */
         #putt-hud {
             bottom: 66px; left: 50%; transform: translateX(-50%);
-            width: min(360px, calc(100vw - 24px));
+            width: min(440px, calc(100vw - 24px));
         }
         .action-bar { bottom: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 16px); }
 
@@ -180,20 +180,16 @@
     <!-- Transient Status Toast -->
     <div id="status-toast" class="hidden">
         <div class="glass-panel px-4 py-1.5 rounded-full text-xs font-semibold text-sky-300 border border-sky-400/45 shadow-lg whitespace-nowrap">
-            <span id="status-toast-text">Ready</span>
+            <span id="status-toast-text">Loaded</span>
         </div>
     </div>
 
-    <!-- 2. TOP HEADER BAR (2 Compact Rows: Nav+Share, Pin+Stimp inline) -->
+    <!-- 2. TOP BAR -->
     <header id="top-bar" class="top-bar ui-panel flex flex-col gap-1.5 px-3 py-2">
-        <!-- Row 1: Course Info, Controls, Hole Selector, Share -->
+        <!-- Row 1: Course Info, Hole Selector, Green Specs, Heatmap, Share -->
         <div class="flex items-center justify-between gap-2 w-full">
             <div class="flex items-center gap-1.5 min-w-0">
                 <button id="btn-show-splash" type="button" class="w-8 h-8 rounded-xl bg-white/10 border border-[#c8b08a]/35 hover:bg-white/20 text-[#f3e5cc] text-sm font-bold flex items-center justify-center transition cursor-pointer shrink-0" title="Course Info &amp; Switcher" aria-label="Course Info">&#9432;</button>
-                <button id="btn-toggle-controls" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400/50 hover:bg-emerald-500/30 text-emerald-200 transition flex items-center gap-1 whitespace-nowrap cursor-pointer shrink-0">
-                    <span>Controls</span>
-                    <span id="controls-caret" class="text-[10px] leading-none">&#9662;</span>
-                </button>
                 <div class="flex items-center gap-1 shrink-0">
                     <button id="btn-prev-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Previous Hole">&#9664;</button>
                     <select id="hole-select" aria-label="Select Hole" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-white/10 border border-white/15 text-white outline-none cursor-pointer">
@@ -201,6 +197,18 @@
                     </select>
                     <button id="btn-next-hole" type="button" class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 hover:bg-white/20 text-white text-[11px] flex items-center justify-center transition cursor-pointer" title="Next Hole">&#9654;</button>
                 </div>
+                <button id="btn-toggle-specs" type="button" class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-emerald-200 flex items-center justify-center transition cursor-pointer shrink-0" title="Green Depth, Width &amp; Relief" aria-label="Green Dimensions">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.3 8.7 8.7 21.3c-.4.4-1 .4-1.4 0l-4.6-4.6c-.4-.4-.4-1 0-1.4L15.3 2.7c.4-.4 1-.4 1.4 0l4.6 4.6c.4.4.4 1 0 1.4Z"/>
+                        <path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/><path d="m4.5 13.5 2 2"/>
+                    </svg>
+                </button>
+                <button id="btn-toggle-heatmap" type="button" class="px-2.5 h-8 rounded-xl text-[11px] font-semibold bg-white/10 border border-white/15 hover:bg-white/20 text-slate-200 flex items-center gap-1 transition whitespace-nowrap cursor-pointer shrink-0" title="Toggle Elevation Heatmap" aria-label="Toggle Elevation Heatmap">
+                    <span>Heatmap</span>
+                </button>
+                <button id="btn-top-scorecard" type="button" class="hidden px-2.5 h-8 rounded-xl text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition whitespace-nowrap cursor-pointer shrink-0" title="Open Scorecard">
+                    Card
+                </button>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span id="top-course-name" class="hidden md:inline text-xs font-semibold text-[#f3e5cc] truncate max-w-[180px]"></span>
@@ -241,61 +249,23 @@
         </div>
     </div>
 
-    <!-- 3. COLLAPSIBLE CONTROLS DRAWER -->
-    <aside id="controls-drawer" class="hidden ui-panel">
-        <div class="glass-panel rounded-2xl overflow-hidden">
-            <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div id="drawer-hole-badge" class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold text-xs shrink-0">1</div>
-                    <div class="min-w-0">
-                        <h2 id="drawer-hole-title" class="text-xs font-semibold text-white truncate">Hole 1 Controls</h2>
-                        <p class="text-[10px] text-slate-400">Scale, Dimensions &amp; Heatmap</p>
-                    </div>
-                </div>
-                <button id="btn-close-drawer" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center justify-center cursor-pointer">&#9652;</button>
-            </div>
-            <div class="p-3.5 space-y-3.5">
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Slope Scale</span>
-                        <span id="scale-val" class="text-xs font-semibold text-emerald-300 tabular-nums">1x</span>
-                    </div>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" data-scale="1" class="scale-btn btn-active py-1.5 rounded-xl text-xs font-bold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">1x</button>
-                        <button type="button" data-scale="2" class="scale-btn py-1.5 rounded-xl text-xs font-bold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">2x</button>
-                        <button type="button" data-scale="3" class="scale-btn py-1.5 rounded-xl text-xs font-bold bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition cursor-pointer">3x</button>
-                    </div>
-                </div>
-                <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs">
-                    <div class="flex justify-between"><span class="text-slate-400">Green Depth</span><span id="depth-val" class="font-semibold text-emerald-300 tabular-nums">-- yds</span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Green Width</span><span id="width-val" class="font-semibold text-emerald-300 tabular-nums">-- yds</span></div>
-                    <div class="flex justify-between"><span class="text-slate-400">Green Relief</span><span id="relief-val" class="font-semibold text-sky-300 tabular-nums">-- ft</span></div>
-                </div>
-                <div class="pt-2 border-t border-white/10">
-                    <label class="flex items-center justify-between cursor-pointer py-0.5">
-                        <span class="text-xs font-medium text-slate-200">Elevation Heatmap</span>
-                        <div class="relative">
-                            <input id="toggle-heatmap" type="checkbox" class="sr-only peer">
-                            <div class="w-9 h-5 bg-white/15 rounded-full peer-checked:bg-emerald-500 toggle-track"></div>
-                            <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow peer-checked:translate-x-4 toggle-dot"></div>
-                        </div>
-                    </label>
-                </div>
-                <button id="btn-drawer-scorecard" type="button" class="hidden w-full px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition cursor-pointer">Open Scorecard</button>
-            </div>
-        </div>
-    </aside>
-
     <!-- 4. FIXED 2-MODE PUTT READOUT BAR (Above Bottom Controls) -->
     <section id="putt-hud" class="ui-panel">
-        <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
+        <div class="glass-panel rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0 shadow-[0_0_6px_#ff6600]"></span>
                 <span id="hud-mini-dist" class="text-sm font-bold text-white tabular-nums">-- ft</span>
                 <span class="text-slate-500">&bull;</span>
                 <span id="hud-mini-break" class="text-sm font-semibold text-yellow-300 tabular-nums truncate">--</span>
             </div>
-            <button id="btn-hud-fullscreen" type="button" class="w-7 h-7 rounded-lg bg-[#7a0b3a]/90 hover:bg-[#99154c] border border-rose-300/35 text-white font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer" title="Full-Screen Caddie Advice" aria-label="Full-Screen Caddie Advice">&#10530;</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-0.5 bg-white/5 rounded-lg p-0.5 border border-white/10" title="Slope Exaggeration Scale">
+                    <button type="button" data-scale="1" class="scale-btn btn-active px-2 py-1 rounded-md text-[10px] font-bold bg-transparent border border-transparent hover:bg-white/15 text-slate-200 transition cursor-pointer">1x</button>
+                    <button type="button" data-scale="2" class="scale-btn px-2 py-1 rounded-md text-[10px] font-bold bg-transparent border border-transparent hover:bg-white/15 text-slate-200 transition cursor-pointer">2x</button>
+                    <button type="button" data-scale="3" class="scale-btn px-2 py-1 rounded-md text-[10px] font-bold bg-transparent border border-transparent hover:bg-white/15 text-slate-200 transition cursor-pointer">3x</button>
+                </div>
+                <button id="btn-hud-fullscreen" type="button" class="w-7 h-7 rounded-lg bg-[#7a0b3a]/90 hover:bg-[#99154c] border border-rose-300/35 text-white font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer" title="Full-Screen Caddie Advice" aria-label="Full-Screen Caddie Advice">&#10530;</button>
+            </div>
         </div>
     </section>
 
@@ -376,23 +346,43 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Compact 2D Hole Minimap beside the 4 stats (Pin Flag & Ball Only) -->
-                    <div class="rounded-xl bg-[#0b2316] border border-emerald-400/20 p-1.5 shrink-0 flex flex-col sm:w-[132px]">
-                        <div id="hole-minimap-wrapper" class="relative w-full h-24 sm:h-full sm:min-h-[108px] overflow-hidden rounded-lg bg-[#103521]">
+                    <!-- Compact Side-by-Side 2D Green Map (no putt line) -->
+                    <div class="w-full sm:w-[138px] md:w-[152px] h-[112px] sm:h-auto rounded-xl bg-[#0d1915] border border-white/10 p-1.5 flex flex-col shrink-0">
+                        <div id="hole-minimap-wrapper" class="flex-1 relative min-h-[80px] rounded-lg overflow-hidden bg-[#0d2b1b]">
                             <canvas id="hole-minimap-canvas" class="absolute inset-0 w-full h-full block"></canvas>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex-1 rounded-2xl bg-gradient-to-b from-[#112217] to-[#0a160f] border border-emerald-400/20 p-3 sm:p-4 flex flex-col min-h-[140px]">
-                    <div class="pb-2 mb-2 border-b border-white/10 shrink-0">
-                        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#e5cfa8]">Caddie&rsquo;s Read</span>
+                <!-- Caddie's Read Advice Box -->
+                <div class="flex-1 rounded-2xl bg-gradient-to-b from-[#112217] to-[#0a160f] border border-emerald-400/20 p-3.5 sm:p-5 flex flex-col min-h-[140px]">
+                    <div class="pb-2 mb-2.5 border-b border-white/10 shrink-0">
+                        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#e5cfa8]">Caddie&rsquo;s Read</span>
                     </div>
-                    <p id="fs-caddie-text" class="text-sm sm:text-lg font-medium text-white leading-relaxed">
+                    <p id="fs-caddie-text" class="text-base sm:text-xl font-medium text-white leading-relaxed">
                         Aim center cup. This is a normal speed putt.
                     </p>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. COMPACT GREEN SPECS POPOVER (Replaces Controls Drawer) -->
+    <div id="green-specs-popover" class="hidden ui-panel">
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-4 text-xs">
+            <div class="text-center">
+                <div class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Depth</div>
+                <div id="depth-val" class="font-bold text-emerald-300 tabular-nums whitespace-nowrap">-- yds</div>
+            </div>
+            <div class="w-px h-6 bg-white/15"></div>
+            <div class="text-center">
+                <div class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Width</div>
+                <div id="width-val" class="font-bold text-emerald-300 tabular-nums whitespace-nowrap">-- yds</div>
+            </div>
+            <div class="w-px h-6 bg-white/15"></div>
+            <div class="text-center">
+                <div class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Relief</div>
+                <div id="relief-val" class="font-bold text-sky-300 tabular-nums whitespace-nowrap">-- ft</div>
             </div>
         </div>
     </div>
@@ -995,9 +985,9 @@
                 // Only show Scorecard button when a course with a valid http(s) URL is selected
                 const hasScorecard = isValidScorecardUrl(m.scorecardFrontUrl) || isValidScorecardUrl(m.scorecardBackUrl);
                 const btnSplashSc = document.getElementById('btn-open-scorecard');
-                const btnDrawerSc = document.getElementById('btn-drawer-scorecard');
+                const btnTopSc = document.getElementById('btn-top-scorecard');
                 if (btnSplashSc) btnSplashSc.classList.toggle('hidden', !hasScorecard);
-                if (btnDrawerSc) btnDrawerSc.classList.toggle('hidden', !hasScorecard);
+                if (btnTopSc) btnTopSc.classList.toggle('hidden', !hasScorecard);
 
                 const contactParts = [];
                 if (m.phone) contactParts.push(`<a href="tel:${m.phone.replace(/\D/g, '')}" class="text-emerald-300 underline">${m.phone}</a>`);
@@ -1318,6 +1308,16 @@
                 const elFsModal = document.getElementById('fullscreen-putt-modal');
 
                 if (mode === 'full') {
+                    // Auto-switch back to Orbit mode so the placement toast never lingers on the Caddie Advice screen
+                    state.mode = 'orbit';
+                    document.querySelectorAll('.mode-btn').forEach(b => {
+                        b.classList.toggle('btn-active', b.dataset.mode === 'orbit');
+                    });
+                    const elToast = document.getElementById('placement-toast');
+                    if (elToast) elToast.classList.add('hidden');
+                    if (hoverRing) hoverRing.visible = false;
+                    if (renderer && renderer.domElement) renderer.domElement.style.cursor = 'grab';
+
                     elHud.classList.add('hidden');
                     elFsModal.classList.add('open');
                     requestAnimationFrame(() => {
@@ -2217,12 +2217,12 @@
                     state.ballPos = clampPointToGreen(bx, bz);
 
                     const m = hole.metrics || {};
-                    document.getElementById('drawer-hole-badge').textContent = String(hole.hole);
-                    document.getElementById('drawer-hole-title').textContent = `Hole ${hole.hole} Controls`;
-                    document.getElementById('depth-val').textContent = m.depthYds ? `${m.depthYds.toFixed(1)} yds` : '-- yds';
-                    document.getElementById('width-val').textContent = m.widthYds ? `${m.widthYds.toFixed(1)} yds` : '-- yds';
-                    document.getElementById('relief-val').textContent = m.greenReliefFt != null ? `${m.greenReliefFt.toFixed(1)} ft` : '-- ft';
-
+                    const elDepth = document.getElementById('depth-val');
+                    const elWidth = document.getElementById('width-val');
+                    const elRelief = document.getElementById('relief-val');
+                    if (elDepth) elDepth.textContent = m.depthYds ? `${m.depthYds.toFixed(1)} yds` : '-- yds';
+                    if (elWidth) elWidth.textContent = m.widthYds ? `${m.widthYds.toFixed(1)} yds` : '-- yds';
+                    if (elRelief) elRelief.textContent = m.greenReliefFt != null ? `${m.greenReliefFt.toFixed(1)} ft` : '-- ft';
                     updateTerrainTexture();
                     updateTerrainGeometry();
                     buildSlopeArrows();
@@ -2685,8 +2685,33 @@
                 document.getElementById('btn-top-share').addEventListener('click', () => shareApp(false));
                 document.getElementById('btn-fs-share').addEventListener('click', () => shareApp(true));
 
+                document.getElementById('btn-splash-load-bundle').addEventListener('click', () => elBundleInput.click());
+                elBundleInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        try {
+                            const raw = JSON.parse(String(reader.result));
+                            const norm = normalizeBundle(raw);
+                            courseStore.courses = norm.courses;
+                            courseStore.courseIds = norm.courseIds;
+                            activateCourse(pickInitialCourseId(norm.courseIds), raw);
+                            showStatusToast(`Loaded ${courseStore.courseIds.length} course(s)`, false);
+                        } catch (err) {
+                            showStatusToast(`Bundle error: ${err.message}`, true);
+                        }
+                    };
+                    reader.readAsText(file);
+                    e.target.value = '';
+                });
+                elCourseSelect.addEventListener('change', (e) => {
+                    if (e.target.value) activateCourse(e.target.value, null);
+                });
+
                 document.getElementById('btn-open-scorecard').addEventListener('click', openScorecardModal);
-                document.getElementById('btn-drawer-scorecard').addEventListener('click', openScorecardModal);
+                const btnTopScorecard = document.getElementById('btn-top-scorecard');
+                if (btnTopScorecard) btnTopScorecard.addEventListener('click', openScorecardModal);
                 document.getElementById('btn-close-scorecard').addEventListener('click', closeScorecardModal);
                 document.getElementById('btn-close-scorecard-fab').addEventListener('click', closeScorecardModal);
                 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && scorecardOpen) closeScorecardModal(); });
@@ -2694,40 +2719,26 @@
                 document.getElementById('btn-sc-back').addEventListener('click', () => showScorecardSide('back'));
                 document.getElementById('btn-sc-zoom-in').addEventListener('click', () => setScorecardZoom(scViewer.scale * 1.35));
                 document.getElementById('btn-sc-zoom-out').addEventListener('click', () => setScorecardZoom(scViewer.scale / 1.35));
-                document.getElementById('btn-sc-zoom-reset').addEventListener('click', resetScorecardZoom);
+                // Compact Green Dimensions Toggle Popover
+                const btnToggleSpecs = document.getElementById('btn-toggle-specs');
+                const elSpecsPopover = document.getElementById('green-specs-popover');
+                if (btnToggleSpecs && elSpecsPopover) {
+                    btnToggleSpecs.addEventListener('click', () => {
+                        const open = elSpecsPopover.classList.contains('hidden');
+                        elSpecsPopover.classList.toggle('hidden', !open);
+                        btnToggleSpecs.classList.toggle('btn-active', open);
+                    });
+                }
 
-                document.getElementById('btn-splash-load-bundle').addEventListener('click', () => elBundleInput.click());
-                elCourseSelect.addEventListener('change', (e) => { if (e.target.value) activateCourse(e.target.value, null); });
-
-                elBundleInput.addEventListener('change', (e) => {
-                    const file = e.target.files && e.target.files[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        try {
-                            const parsed = JSON.parse(String(reader.result));
-                            const norm = normalizeBundle(parsed);
-                            courseStore.courses = norm.courses; courseStore.courseIds = norm.courseIds;
-                            activateCourse(pickInitialCourseId(norm.courseIds), parsed);
-                            showStatusToast(`Loaded ${norm.courseIds.length} course(s)`, false);
-                        } catch (err) {
-                            showStatusToast(`Bundle Error: ${err.message}`, true);
-                        }
-                    };
-                    reader.readAsText(file);
-                    e.target.value = '';
-                });
-
-                document.getElementById('btn-toggle-controls').addEventListener('click', () => {
-                    state.drawerOpen = !state.drawerOpen;
-                    document.getElementById('controls-drawer').classList.toggle('hidden', !state.drawerOpen);
-                    document.getElementById('controls-caret').innerHTML = state.drawerOpen ? '&#9652;' : '&#9662;';
-                });
-                document.getElementById('btn-close-drawer').addEventListener('click', () => {
-                    state.drawerOpen = false;
-                    document.getElementById('controls-drawer').classList.add('hidden');
-                    document.getElementById('controls-caret').innerHTML = '&#9662;';
-                });
+                // Direct Elevation Heatmap Toggle on Main 3D View
+                const btnToggleHeatmap = document.getElementById('btn-toggle-heatmap');
+                if (btnToggleHeatmap) {
+                    btnToggleHeatmap.addEventListener('click', () => {
+                        state.showHeatmap = !state.showHeatmap;
+                        btnToggleHeatmap.classList.toggle('btn-active', state.showHeatmap);
+                        if (threeReady && currentHole()) updateTerrainTexture();
+                    });
+                }
 
                 document.getElementById('hole-select').addEventListener('change', (e) => {
                     state.holeIdx = parseInt(e.target.value, 10) || 0;
@@ -2783,7 +2794,8 @@
                     btn.addEventListener('click', () => {
                         const val = parseFloat(btn.dataset.scale) || 1;
                         state.slopeScale = val;
-                        document.getElementById('scale-val').textContent = `${val}x`;
+                        const scaleValEl = document.getElementById('scale-val');
+                        if (scaleValEl) scaleValEl.textContent = `${val}x`;
                         document.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('btn-active'));
                         btn.classList.add('btn-active');
                         if (threeReady && currentHole()) {
@@ -2793,11 +2805,6 @@
                             solveAndRenderPutt();
                         }
                     });
-                });
-
-                document.getElementById('toggle-heatmap').addEventListener('change', (e) => {
-                    state.showHeatmap = e.target.checked;
-                    if (threeReady && currentHole()) updateTerrainTexture();
                 });
 
                 document.querySelectorAll('.mode-btn').forEach(btn => {
