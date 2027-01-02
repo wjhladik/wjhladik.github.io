@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -304,12 +303,15 @@
     <div id="fullscreen-putt-modal" class="ui-panel">
         <!-- 2-Line Header -->
         <div class="px-3.5 py-2.5 bg-[#09120e] border-b border-white/10 shrink-0 space-y-2">
-            <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#ff6600] shadow-[0_0_8px_#ff6600] shrink-0"></span>
-                <span id="fs-context-line" class="text-sm sm:text-base font-bold text-white truncate">Hole 1 - Stimp 10.5</span>
+            <div class="flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#ff6600] shadow-[0_0_8px_#ff6600] shrink-0"></span>
+                    <span id="fs-context-line" class="text-sm sm:text-base font-bold text-white leading-snug pb-0.5">Hole 1 - Stimp 10.5</span>
+                </div>
+                <span class="text-[10px] sm:text-xs font-semibold text-emerald-300/80 whitespace-nowrap shrink-0 leading-snug">v6.0 &bull; 01/01/2027</span>
             </div>
             <div class="flex items-center justify-between gap-2">
-                <button id="btn-fs-back" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white cursor-pointer">&#8592; Back to 3D</button>
+                <button id="btn-fs-back" type="button" class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white leading-normal cursor-pointer">&#8592; Back to 3D</button>
                 <button id="btn-fs-share" type="button" class="w-9 h-8 rounded-xl bg-white/10 border border-white/15 hover:bg-white/20 text-slate-100 flex items-center justify-center cursor-pointer" title="Share Screenshot" aria-label="Share">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 5l7 7-7 7"/>
@@ -322,8 +324,8 @@
         <div class="flex-1 flex flex-row gap-2.5 sm:gap-3.5 p-2.5 sm:p-4 min-h-0 overflow-hidden">
             <!-- Left Panel: Aim Label + Outlined Pace Gauge + 2D Putt Line -->
             <div class="w-[38%] sm:w-[34%] max-w-[340px] flex flex-col rounded-2xl border border-emerald-400/20 bg-[#0b2316] overflow-hidden min-h-0">
-                <div class="px-2.5 py-1.5 bg-black/25 border-b border-white/10 text-center shrink-0">
-                    <span id="fs-2d-aim-badge" class="text-[11px] sm:text-xs font-bold text-amber-300 truncate block">Aim Center Cup</span>
+                <div class="px-2.5 py-2 bg-black/25 border-b border-white/10 text-center shrink-0">
+                    <span id="fs-2d-aim-badge" class="text-[11px] sm:text-xs font-bold text-amber-300 leading-snug block">Aim Center Cup</span>
                 </div>
                 <!-- Outlined Horizontal Pace Weight Gauge -->
                 <div id="fs-pace-gauge" class="px-2.5 py-1.5 bg-black/30 border-b border-white/10 shrink-0">
@@ -344,42 +346,42 @@
                     <span class="inline-flex items-center gap-1"><span class="w-3 border-t-2 border-dotted border-white inline-block"></span>Break</span>
                 </div>
             </div>
-
-            <!-- Right Panel: Compact 4 Stats + 2D Hole Minimap + Caddie's Read -->
+            <!-- Right Panel: Compact 4 Stats + Side-by-Side 2D Green Map + Caddie's Read -->
             <div class="flex-1 flex flex-col gap-2 sm:gap-3 min-w-0 min-h-0 overflow-y-auto pr-0.5">
-                <div class="grid grid-cols-2 gap-1.5 sm:gap-2.5 shrink-0">
-                    <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
-                        <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Distance</div>
-                        <div id="fs-dist" class="text-base sm:text-xl font-extrabold text-white tabular-nums leading-tight">-- ft</div>
-                    </div>
-                    <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
-                        <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Plays Like</div>
-                        <div class="flex items-baseline gap-1.5 flex-wrap">
-                            <span id="fs-plays" class="text-base sm:text-xl font-extrabold text-emerald-400 tabular-nums leading-tight">-- ft</span>
-                            <span id="fs-plays-sub" class="text-[10px] text-emerald-300/80">Normal pace</span>
+                <div class="flex flex-col sm:flex-row gap-2 sm:gap-2.5 shrink-0 items-stretch">
+                    <div class="flex-1 grid grid-cols-2 gap-1.5 sm:gap-2">
+                        <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
+                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Distance</div>
+                            <div id="fs-dist" class="text-base sm:text-xl font-extrabold text-white tabular-nums leading-tight">-- ft</div>
+                        </div>
+                        <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
+                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Plays Like</div>
+                            <div class="flex items-baseline gap-1.5 flex-wrap">
+                                <span id="fs-plays" class="text-base sm:text-xl font-extrabold text-emerald-400 tabular-nums leading-tight">-- ft</span>
+                                <span id="fs-plays-sub" class="text-[10px] text-emerald-300/80">Normal pace</span>
+                            </div>
+                        </div>
+                        <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
+                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Elevation</div>
+                            <div class="flex items-baseline gap-1.5 flex-wrap">
+                                <span id="fs-elev" class="text-base sm:text-xl font-extrabold text-sky-400 tabular-nums leading-tight">Flat</span>
+                                <span id="fs-elev-sub" class="text-[10px] text-slate-400">Level</span>
+                            </div>
+                        </div>
+                        <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
+                            <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Break</div>
+                            <div class="flex items-baseline gap-1.5 flex-wrap">
+                                <span id="fs-break" class="text-base sm:text-xl font-extrabold text-amber-300 tabular-nums leading-tight">Straight</span>
+                                <span id="fs-break-sub" class="text-[10px] text-amber-200/80">0.0 cups</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
-                        <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Elevation</div>
-                        <div class="flex items-baseline gap-1.5 flex-wrap">
-                            <span id="fs-elev" class="text-base sm:text-xl font-extrabold text-sky-400 tabular-nums leading-tight">Flat</span>
-                            <span id="fs-elev-sub" class="text-[10px] text-slate-400">Level</span>
-                        </div>
-                    </div>
-                    <div class="rounded-xl bg-[#0d1915] border border-white/10 px-2.5 py-2">
-                        <div class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-slate-400">Break</div>
-                        <div class="flex items-baseline gap-1.5 flex-wrap">
-                            <span id="fs-break" class="text-base sm:text-xl font-extrabold text-amber-300 tabular-nums leading-tight">Straight</span>
-                            <span id="fs-break-sub" class="text-[10px] text-amber-200/80">0.0 cups</span>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- 2D Hole Minimap (Pin & Ball Placement Only — No Putt Line) -->
-                <div class="rounded-xl bg-[#0b2316] border border-emerald-400/20 p-2 shrink-0 flex items-center justify-between gap-2">
-                    <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-300 px-1 shrink-0">Green Map</div>
-                    <div id="hole-minimap-wrapper" class="relative flex-1 h-24 sm:h-28 overflow-hidden rounded-lg bg-[#103521]">
-                        <canvas id="hole-minimap-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+                    <!-- Compact 2D Hole Minimap beside the 4 stats (Pin Flag & Ball Only) -->
+                    <div class="rounded-xl bg-[#0b2316] border border-emerald-400/20 p-1.5 shrink-0 flex flex-col sm:w-[132px]">
+                        <div id="hole-minimap-wrapper" class="relative w-full h-24 sm:h-full sm:min-h-[108px] overflow-hidden rounded-lg bg-[#103521]">
+                            <canvas id="hole-minimap-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+                        </div>
                     </div>
                 </div>
 
@@ -1385,17 +1387,21 @@
                 ctx.lineWidth = 1.2;
                 ctx.stroke();
 
-                // Pin (Flag dot)
+                // Pin (Cup + White Pole + Red Flag)
                 const px = toX(state.pinPos.x), py = toY(state.pinPos.z);
-                ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-                ctx.fillStyle = '#ef4444'; ctx.fill();
-                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+                ctx.beginPath(); ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+                ctx.fillStyle = '#091119'; ctx.fill();
+                ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.3; ctx.stroke();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py - 13); ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.moveTo(px, py - 13); ctx.lineTo(px + 9, py - 10); ctx.lineTo(px, py - 7); ctx.closePath(); ctx.fill();
 
                 // Ball (Orange dot) — NO putt line
                 const bx = toX(state.ballPos.x), by = toY(state.ballPos.z);
-                ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+                ctx.beginPath(); ctx.arc(bx, by, 4.0, 0, Math.PI * 2);
                 ctx.fillStyle = '#ff6600'; ctx.fill();
-                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
             }
 
             function draw2DPuttCanvas() {
@@ -2843,4 +2849,3 @@
     </script>
 </body>
 </html>
-```
