@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -110,10 +111,9 @@
     <!-- ===================================================================== -->
     <div id="splash-screen">
         <div class="w-full max-w-xl rounded-2xl border border-[#c8b08a]/40 bg-[#0d261a]/95 shadow-2xl overflow-hidden">
-            <div class="bg-[#081a12] px-6 py-4 flex items-center justify-center border-b-2 border-[#c8b08a]/60">
-                <h1 class="font-club-serif text-xl sm:text-2xl font-bold text-[#f3e5cc] tracking-wide text-center">
-                    Caddie Wampus v6.0 01/01/2027
-                </h1>
+            <div class="bg-[#f5f5f0] px-4 py-3 flex flex-col items-center justify-center border-b-2 border-[#c8b08a]/70">
+                <img src="7590.jpg" alt="Caddy Wampus Logo" class="w-full max-w-[340px] h-auto object-contain block" />
+                <span class="mt-0.5 text-[10px] font-bold tracking-widest uppercase text-emerald-900/80">v6.0 &bull; 01/01/2027</span>
             </div>
 
             <div class="px-6 py-5 sm:px-8 space-y-4 text-center">
@@ -131,6 +131,15 @@
                     <span id="splash-yards-pill" class="px-3.5 py-1 rounded-full bg-emerald-950/90 border border-[#c8b08a]/40 text-xs font-semibold text-[#f3e5cc]">-- Yards</span>
                     <button id="btn-open-scorecard" type="button" class="hidden px-3.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-xs font-semibold text-amber-200 transition cursor-pointer">
                         Scorecard
+                    </button>
+                </div>
+
+                <!-- USGA Tournament Mode Toggle -->
+                <div class="flex items-center justify-center">
+                    <button id="btn-tournament-mode" type="button"
+                        class="w-full sm:w-auto px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-slate-200 transition cursor-pointer flex items-center justify-center gap-2">
+                        <span id="tournament-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                        <span id="tournament-label">Tournament Mode (USGA 4.3a): OFF</span>
                     </button>
                 </div>
 
@@ -240,7 +249,6 @@
                 <button type="button" data-pin="2" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">2</button>
                 <button type="button" data-pin="3" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">3</button>
                 <button type="button" data-pin="4" class="pin-rot-btn w-7 h-7 rounded-lg text-xs font-semibold bg-white/5 border border-white/10 hover:bg-white/15 text-slate-200 transition cursor-pointer">4</button>
-                <button id="btn-reset-pin" type="button" class="ml-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-white/5 border border-white/15 hover:bg-white/15 text-slate-200 transition whitespace-nowrap cursor-pointer" title="Pick a random USGA-legal pin in this quadrant">Reset Pin</button>
             </div>
 
             <div class="flex items-center gap-1 shrink-0">
@@ -289,7 +297,12 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-[#ff6600] shadow-[0_0_8px_#ff6600] shrink-0"></span>
                     <span id="fs-context-line" class="text-sm sm:text-base font-bold text-white leading-snug pb-0.5">Hole 1 - Stimp 10.5</span>
                 </div>
-                <span class="text-[10px] sm:text-xs font-semibold text-emerald-300/80 whitespace-nowrap shrink-0 leading-snug">v6.0 &bull; 01/01/2027</span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="bg-[#f5f5f0] rounded-lg px-1.5 py-0.5 border border-[#c8b08a]/60 shadow-sm shrink-0">
+                        <img src="7590.jpg" alt="Caddy Wampus" class="h-5 sm:h-6 w-auto object-contain block" />
+                    </div>
+                    <span class="text-[10px] sm:text-xs font-semibold text-emerald-300/80 whitespace-nowrap shrink-0 leading-snug">v6.0 &bull; 01/01/2027</span>
+                </div>
             </div>
             <div class="flex items-center justify-between gap-2">
                 <button id="btn-fs-back" type="button" class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-[#7a0b3a]/90 border border-rose-300/40 hover:bg-[#99154c] text-xs font-semibold text-white leading-normal cursor-pointer">&#8592; Back to 3D</button>
@@ -715,6 +728,7 @@
                 stimp: 10.5,
                 slopeScale: 1.00,
                 showHeatmap: false,
+                tournamentMode: false,
                 mode: 'orbit',
                 hudMode: 'mini',
                 drawerOpen: false,
@@ -770,6 +784,7 @@
             }
 
             function getHeight(x, z) {
+                if (state.tournamentMode) return 0.55;
                 return getRawHeight(x, z) * state.slopeScale + 0.55;
             }
 
@@ -1978,7 +1993,7 @@
                             bCol = bCol * (1 - kSand) + (204 - depthShade + grain * 0.4) * kSand;
                         }
 
-                        if (state.showHeatmap) {
+                        if (state.showHeatmap && !state.tournamentMode) {
                             const t = (h - minH) / (maxH - minH || 1);
                             const [hr, hg, hb] = heatmapColor(t);
                             const blend = db < 0 ? 0.45 : 0.72;
@@ -1987,7 +2002,7 @@
                             bCol = bCol * (1 - blend) + hb * blend;
                         }
 
-                        if (px > 0 && py > 0 && px < TEX_SIZE - 1 && py < TEX_SIZE - 1) {
+                        if (!state.tournamentMode && px > 0 && py > 0 && px < TEX_SIZE - 1 && py < TEX_SIZE - 1) {
                             const hR = gridData[(py * TEX_SIZE + (px + 1)) * 3];
                             const hL = gridData[(py * TEX_SIZE + (px - 1)) * 3];
                             const hD = gridData[((py + 1) * TEX_SIZE + px) * 3];
@@ -2163,6 +2178,7 @@
                     if (child.material) child.material.dispose();
                     arrowGroup.remove(child);
                 }
+                if (state.tournamentMode) return;
                 const hole = currentHole();
                 if (!hole || !hole._greenPolyObj) return;
 
@@ -2251,7 +2267,7 @@
                     const elRelief = document.getElementById('relief-val');
                     if (elDepth) elDepth.textContent = m.depthYds ? `${m.depthYds.toFixed(1)} yds` : '-- yds';
                     if (elWidth) elWidth.textContent = m.widthYds ? `${m.widthYds.toFixed(1)} yds` : '-- yds';
-                    if (elRelief) elRelief.textContent = m.greenReliefFt != null ? `${m.greenReliefFt.toFixed(1)} ft` : '-- ft';
+                    if (elRelief) elRelief.textContent = (!state.tournamentMode && m.greenReliefFt != null) ? `${m.greenReliefFt.toFixed(1)} ft` : '-- ft';
                     updateTerrainTexture();
                     updateTerrainGeometry();
                     buildSlopeArrows();
@@ -2351,6 +2367,18 @@
                         currentPuttPath = [{ x: bx, z: bz }, { x: px, z: pz }];
                         lastPuttAnalysis = {
                             distFt: 0.5, playsLikeFt: 0.5, elevInches: 0, breakStr: 'Straight',
+                            maxBreakIn: 0, aimOffsetIn: 0, isDoubleBreak: false, thirds: ['Level', 'Level', 'Level'], lateSnapDir: null
+                        };
+                        updateAllReadouts(lastPuttAnalysis);
+                        return;
+                    }
+
+                    if (state.tournamentMode) {
+                        const fpu = getFeetPerUnit();
+                        const distFt = straightDist * fpu;
+                        currentPuttPath = [{ x: bx, z: bz }, { x: px, z: pz }];
+                        lastPuttAnalysis = {
+                            distFt, playsLikeFt: distFt, elevInches: 0, breakStr: 'USGA Mode',
                             maxBreakIn: 0, aimOffsetIn: 0, isDoubleBreak: false, thirds: ['Level', 'Level', 'Level'], lateSnapDir: null
                         };
                         updateAllReadouts(lastPuttAnalysis);
@@ -2546,7 +2574,7 @@
             function updateAllReadouts(a) {
                 const caddie = buildCaddieNarrative(a);
                 document.getElementById('hud-mini-dist').textContent = `${a.distFt.toFixed(1)} ft`;
-                document.getElementById('hud-mini-break').textContent = a.breakStr;
+                document.getElementById('hud-mini-break').textContent = state.tournamentMode ? 'USGA Mode' : a.breakStr;
 
                 const h = currentHole();
                 const courseName = (courseStore.meta && courseStore.meta.name) || 'Caddie Wampus';
@@ -2714,6 +2742,62 @@
                 document.getElementById('btn-top-share').addEventListener('click', () => shareApp(false));
                 document.getElementById('btn-fs-share').addEventListener('click', () => shareApp(true));
 
+                // USGA Tournament Mode Toggle (disables slope, break, contours, elevation, plays-like & caddie advice)
+                function applyTournamentModeUI() {
+                    const on = state.tournamentMode;
+                    const btn = document.getElementById('btn-tournament-mode');
+                    const dot = document.getElementById('tournament-dot');
+                    const lbl = document.getElementById('tournament-label');
+                    if (btn) {
+                        btn.classList.toggle('bg-amber-500/20', on);
+                        btn.classList.toggle('border-amber-400/50', on);
+                        btn.classList.toggle('text-amber-200', on);
+                    }
+                    if (dot) {
+                        dot.className = on ? 'w-2 h-2 rounded-full bg-amber-400' : 'w-2 h-2 rounded-full bg-slate-500';
+                    }
+                    if (lbl) lbl.textContent = on ? 'Tournament Mode (USGA 4.3a): ON' : 'Tournament Mode (USGA 4.3a): OFF';
+
+                    // Hide prohibited UI controls in 3D view
+                    const btnHeatmap = document.getElementById('btn-toggle-heatmap');
+                    if (btnHeatmap) btnHeatmap.classList.toggle('hidden', on);
+                    const btnFs = document.getElementById('btn-hud-fullscreen');
+                    if (btnFs) btnFs.classList.toggle('hidden', on);
+                    const scaleWrap = document.querySelector('.scale-btn')?.parentElement;
+                    if (scaleWrap) scaleWrap.classList.toggle('hidden', on);
+                    const elRelief = document.getElementById('relief-val');
+                    const elReliefBox = elRelief ? elRelief.parentElement : null;
+                    if (elReliefBox) {
+                        elReliefBox.classList.toggle('hidden', on);
+                        if (elReliefBox.previousElementSibling) elReliefBox.previousElementSibling.classList.toggle('hidden', on);
+                    }
+
+                    if (on) {
+                        state.showHeatmap = false;
+                        if (state.hudMode === 'full') setHudMode('mini', true);
+                    }
+                    if (threeReady && currentHole()) {
+                        updateTerrainTexture();
+                        updateTerrainGeometry();
+                        buildSlopeArrows();
+                        updatePinPosition(true);
+                        solveAndRenderPutt();
+                    }
+                }
+                const btnTournament = document.getElementById('btn-tournament-mode');
+                if (btnTournament) {
+                    btnTournament.addEventListener('click', () => {
+                        state.tournamentMode = !state.tournamentMode;
+                        applyTournamentModeUI();
+                        showStatusToast(
+                            state.tournamentMode
+                                ? 'USGA Tournament Mode ON — slope, break & caddie read disabled'
+                                : 'Tournament Mode OFF — full practice tools enabled',
+                            false
+                        );
+                    });
+                }
+
                 document.getElementById('btn-splash-load-bundle').addEventListener('click', () => elBundleInput.click());
                 elBundleInput.addEventListener('change', (e) => {
                     const file = e.target.files && e.target.files[0];
@@ -2792,23 +2876,22 @@
                         state.dailyPin = q;
                         document.querySelectorAll('.pin-rot-btn').forEach(b => b.classList.remove('btn-active'));
                         btn.classList.add('btn-active');
-                        const h = currentHole();
-                        const qPos = h && h.quadrants && h.quadrants[String(q)];
-                        if (qPos) {
-                            state.pinPos = clampPointToGreen(qPos.x, qPos.z);
+                        const spot = pickUsgaLegalPinInQuadrant(q);
+                        if (spot) {
+                            state.pinPos = { x: spot.x, z: spot.z };
                             updatePinPosition(false);
                             solveAndRenderPutt();
+                            showStatusToast(`USGA pin in Q${q} (${spot.edgeFt.toFixed(0)} ft from edge, ${spot.slopePct.toFixed(1)}% slope)`, false);
+                        } else {
+                            const h = currentHole();
+                            const qPos = h && h.quadrants && h.quadrants[String(q)];
+                            if (qPos) {
+                                state.pinPos = clampPointToGreen(qPos.x, qPos.z);
+                                updatePinPosition(false);
+                                solveAndRenderPutt();
+                            }
                         }
                     });
-                });
-                document.getElementById('btn-reset-pin').addEventListener('click', () => {
-                    const spot = pickUsgaLegalPinInQuadrant(state.dailyPin);
-                    if (spot) {
-                        state.pinPos = { x: spot.x, z: spot.z };
-                        updatePinPosition(false);
-                        solveAndRenderPutt();
-                        showStatusToast(`USGA pin in Q${state.dailyPin} (${spot.edgeFt.toFixed(0)} ft from edge, ${spot.slopePct.toFixed(1)}% slope)`, false);
-                    }
                 });
 
                 const stepStimp = (d) => {
@@ -2913,3 +2996,4 @@
     </script>
 </body>
 </html>
+```
