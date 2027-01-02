@@ -733,7 +733,7 @@
             let terrainNormU, terrainNormV;
             let gridData, sdfGreenCoarse, sdfBunkerCoarse, minH = 0, maxH = 1;
             let skirtMeshes = [];
-            let arrowGroup, puttGroup, flagGroup, flagGeo, flagCanvas, flagTex;
+            let arrowGroup, puttGroup, flagGroup, flagGeo, flagCanvas, flagTex, flagTexBack;
             let ballMesh, ballShadowMesh, hoverRing, hoverRingMat;
             let puttDotsGroup, aimLineGroup;
             let dotGeo, dotMatA, dotMatB;
@@ -1604,26 +1604,28 @@
                 orbitCtrl = new SimpleOrbitController(camera, renderer.domElement, () => { camAnim = null; });
                 orbitCtrl.setPose(new THREE.Vector3(0, 13.5, 24.5), new THREE.Vector3(0, 0.3, 0.2));
 
-                scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65));
+                // Lower ambient fill so slopes show real highlight-to-shadow contrast
+                scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.34));
 
-                const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
-                dirLight.position.set(16, 28, 14);
+                // Raking golden-hour directional sun to carve out humps, spines, and tiers
+                const dirLight = new THREE.DirectionalLight(0xfff5d6, 1.45);
+                dirLight.position.set(22, 9.5, 8);
                 dirLight.castShadow = true;
                 dirLight.shadow.mapSize.width = 2048;
                 dirLight.shadow.mapSize.height = 2048;
                 dirLight.shadow.camera.near = 4;
-                dirLight.shadow.camera.far = 65;
+                dirLight.shadow.camera.far = 85;
                 dirLight.shadow.camera.left = -18;
                 dirLight.shadow.camera.right = 18;
                 dirLight.shadow.camera.top = 18;
                 dirLight.shadow.camera.bottom = -18;
-                dirLight.shadow.bias = -0.0005;
+                dirLight.shadow.bias = -0.0004;
                 scene.add(dirLight);
                 scene.add(dirLight.target);
                 dirLightRef = dirLight;
 
-                const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.38);
-                rimLight.position.set(-18, 12, -16);
+                const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.16);
+                rimLight.position.set(-22, 8, -14);
                 scene.add(rimLight);
 
                 gridHelper = new THREE.GridHelper(54, 27, 0x1e3a5f, 0x111c2b);
@@ -1710,13 +1712,25 @@
 
                 flagCanvas = document.createElement('canvas'); flagCanvas.width = 256; flagCanvas.height = 160;
                 flagTex = new THREE.CanvasTexture(flagCanvas);
+                flagTexBack = new THREE.CanvasTexture(flagCanvas);
+                flagTexBack.wrapS = THREE.RepeatWrapping;
+                flagTexBack.repeat.x = -1;
+                flagTexBack.offset.x = 1;
                 flagGeo = new THREE.PlaneGeometry(1.15, 0.72, 10, 4); flagGeo.translate(0.575, 0, 0);
-                const flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.55, side: THREE.DoubleSide }));
-                flagMesh.position.set(0, 3.02, 0); flagMesh.castShadow = true; flagGroup.add(flagMesh);
+                const flagMeshFront = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.55, side: THREE.FrontSide }));
+                flagMeshFront.position.set(0, 3.02, 0); flagMeshFront.castShadow = true; flagGroup.add(flagMeshFront);
+                const flagMeshBack = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTexBack, roughness: 0.55, side: THREE.BackSide }));
+                flagMeshBack.position.set(0, 3.02, 0); flagMeshBack.castShadow = true; flagGroup.add(flagMeshBack);
 
                 ballMesh = new THREE.Mesh(
                     new THREE.SphereGeometry(BALL_RADIUS, 20, 20),
-                    new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff4500, emissiveIntensity: 0.30, roughness: 0.22, metalness: 0.08 })
+                    new THREE.MeshStandardMaterial({
+                        color: 0xff6600,
+                        emissive: 0xff4500,
+                        emissiveIntensity: 0.30,
+                        roughness: 0.22,
+                        metalness: 0.08
+                    })
                 );
                 ballMesh.castShadow = true;
                 puttGroup.add(ballMesh);
@@ -1949,7 +1963,20 @@
                             const hL = gridData[(py * TEX_SIZE + (px - 1)) * 3];
                             const hD = gridData[((py + 1) * TEX_SIZE + px) * 3];
                             const hU = gridData[((py - 1) * TEX_SIZE + px) * 3];
-                            const grad = Math.hypot(hR - hL, hD - hU) * 0.5 + 0.0001;
+                            const gx = (hR - hL) * 0.5;
+                            const gz = (hD - hU) * 0.5;
+                            const grad = Math.hypot(gx, gz) + 0.0001;
+
+                            // Subtle raking hillshade (NW-to-SE cross-light) so undulations pop from every angle
+                            const shadeScale = (dg < 0 ? 4.2 : 2.6) * state.slopeScale;
+                            const nx = -gx * shadeScale;
+                            const nz = -gz * shadeScale;
+                            const nLen = Math.hypot(nx, 1.0, nz);
+                            const dot = (nx * 0.78 + 0.36 + nz * 0.51) / nLen;
+                            const hillshade = 1.0 + Math.max(-0.22, Math.min(0.20, (dot - 0.36) * 0.55));
+                            r *= hillshade;
+                            g *= hillshade;
+                            bCol *= hillshade;
 
                             const modMin = Math.abs(((h / contourInterval) % 1 + 1.5) % 1 - 0.5);
                             const distMin = (modMin * contourInterval) / grad;
@@ -2052,12 +2079,13 @@
                 }
                 if (dirLightRef) {
                     const sRad = Math.max(18, Math.hypot(b.w, b.d) * 0.62);
-                    dirLightRef.position.set(b.cx + 16, 30, b.cz + 14);
+                    // Keep sun low and raking across the green for crisp mound/ridge shadows
+                    dirLightRef.position.set(b.cx + Math.max(20, b.w * 0.95), 9.5, b.cz + b.d * 0.32);
                     dirLightRef.target.position.set(b.cx, 0, b.cz);
                     dirLightRef.target.updateMatrixWorld();
                     dirLightRef.shadow.camera.left = -sRad; dirLightRef.shadow.camera.right = sRad;
                     dirLightRef.shadow.camera.top = sRad; dirLightRef.shadow.camera.bottom = -sRad;
-                    dirLightRef.shadow.camera.far = Math.max(70, sRad * 4);
+                    dirLightRef.shadow.camera.far = Math.max(85, sRad * 4.5);
                     dirLightRef.shadow.camera.updateProjectionMatrix();
                 }
 
@@ -2173,7 +2201,7 @@
                     fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
                     fCtx.fillText(String(hole.hole), 124, 84);
                     flagTex.needsUpdate = true;
-
+                    if (flagTexBack) flagTexBack.needsUpdate = true;
                     recomputeHoleGridData();
 
                     const qPos = (hole.quadrants && (hole.quadrants[String(state.dailyPin)] || hole.quadrants['1'])) || { x: 0, z: 0 };
